@@ -17,6 +17,7 @@ import {
   type RoomInfo,
 } from "../shared/protocol.ts";
 import type { RepoRef } from "../shared/repo-link.ts";
+import type { RepoSnapshot } from "./github.ts";
 
 /** A user-facing problem (bad input, unknown room) — safe to show to the client. */
 export class RoomError extends Error {}
@@ -40,14 +41,17 @@ export class RoomService {
    * Create a conversation about a repository. Its id is an unguessable 128-bit token: the
    * link *is* the access.
    */
-  async createRoom(repo: RepoRef, mode: ConversationMode): Promise<string> {
+  async createRoom(repo: RepoRef, mode: ConversationMode, snapshot: RepoSnapshot): Promise<string> {
     const id = randomBytes(16).toString("base64url");
-    await this.#pool.query("INSERT INTO rooms (id, repo_owner, repo_name, mode) VALUES ($1, $2, $3, $4)", [
-      id,
-      repo.owner,
-      repo.name,
-      mode,
-    ]);
+    // One statement, so a conversation never exists without the snapshot it is about.
+    await this.#pool.query(
+      `WITH room AS (
+         INSERT INTO rooms (id, repo_owner, repo_name, mode) VALUES ($1, $2, $3, $4) RETURNING id
+       )
+       INSERT INTO repo_snapshots (room_id, commit_sha, readme, readme_truncated)
+       SELECT id, $5, $6, $7 FROM room`,
+      [id, repo.owner, repo.name, mode, snapshot.commit, snapshot.readme, snapshot.readmeTruncated],
+    );
     return id;
   }
 
@@ -57,13 +61,45 @@ export class RoomService {
       repo_owner: string | null;
       repo_name: string | null;
       mode: ConversationMode;
-    }>("SELECT repo_owner, repo_name, mode FROM rooms WHERE id = $1", [roomId]);
+      commit_sha: string | null;
+      has_readme: boolean | null;
+      readme_truncated: boolean | null;
+      read_at: Date | null;
+    }>(
+      `SELECT r.repo_owner, r.repo_name, r.mode,
+              s.commit_sha, s.readme IS NOT NULL AS has_readme, s.readme_truncated, s.read_at
+       FROM rooms r
+       LEFT JOIN LATERAL (
+         SELECT * FROM repo_snapshots WHERE room_id = r.id ORDER BY id DESC LIMIT 1
+       ) s ON true
+       WHERE r.id = $1`,
+      [roomId],
+    );
     const row = rows[0];
     if (!row) throw new RoomError(ROOM_GONE);
     return {
       repo: row.repo_owner && row.repo_name ? { owner: row.repo_owner, name: row.repo_name } : null,
+      snapshot:
+        row.commit_sha && row.read_at
+          ? {
+              commit: row.commit_sha,
+              hasReadme: Boolean(row.has_readme),
+              readmeTruncated: Boolean(row.readme_truncated),
+              readAt: row.read_at.toISOString(),
+            }
+          : null,
       mode: row.mode,
     };
+  }
+
+  /** The newest read of the conversation's repository, README text included (for the TA). */
+  async latestSnapshot(roomId: string): Promise<RepoSnapshot | null> {
+    const { rows } = await this.#pool.query<{ commit_sha: string; readme: string | null; readme_truncated: boolean }>(
+      "SELECT commit_sha, readme, readme_truncated FROM repo_snapshots WHERE room_id = $1 ORDER BY id DESC LIMIT 1",
+      [roomId],
+    );
+    const row = rows[0];
+    return row ? { commit: row.commit_sha, readme: row.readme, readmeTruncated: row.readme_truncated } : null;
   }
 
   async addParticipant(

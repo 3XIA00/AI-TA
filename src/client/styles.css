@@ -107,6 +107,12 @@ body {
   gap: 8px;
 }
 
+/* Which commit the TA read, next to the repository's name. */
+.commit {
+  font-weight: normal;
+  color: var(--muted);
+}
+
 /* The start form: one field under another, each under its own label. */
 .start {
   display: flex;

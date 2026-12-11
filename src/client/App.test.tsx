@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { CreateRoomResponse } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "../server/app.ts";
 import { createPool, loadEnv, migrate } from "../server/db.ts";
+import { standInRepository } from "../server/testing.ts";
 import { App, roomIdFromHash } from "./App.tsx";
 
 declare const jsdom: { reconfigure(options: { url: string }): void };
@@ -57,6 +58,7 @@ beforeAll(async () => {
 // tested; its stand-in model keeps the GenerateReply contract.
 const SERVER_OPTIONS = {
   settingsScope: `test-${randomUUID()}`,
+  readRepository: standInRepository,
   adminToken: ADMIN,
   demo: {
     name: `PageDemo-${randomUUID().slice(0, 8)}`,
@@ -135,6 +137,35 @@ describe("the start form (ADR-0008)", () => {
 
     const link = await screen.findByRole("link", { name: "octocat/Hello-World" }, { timeout: 10_000 });
     expect(link.getAttribute("href")).toBe("https://github.com/octocat/Hello-World");
+    // The version the TA read, in the short form GitHub itself shows.
+    expect(screen.getByText("7fd1a60")).toBeTruthy();
+  });
+
+  it("shows the server's reason when the repository is private or missing", async () => {
+    jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Repository link"), {
+      target: { value: "https://github.com/octocat/private-or-missing" },
+    });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
+    expect(await screen.findByText(/make it public first/, {}, { timeout: 10_000 })).toBeTruthy();
+    expect(location.hash).toBe("#/");
+  });
+
+  it("tells the student when their repository has no README for the TA to read", async () => {
+    const res = await fetch(`http://localhost:${port}/api/rooms`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repoUrl: "https://github.com/octocat/no-readme", mode: "advice" }),
+    });
+    const { roomId } = (await res.json()) as CreateRoomResponse;
+    createdRooms.push(roomId);
+    localStorage.clear();
+    jsdom.reconfigure({ url: `http://localhost:${port}/#/r/${roomId}` });
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    expect(await screen.findByText(/has no README/, {}, { timeout: 10_000 })).toBeTruthy();
   });
 
   it("explains a link that is not a repository and stays on the form", async () => {

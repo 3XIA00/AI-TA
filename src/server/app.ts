@@ -25,6 +25,7 @@ import type {
 } from "../shared/protocol.ts";
 import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
 import { DemoAgent, type DemoAgentOptions } from "./demo-agent.ts";
+import { githubReader, RepoReadError, type ReadRepository, type RepoSnapshot } from "./github.ts";
 import { RoomError, RoomService } from "./rooms.ts";
 import { SettingsStore, type OwnerSettings } from "./settings.ts";
 
@@ -55,6 +56,8 @@ export interface RoomServerOptions {
    * Without it, starting is open: right on a laptop, wrong on the internet.
    */
   startCode?: string;
+  /** How a repository is read (ADR-0008, step 2). Default: GitHub, without a token. */
+  readRepository?: ReadRepository;
 }
 
 export const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:5173"];
@@ -66,6 +69,7 @@ interface Context {
   allowed: Set<string>;
   adminToken: string | undefined;
   startCode: string | undefined;
+  readRepository: ReadRepository;
 }
 
 export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {}): RoomServer {
@@ -80,6 +84,7 @@ export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {})
     allowed: new Set(options.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS),
     adminToken: options.adminToken,
     startCode: options.startCode?.trim() || undefined,
+    readRepository: options.readRepository ?? githubReader(),
   };
   const ready = settings.load().then(() => {});
   const allowed = ctx.allowed;
@@ -158,7 +163,8 @@ async function handleHttp(ctx: Context, req: IncomingMessage, res: ServerRespons
  * each refusing before anything is stored, read from GitHub or sent to a model:
  *   1. the start code, when the server has one (QST-OPEN-START = B);
  *   2. the link names a GitHub repository;
- *   3. the mode is one this server offers (advice only until milestone 3).
+ *   3. the mode is one this server offers (advice only until milestone 3);
+ *   4. GitHub has a public, non-empty repository there (the first thing that costs a request).
  */
 async function handleCreateRoom(ctx: Context, req: IncomingMessage, res: ServerResponse) {
   let request: Record<string, unknown>;
@@ -176,7 +182,16 @@ async function handleCreateRoom(ctx: Context, req: IncomingMessage, res: ServerR
   if (request.mode !== "advice") {
     return sendJson(res, 400, { error: "Only advice conversations can be started for now." });
   }
-  const body: CreateRoomResponse = { roomId: await ctx.rooms.createRoom(repo, "advice") };
+  // Step 2: read the repository now, so a link to nothing (or to a private repository) is
+  // refused here, with a reason the student can act on, and no conversation is stored.
+  let snapshot: RepoSnapshot;
+  try {
+    snapshot = await ctx.readRepository(repo);
+  } catch (err) {
+    if (err instanceof RepoReadError) return sendJson(res, err.studentCanFix ? 400 : 503, { error: err.message });
+    throw err;
+  }
+  const body: CreateRoomResponse = { roomId: await ctx.rooms.createRoom(repo, "advice", snapshot) };
   sendJson(res, 201, body);
 }
 

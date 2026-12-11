@@ -33,10 +33,23 @@ export interface ChatMessage {
  */
 export type ConversationMode = "advice" | "review";
 
-/** What a conversation is about: the repository the student gave, and the mode. */
+/** Which version of the repository the TA has read. The README's text never goes to the page. */
+export interface SnapshotInfo {
+  /** The full commit id. */
+  commit: string;
+  hasReadme: boolean;
+  /** The README was longer than the TA is given, and was cut. */
+  readmeTruncated: boolean;
+  /** ISO-8601 timestamp of the read. */
+  readAt: string;
+}
+
+/** What a conversation is about: the repository the student gave, what was read, and the mode. */
 export interface RoomInfo {
   /** Null only for conversations made before repositories existed (milestone 1). */
   repo: RepoRef | null;
+  /** Null only for conversations made before the server read repositories. */
+  snapshot: SnapshotInfo | null;
   mode: ConversationMode;
 }
 

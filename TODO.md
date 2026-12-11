@@ -31,7 +31,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## Milestone 2: the TA reads the repository, advice mode (ADR-0008)
 
 - [x] Step 1: a conversation carries a repository link and a mode; start form; a link that is not a GitHub repository is refused before anything is stored (2026-12-11). Whether the repository exists and is public is checked in step 2, when the server first asks GitHub.
-- [ ] Step 2: the server reads the README and stores it with its commit; the two switches (file names, decision records), off by default
+- [x] Step 2a: when a conversation starts, the server reads the newest commit and the README from GitHub and stores them; a private, missing or empty repository is refused with a reason; the page shows which commit was read (2026-12-11)
+- [ ] Step 2b: the two switches (list of file names; decision records under `docs/adr/`), off by default, on the owner page
 - [ ] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders
 - [ ] Step 4: "Re-read my repository"
 - [ ] Step 5: one real conversation with the real model on 3XIA00's own repository

@@ -9,6 +9,7 @@ import type pg from "pg";
 import type { ClientEvent, CreateRoomResponse, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate, MIGRATION_SQL } from "./db.ts";
+import { STAND_IN_COMMIT, standInRepository } from "./testing.ts";
 
 /** Stands in for https://3xia00.github.io, the GitHub Pages site (Agent Rooms ADR-0007). */
 const PAGES_ORIGIN = "https://pages.example";
@@ -27,7 +28,7 @@ beforeAll(async () => {
   }
   pool = createPool(process.env.DEV_BRANCH);
   await migrate(pool);
-  app = createRoomServer(pool, { allowedOrigins: [PAGES_ORIGIN] });
+  app = createRoomServer(pool, { allowedOrigins: [PAGES_ORIGIN], readRepository: standInRepository });
   await new Promise<void>((resolve) => app.server.listen(0, resolve));
   baseUrl = `localhost:${(app.server.address() as AddressInfo).port}`;
 });
@@ -193,7 +194,43 @@ describe("starting a conversation about a repository (ADR-0008)", () => {
   it("tells whoever joins which repository the conversation is about", async () => {
     const roomId = await createRoom();
     const { joined } = await join(roomId, "Mina");
-    expect(joined.room).toEqual({ repo: { owner: "octocat", name: "Hello-World" }, mode: "advice" });
+    expect(joined.room).toMatchObject({
+      repo: { owner: "octocat", name: "Hello-World" },
+      mode: "advice",
+      // Which version the TA read, so the student can see whether it is their latest work.
+      snapshot: { commit: STAND_IN_COMMIT, hasReadme: true, readmeTruncated: false },
+    });
+    // The README's text is for the TA, not for the page.
+    expect(JSON.stringify(joined)).not.toContain("A project by octocat");
+  });
+
+  it("refuses a repository GitHub does not show us (missing or private), says what to do, and stores nothing", async () => {
+    const res = await startRequest(baseUrl, {
+      repoUrl: "https://github.com/octocat/private-or-missing",
+      mode: "advice",
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("make it public");
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM rooms WHERE repo_name = 'private-or-missing'");
+    expect(rows[0].n).toBe(0);
+  });
+
+  it("when GitHub is limiting the server, says to try again later instead of blaming the link", async () => {
+    const res = await startRequest(baseUrl, {
+      repoUrl: "https://github.com/octocat/github-is-limiting-us",
+      mode: "advice",
+    });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: string }).error).toContain("Try again in a few minutes");
+  });
+
+  it("starts a conversation about a repository with no README, and says so", async () => {
+    const res = await startRequest(baseUrl, { repoUrl: "https://github.com/octocat/no-readme", mode: "advice" });
+    expect(res.status).toBe(201);
+    const { roomId } = (await res.json()) as CreateRoomResponse;
+    createdRooms.push(roomId);
+    const { joined } = await join(roomId, "Mina");
+    expect(joined.room.snapshot).toMatchObject({ hasReadme: false });
   });
 
   it("refuses a link that is not a GitHub repository, and says what a good one looks like", async () => {
@@ -212,7 +249,7 @@ describe("starting a conversation about a repository (ADR-0008)", () => {
   });
 
   it("with a start code set, starts a conversation only for someone who has the code", async () => {
-    const guarded = createRoomServer(pool, { startCode: "lumbroso-demo-7" });
+    const guarded = createRoomServer(pool, { startCode: "lumbroso-demo-7", readRepository: standInRepository });
     await new Promise<void>((resolve) => guarded.server.listen(0, resolve));
     const base = `localhost:${(guarded.server.address() as AddressInfo).port}`;
     try {
@@ -349,7 +386,13 @@ describe("Regression tests", () => {
         "SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY table_name",
         [schema],
       );
-      expect(rows.map((r) => r.table_name)).toEqual(["messages", "participants", "rooms", "settings"]);
+      expect(rows.map((r) => r.table_name)).toEqual([
+        "messages",
+        "participants",
+        "repo_snapshots",
+        "rooms",
+        "settings",
+      ]);
     } finally {
       await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     }

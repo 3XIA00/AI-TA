@@ -20,6 +20,20 @@ ALTER TABLE rooms ADD COLUMN IF NOT EXISTS repo_name  text;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'advice'
   CHECK (mode IN ('advice', 'review'));
 
+-- What the server read from the repository, and when (ADR-0008, step 2). One row per read:
+-- the first when the conversation starts, another each time the student asks for a re-read.
+-- The newest row is what the TA is talking about.
+CREATE TABLE IF NOT EXISTS repo_snapshots (
+  id                bigserial PRIMARY KEY,
+  room_id           text NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  commit_sha        text NOT NULL,
+  readme            text,                              -- null: the repository has no README
+  readme_truncated  boolean NOT NULL DEFAULT false,
+  read_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS repo_snapshots_room_id_id ON repo_snapshots (room_id, id);
+
 -- People and the in-server agent alike are participants (Agent Rooms ADR-0003).
 CREATE TABLE IF NOT EXISTS participants (
   id            text PRIMARY KEY,

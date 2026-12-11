@@ -14,6 +14,8 @@
 //   AGENT_NAME                 the in-server agent's display name (default "TA")
 //   AGENT_MODEL                the model it calls (default in src/agent/llm.ts)
 //   ADMIN_TOKEN                password for the owner's page (#/admin); unset = disabled
+//   GITHUB_TOKEN               optional; raises GitHub's limit on reading repositories from
+//                              60 requests an hour to 5,000. Needs no permissions at all.
 //   START_CODE                 the code people must give to start a conversation
 //                              (ADR-0008); unset = anyone can start one
 import { readFile } from "node:fs/promises";
@@ -21,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { openRouterReplier } from "../agent/llm.ts";
 import { createRoomServer, DEFAULT_ALLOWED_ORIGINS } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
+import { githubReader } from "./github.ts";
 
 loadEnv();
 const port = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 3001);
@@ -47,6 +50,7 @@ const app = createRoomServer(pool, {
   demo,
   adminToken: process.env.ADMIN_TOKEN,
   startCode: process.env.START_CODE,
+  readRepository: githubReader({ token: process.env.GITHUB_TOKEN || undefined }),
 });
 await app.ready;
 app.server.listen(port, () => {

@@ -11,6 +11,7 @@ import type { GenerateReply } from "../agent/llm.ts";
 import type { ChatMessage, CreateRoomResponse, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
+import { standInRepository } from "./testing.ts";
 
 const ADMIN = `admin-${randomUUID()}`;
 
@@ -49,6 +50,7 @@ async function startServer(opts: { scope?: string; perRoomPerHour?: number } = {
   const app = createRoomServer(pool, {
     demo: { name: demoName, systemPrompt: "test", generateReply: echo, perRoomPerHour: opts.perRoomPerHour, log: () => {} },
     adminToken: ADMIN,
+    readRepository: standInRepository,
     settingsScope: scope,
   });
   servers.push(app);

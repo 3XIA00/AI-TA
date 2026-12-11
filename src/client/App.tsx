@@ -366,6 +366,12 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
               >
                 {room.repo.owner}/{room.repo.name}
               </a>
+              {room.snapshot && (
+                <span className="commit" title={`The TA read your repository as it was at commit ${room.snapshot.commit}`}>
+                  {" "}
+                  at <code>{room.snapshot.commit.slice(0, 7)}</code>
+                </span>
+              )}
             </>
           ) : (
             "Conversation"
@@ -383,6 +389,15 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
       </header>
       {demoOn === false && (
         <p className="status notice">The TA is resting right now, so nobody will reply here yet.</p>
+      )}
+      {room?.snapshot && !room.snapshot.hasReadme && (
+        <p className="status notice">
+          Your repository has no README, so the TA knows only what you tell it here. Add a README that explains
+          your project, then start a new conversation.
+        </p>
+      )}
+      {room?.snapshot?.readmeTruncated && (
+        <p className="status notice">Your README is very long. The TA read only the first part of it.</p>
       )}
       <ol className="messages">
         {messages.map((m) => (
