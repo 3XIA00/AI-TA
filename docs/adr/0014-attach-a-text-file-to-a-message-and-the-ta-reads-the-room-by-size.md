@@ -20,7 +20,7 @@ Agent Rooms solved this in its ADR-0013 (QST-LONG-INPUT, answered by 3XIA00: "40
 ## Decision Drivers
 
 * A learner should be able to hand the TA long context in one step.
-* The TA runs on Claude Sonnet 5.5, about thirty times the price of the model Agent Rooms uses, on a key whose only limit is the server's own daily limit in dollars (ADR-0011). What the TA reads on every reply must be bounded by size.
+* The TA runs on Claude Sonnet 5.5, twenty times the price of the model Agent Rooms uses (2 dollars against 0.10 for a million input tokens, `src/agent/prices.ts`), on a key whose only limit is the server's own daily limit in dollars (ADR-0011). What the TA reads on every reply must be bounded by size.
 * The start code is public (ADR-0010, Iteration 5), so anyone can create a class and attach files.
 
 ## Considered Options
@@ -31,7 +31,9 @@ Agent Rooms solved this in its ADR-0013 (QST-LONG-INPUT, answered by 3XIA00: "40
 
 ## Decision Outcome
 
-Chosen option: "A — take all three parts, with a smaller reading budget". The file without the budget (B) would make one large file part of every later reply's cost for the next fifty messages. Agent Rooms' own number (C) costs about 0.6 cents a reply there and about 18 cents here.
+Chosen option: "A — take all three parts, with a smaller reading budget". The file without the budget (B) would make one large file part of every later reply's cost for the next fifty messages. Agent Rooms' own number (C) costs about 0.6 cents a reply there and about 12 cents here. The budget chosen, 30,000 tokens, is at most 6 cents of reading a reply.
+
+**Correction (2026-12-11, Colloquy 5.2)**: the first version of this record, and my report to 3XIA00, used a price of 3 dollars for a million input tokens of Sonnet 5.5. The server's price list, taken from OpenRouter on the same day, says 2. The figures here are now the right ones: "thirty times" was twenty, 18 cents was 12, 8 cents was 5, and 30 cents was 20. The decision does not change.
 
 What was decided:
 
@@ -53,7 +55,7 @@ Not taken from Agent Rooms: the running summary of what fell out of the budget (
 
 ### Negative Consequences
 
-* **A large file is dear while it is being read.** A file of 100,000 English characters is about 25,000 tokens, 8 cents on Sonnet 5.5 for every reply that still reads it. The same length in Chinese is about 100,000 tokens: it is over the budget, is read whole once as the newest message (about 30 cents), and is then left out. The hourly limit per room (20 replies) and the daily limit in dollars still apply, and the start code is public.
+* **A large file is dear while it is being read.** A file of 100,000 English characters is about 25,000 tokens, 5 cents on Sonnet 5.5 for every reply that still reads it. The same length in Chinese is about 100,000 tokens: it is over the budget, is read whole once as the newest message (about 20 cents), and is then left out. The hourly limit per room (20 replies) and the daily limit in dollars still apply, and the start code is public.
 * **A file falls out of what the TA reads as the room goes on**, unlike a class's resources, which are read on every reply. A learner may expect the TA to remember the file. The TA is told to say so and to ask for it again. A summary of what fell out, or a way to add a file to the class's resources, would be the fixes.
 * **Everyone in the room can read an attached file**, and it is stored and sent to the AI service like any message. The statement on the page says so.
 * **Opening a room now downloads the text of every file in its last 200 messages.**
@@ -74,7 +76,7 @@ Not taken from Agent Rooms: the running summary of what fell out of the budget (
 ### C — take it as it is, with Agent Rooms' budget
 
 * Good, because the two projects stay the same.
-* Bad, because the same number costs thirty times as much here.
+* Bad, because the same number costs twenty times as much here.
 
 ## Questions
 

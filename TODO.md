@@ -25,7 +25,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` and restart `npm run dev`.
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
 - [x] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose. (2026-12-11: it stays; 3XIA00 asked for it to be brought up to date, and it now asks the same three questions about the learning TA.)
-- [ ] Attach a file in a room and ask the TA about it. Is 30,000 tokens of reading per reply the right ceiling? (ADR-0014; Agent Rooms uses 60,000 on a model thirty times cheaper.)
+- [ ] Attach a file in a room and ask the TA about it. Is 30,000 tokens of reading per reply the right ceiling? (ADR-0014; Agent Rooms uses 60,000 on a model twenty times cheaper.)
 - [ ] Read the rewritten [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) before it goes to Prof. Lumbroso: it speaks in your name, and I wrote its opening from what you said when the purpose changed (ADR-0009).
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
 - [ ] Optional: delete the unused `scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs` and the folder `~/.cache/ai-ta-local-pg` (about 100 MB).

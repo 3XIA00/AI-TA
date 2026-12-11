@@ -35,8 +35,9 @@ export function messageText(m: ChatMessage): string {
 
 /**
  * How much of the room the TA reads on each reply (ADR-0014). Agent Rooms reads 60,000
- * tokens on a model that costs about a thirtieth of the TA's; here 30,000 tokens, about
- * 100,000 characters of English, keeps a reply's reading under 10 cents on Claude Sonnet 5.5.
+ * tokens on a model that costs a twentieth of the TA's default; here 30,000 tokens, about
+ * 100,000 characters of English, is at most 6 cents of reading a reply on Claude Sonnet 5.5.
+ * A dearer model that a learner chooses (ADR-0015) reads the same amount at its own price.
  */
 export const READING_BUDGET_TOKENS = 30_000;
 
