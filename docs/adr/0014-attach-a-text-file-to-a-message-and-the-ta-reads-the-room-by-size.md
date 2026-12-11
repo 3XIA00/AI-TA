@@ -83,6 +83,7 @@ NOT: no open questions — 3XIA00 asked for the copy, and the one number I chose
 ## Validation
 
 * [x] Colloquy 5.2: the gate is green with the tests that came from Agent Rooms (2026-12-11)
+* [x] Colloquy 5.2: deployed (2026-12-11). After the push the published page has the attach button, and the server on Render answers as the new code does (`scripts/ephemeral/2026-12-11-is-the-server-new.mjs`, which joins no room and stores nothing). Render picked the push up by itself within a few minutes. In those minutes the new page talked to the old server, which would have dropped a file without saying so; nobody was using the site.
 * [ ] Not done: no answer of the real model to an attached file has been read. No paid call was made for this change.
 * [ ] Not done: I have not looked at the message box and the attach button in a browser on this page. The layout is the one 3XIA00 settled in Agent Rooms.
 * [ ] 3XIA00: attach a file in a room and ask about it. Is 30,000 tokens of reading the right ceiling?
