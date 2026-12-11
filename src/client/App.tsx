@@ -247,7 +247,7 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   // Whether the in-server agent is answering (Agent Rooms ADR-0009). It arrives with `joined`
   // and is updated live by `status` events when the owner flips the switch. A one-time fetch
   // on load used to go stale (regression test in App.test.tsx).
-  const [demoOn, setDemoOn] = useState<boolean | null>(null);
+  const [taOn, setTaOn] = useState<boolean | null>(null);
   // What this conversation is about (ADR-0008); arrives with `joined`.
   const [room, setRoom] = useState<RoomInfo | null>(null);
 
@@ -309,12 +309,12 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           setMe(event.participant);
           setMessages(event.history); // replaces the list: anything missed while away appears
           setRoom(event.room);
-          setDemoOn(event.demoAgent);
+          setTaOn(event.taOn);
           setConnected(true);
           setStatus("");
           break;
         case "status":
-          setDemoOn(event.demoAgent);
+          setTaOn(event.taOn);
           break;
         case "message":
           setMessages((prev) => [...prev, event.message]);
@@ -387,7 +387,7 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           </button>
         </span>
       </header>
-      {demoOn === false && (
+      {taOn === false && (
         <p className="status notice">The TA is resting right now, so nobody will reply here yet.</p>
       )}
       {room?.snapshot && !room.snapshot.hasReadme && (

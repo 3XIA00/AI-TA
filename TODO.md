@@ -33,7 +33,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Step 1: a conversation carries a repository link and a mode; start form; a link that is not a GitHub repository is refused before anything is stored (2026-12-11). Whether the repository exists and is public is checked in step 2, when the server first asks GitHub.
 - [x] Step 2a: when a conversation starts, the server reads the newest commit and the README from GitHub and stores them; a private, missing or empty repository is refused with a reason; the page shows which commit was read (2026-12-11)
 - [ ] Step 2b: the two switches (list of file names; decision records under `docs/adr/`), off by default, on the owner page
-- [ ] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders
+- [x] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders (2026-12-11, tested with a stand-in model)
+- [ ] When the model call fails, the TA says nothing and the student waits. Post one plain note instead ("I couldn't answer just now; try again in a moment").
 - [ ] Step 4: "Re-read my repository"
 - [ ] Step 5: one real conversation with the real model on 3XIA00's own repository
 - [x] Start code (QST-OPEN-START = B): the start form asks for it, the server checks it; open when `START_CODE` is not set (2026-12-11)

@@ -73,15 +73,15 @@ export function Admin() {
       {!settings && !error && <p className="status">Loading…</p>}
       {settings && (
         <>
-          {!settings.demoAvailable && (
+          {!settings.taAvailable && (
             <p className="error">The server has no model key configured (set OPENROUTER_KEY).</p>
           )}
           <Switch
-            label="Agent"
-            hint="Answers people in conversations. Off = no model cost."
-            on={settings.demoAgent}
-            disabled={busy || !settings.demoAvailable}
-            onToggle={() => call("POST", { demoAgent: !settings.demoAgent })}
+            label="TA"
+            hint="Answers students in conversations. Off = no model cost."
+            on={settings.taOn}
+            disabled={busy || !settings.taAvailable}
+            onToggle={() => call("POST", { taOn: !settings.taOn })}
           />
           <p className="status">
             Replies today: {settings.repliesToday} / {settings.perDay} · per conversation: up to{" "}

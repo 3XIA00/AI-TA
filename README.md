@@ -14,7 +14,7 @@ Phase 1 is a working AI-TA room without login, in five milestones ([ADR-0006](do
 | Milestone | What | State |
 |---|---|---|
 | M1 | The base: a one-to-one conversation room, adapted from Agent Rooms | **Built.** ([ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md)) |
-| M2 | The TA reads a public GitHub repository's README and talks in *advice* mode (no score) | **In progress**: the start form, the start code and reading the README are built; the TA using it is next. ([ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md)) |
+| M2 | The TA reads a public GitHub repository's README and talks in *advice* mode (no score) | **In progress**: built and tested with a stand-in model. Not yet tried with the real model on a real project; "re-read my repository" and two optional settings are still to do. ([ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md)) |
 | M3 | *Review* mode: the conversation ends in a report with a suggested score; the student sees the summary and can respond | Not started |
 | M4 | Settings page: rubric, the TA's instructions, the notice students read | Not started |
 | M5 | Deployed on GitHub Pages, Render and Neon; a demo script | Not started |
@@ -23,14 +23,17 @@ The work list is in [TODO.md](TODO.md).
 
 **What works today**
 
-- Start a conversation by pasting a link to a public GitHub repository (and a start code, if the server has one set); get the conversation's link; send and receive messages live. The server reads the repository's newest commit and README from GitHub and shows which commit it read; a private, missing or empty repository is refused with a reason. The agent does not use what was read yet.
+- Start a conversation by pasting a link to a public GitHub repository (and a start code, if the server has one set); get the conversation's link; send and receive messages live. The server reads the repository's newest commit and README from GitHub and shows which commit it read; a private, missing or empty repository is refused with a reason.
+- The TA is given its instructions for advice conversations ([`src/agent/advice-instructions.md`](src/agent/advice-instructions.md)) and the README, and answers in the conversation. It gives no score. Text in a README that tries to give the TA orders is passed to it as material to discuss, not as instructions.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
-- An owner page at `#/admin`, behind a password, with one switch that turns the in-server agent on or off. It is off by default, so a fresh server never spends money by surprise.
+- An owner page at `#/admin`, behind a password, with one switch that turns the TA on or off. It is off by default, so a fresh server never spends money by surprise.
+- Limits on cost: 20 TA replies an hour in one conversation, 300 a day in total.
 
 **What does not exist yet**
 
-- The TA itself. The agent in the server is a placeholder that cannot see any project.
-- Reading a repository, review mode, the report, the settings page, login, and any deployment.
+- Proof that the TA's advice is any good: it has only been tested with a stand-in model.
+- Re-reading a repository after the student changes it; reading more than the README.
+- Review mode, the report, the settings page, login, and any deployment.
 
 ## Run it locally
 

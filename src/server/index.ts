@@ -36,18 +36,22 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 const openRouterKey = process.env.OPENROUTER_KEY;
 const agentName = process.env.AGENT_NAME || "TA";
-const persona = await readFile(fileURLToPath(new URL("../agent/persona.md", import.meta.url)), "utf8");
-const demo = openRouterKey
+// The default instructions for advice conversations. Editing them on a page is milestone 4.
+const instructions = await readFile(
+  fileURLToPath(new URL("../agent/advice-instructions.md", import.meta.url)),
+  "utf8",
+);
+const ta = openRouterKey
   ? {
       name: agentName,
-      systemPrompt: persona.replaceAll("{{name}}", agentName),
+      instructions: instructions.replaceAll("{{name}}", agentName),
       generateReply: openRouterReplier({ apiKey: openRouterKey, model: process.env.AGENT_MODEL || undefined }),
     }
   : undefined;
 
 const app = createRoomServer(pool, {
   allowedOrigins,
-  demo,
+  ta,
   adminToken: process.env.ADMIN_TOKEN,
   startCode: process.env.START_CODE,
   readRepository: githubReader({ token: process.env.GITHUB_TOKEN || undefined }),
@@ -57,8 +61,8 @@ app.server.listen(port, () => {
   console.log(`room server listening on port ${port} (WebSocket at /ws)`);
   console.log(`pages allowed from: ${allowedOrigins.join(", ")}`);
   console.log(
-    demo
-      ? `in-server agent "${agentName}" available; switch is ${app.settings.get().demoAgent ? "ON" : "OFF"}`
+    ta
+      ? `in-server agent "${agentName}" available; switch is ${app.settings.get().taOn ? "ON" : "OFF"}`
       : "in-server agent disabled (set OPENROUTER_KEY)",
   );
   console.log(process.env.ADMIN_TOKEN ? "owner page enabled" : "owner page disabled (set ADMIN_TOKEN)");

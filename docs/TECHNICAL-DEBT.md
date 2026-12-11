@@ -23,6 +23,7 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Workaround**: None needed while the switch is off and no model key is set.
 - **Fix**: Rename when milestone 2 turns it into the TA; the same change rewrites the notices.
 - **Priority**: High before the agent is switched on for anyone; it is part of M2.
+- **Closed 2026-12-11** (M2 step 3): renamed to `TeachingAssistant` in `src/server/ta.ts`, the setting and message field are `taOn`, and the notices are reworded for a student.
 
 ## TD-3: `README.md` is the template's README
 

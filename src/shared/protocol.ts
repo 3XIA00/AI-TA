@@ -76,11 +76,11 @@ export type ServerEvent =
       room: RoomInfo;
       history: ChatMessage[];
       /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
-      demoAgent: boolean;
+      taOn: boolean;
     }
   | { type: "message"; message: ChatMessage }
   /** The owner switched the in-server agent on or off (pushed to every open room). */
-  | { type: "status"; demoAgent: boolean }
+  | { type: "status"; taOn: boolean }
   | { type: "error"; error: string };
 
 // ---- HTTP -------------------------------------------------------------------------------
@@ -102,16 +102,16 @@ export interface CreateRoomResponse {
 /** Response of `GET /api/status` (public). */
 export interface StatusResponse {
   /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
-  demoAgent: boolean;
+  taOn: boolean;
   /** Does starting a conversation need a code? The code itself is never sent to the page. */
   startCodeRequired: boolean;
 }
 
 /** Response of `GET/POST /api/admin/settings` (owner only, Agent Rooms ADR-0009). */
 export interface AdminSettingsResponse {
-  demoAgent: boolean;
+  taOn: boolean;
   /** False when the server has no model key configured (no OPENROUTER_KEY). */
-  demoAvailable: boolean;
+  taAvailable: boolean;
   repliesToday: number;
   perDay: number;
   perRoomPerHour: number;

@@ -60,9 +60,9 @@ const SERVER_OPTIONS = {
   settingsScope: `test-${randomUUID()}`,
   readRepository: standInRepository,
   adminToken: ADMIN,
-  demo: {
-    name: `PageDemo-${randomUUID().slice(0, 8)}`,
-    systemPrompt: "test",
+  ta: {
+    name: `PageTA-${randomUUID().slice(0, 8)}`,
+    instructions: "TEST INSTRUCTIONS",
     generateReply: async (_s: string, c: Array<{ content: string }>) => `echo: ${c.at(-1)!.content}`,
     log: () => {},
   },
@@ -346,11 +346,11 @@ describe("Regression tests", () => {
     expect(rows[0].n).toBe(1); // resumed, not joined twice
   });
 
-  it("updates the 'demo agent is resting' note live when the owner flips the switch (Agent Rooms ADR-0009)", async () => {
+  it("updates the 'TA is resting' note live when the owner flips the switch (Agent Rooms ADR-0009)", async () => {
     // Bug (reported by 3XIA00, 2026-11-30, screenshot agent_resting_notification): a room page
-    // opened while the demo agent was off kept saying "resting" after the owner turned it on.
+    // opened while the TA was off kept saying "resting" after the owner turned it on.
     // The page fetched /api/status once on mount and never again, while the server already
-    // said {"demoAgent": true}. Fixed: the status comes with `joined`, and every switch flip is
+    // said {"taOn": true}. Fixed: the status comes with `joined`, and every switch flip is
     // pushed to open rooms as a `status` event over their WebSocket.
     await openRoomPage();
     render(<App />);
@@ -362,7 +362,7 @@ describe("Regression tests", () => {
       fetch(`http://localhost:${port}/api/admin/settings`, {
         method: "POST",
         headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ demoAgent: on }),
+        body: JSON.stringify({ taOn: on }),
       });
     await act(async () => void (await flip(true)));
     await waitFor(() => expect(screen.queryByText(/TA is resting/)).toBeNull(), { timeout: 10_000 });

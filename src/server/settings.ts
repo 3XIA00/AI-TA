@@ -5,11 +5,11 @@ import type pg from "pg";
 
 export interface OwnerSettings {
   /** Is the in-server agent answering? Default off: a fresh deploy never spends money by surprise. */
-  demoAgent: boolean;
+  taOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: OwnerSettings = {
-  demoAgent: false,
+  taOn: false,
 };
 
 export class SettingsStore {

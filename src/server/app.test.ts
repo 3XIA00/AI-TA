@@ -255,7 +255,7 @@ describe("starting a conversation about a repository (ADR-0008)", () => {
     try {
       // The page learns that a code is needed, never what it is.
       expect(await (await fetch(`http://${base}/api/status`)).json()).toEqual({
-        demoAgent: false,
+        taOn: false,
         startCodeRequired: true,
       });
 
@@ -281,7 +281,7 @@ describe("starting a conversation about a repository (ADR-0008)", () => {
 
   it("with no start code set, says so, and anyone can start (local development)", async () => {
     expect(await (await fetch(`http://${baseUrl}/api/status`)).json()).toEqual({
-      demoAgent: false,
+      taOn: false,
       startCodeRequired: false,
     });
   });

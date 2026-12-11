@@ -1,7 +1,7 @@
 // RoomService: everything the platform knows about rooms, participants, and messages.
 //
 // The WebSocket layer (app.ts) is one *subscriber* of the per-room "message" events emitted
-// here; the in-server agent (demo-agent.ts) is another, listening to every room at once.
+// here; the in-server agent (ta.ts) is another, listening to every room at once.
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md): the outside-agent methods and
 // room expiry are gone (ADR-0007 of this repository).
 import { randomBytes, randomUUID } from "node:crypto";

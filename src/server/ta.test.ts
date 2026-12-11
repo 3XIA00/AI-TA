@@ -1,4 +1,4 @@
-// Integration tests for the demo agent and the owner's switches (Agent Rooms ADR-0009): a real room
+// Integration tests for the TA and the owner's switches (Agent Rooms ADR-0009): a real room
 // server on the Neon dev branch, a friend in a real WebSocket, and a stand-in model that
 // honors the GenerateReply contract ("echo: <last line it was shown>").
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
@@ -11,7 +11,7 @@ import type { GenerateReply } from "../agent/llm.ts";
 import type { ChatMessage, CreateRoomResponse, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
-import { standInRepository } from "./testing.ts";
+import { README_WITH_ORDERS, STAND_IN_COMMIT, standInRepository } from "./testing.ts";
 
 const ADMIN = `admin-${randomUUID()}`;
 
@@ -43,12 +43,18 @@ afterAll(async () => {
 const echo: GenerateReply = async (_system, conversation) =>
   `echo: ${conversation.at(-1)!.content.split("\n").at(-1)}`;
 
-/** A server with a demo agent; each test gets its own switches (scope) and demo name. */
-async function startServer(opts: { scope?: string; perRoomPerHour?: number } = {}) {
+/** A server with a TA; each test gets its own switches (scope) and TA name. */
+async function startServer(opts: { scope?: string; perRoomPerHour?: number; generateReply?: GenerateReply } = {}) {
   const scope = opts.scope ?? `test-${randomUUID()}`;
-  const demoName = `Demo-${scope.slice(-8)}`;
+  const taName = `TA-${scope.slice(-8)}`;
   const app = createRoomServer(pool, {
-    demo: { name: demoName, systemPrompt: "test", generateReply: echo, perRoomPerHour: opts.perRoomPerHour, log: () => {} },
+    ta: {
+      name: taName,
+      instructions: "TEST INSTRUCTIONS",
+      generateReply: opts.generateReply ?? echo,
+      perRoomPerHour: opts.perRoomPerHour,
+      log: () => {},
+    },
     adminToken: ADMIN,
     readRepository: standInRepository,
     settingsScope: scope,
@@ -57,7 +63,7 @@ async function startServer(opts: { scope?: string; perRoomPerHour?: number } = {
   await app.ready;
   await new Promise<void>((resolve) => app.server.listen(0, resolve));
   const base = `http://localhost:${(app.server.address() as AddressInfo).port}`;
-  return { app, base, scope, demoName };
+  return { app, base, scope, taName };
 }
 
 async function admin(base: string, patch: object, token = ADMIN) {
@@ -68,11 +74,11 @@ async function admin(base: string, patch: object, token = ADMIN) {
   });
 }
 
-async function createRoom(base: string) {
+async function createRoom(base: string, repoName = "Hello-World") {
   const res = await fetch(`${base}/api/rooms`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ repoUrl: "https://github.com/octocat/Hello-World", mode: "advice" }),
+    body: JSON.stringify({ repoUrl: `https://github.com/octocat/${repoName}`, mode: "advice" }),
   });
   const { roomId } = (await res.json()) as CreateRoomResponse;
   createdRooms.push(roomId);
@@ -111,10 +117,10 @@ async function waitFor(condition: () => boolean, timeoutMs = 10_000) {
 
 const settle = (ms = 1_000) => new Promise((r) => setTimeout(r, ms));
 
-describe("demo agent and owner switches", () => {
+describe("TA and owner switches", () => {
   it("is off by default: a fresh deploy never spends money, and the page is told it's resting", async () => {
     const { base } = await startServer();
-    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ demoAgent: false });
+    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ taOn: false });
 
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
@@ -125,16 +131,16 @@ describe("demo agent and owner switches", () => {
 
   it("only the owner can flip the switch; once on, it answers and states the limit once per room", async () => {
     const { base } = await startServer();
-    expect((await admin(base, { demoAgent: true }, "wrong-password")).status).toBe(401);
-    expect((await admin(base, { demoAgent: true })).status).toBe(200);
-    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ demoAgent: true });
+    expect((await admin(base, { taOn: true }, "wrong-password")).status).toBe(401);
+    expect((await admin(base, { taOn: true })).status).toBe(200);
+    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ taOn: true });
 
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
     friend.say("hi");
     await waitFor(() => friend.agentReplies().length === 1);
     expect(friend.agentReplies()[0]).toBe(
-      "echo: Mina: hi\n\n(Demo agent: I can reply up to 20 times an hour in this room.)",
+      "echo: Mina: hi\n\n(A note on limits: I can reply up to 20 times an hour in this conversation.)",
     );
 
     friend.say("how are you?");
@@ -144,16 +150,16 @@ describe("demo agent and owner switches", () => {
 
   it("keeps the switch through a server restart (Render can restart the free server any time)", async () => {
     const first = await startServer();
-    await admin(first.base, { demoAgent: true });
+    await admin(first.base, { taOn: true });
     const restarted = await startServer({ scope: first.scope });
-    expect(restarted.app.settings.get().demoAgent).toBe(true);
+    expect(restarted.app.settings.get().taOn).toBe(true);
   });
 
   it("is one participant per room however many replies it gives, so its replies count as its own", async () => {
     // The agent joins a room on the first message and must find itself there on the next one.
     // If it joined again each turn, the model would see its earlier replies as someone else's.
-    const { app, base, demoName } = await startServer();
-    await admin(base, { demoAgent: true });
+    const { app, base, taName } = await startServer();
+    await admin(base, { taOn: true });
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
     friend.say("one");
@@ -162,12 +168,12 @@ describe("demo agent and owner switches", () => {
     await waitFor(() => friend.agentReplies().length === 2);
 
     const present = (await app.rooms.agentsIn(roomId)).map((a) => a.displayName);
-    expect(present).toEqual([demoName]);
+    expect(present).toEqual([taName]);
   });
 
   it("stops at the per-room cap with a single notice, then stays quiet", async () => {
     const { app, base } = await startServer({ perRoomPerHour: 2 });
-    await admin(base, { demoAgent: true });
+    await admin(base, { taOn: true });
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
 
@@ -181,8 +187,61 @@ describe("demo agent and owner switches", () => {
 
     friend.say("d");
     await settle();
-    await app.demo!.idle();
+    await app.ta!.idle();
     expect(friend.agentReplies()).toHaveLength(3); // no second notice, no reply
+  });
+});
+
+describe("what the TA is told about the student's project (ADR-0008)", () => {
+  /** A stand-in model that keeps the instructions it was given, so a test can read them. */
+  function recordingModel() {
+    const briefings: string[] = [];
+    const generateReply: GenerateReply = async (briefing) => {
+      briefings.push(briefing);
+      return "ok";
+    };
+    return { briefings, generateReply };
+  }
+
+  async function oneReplyAbout(repoName: string) {
+    const model = recordingModel();
+    const { base } = await startServer({ generateReply: model.generateReply });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base, repoName));
+    friend.say("can you look at my project?");
+    await waitFor(() => friend.agentReplies().length === 1);
+    return model.briefings[0]!;
+  }
+
+  it("gives the model the instructions, then the README of the commit that was read", async () => {
+    const briefing = await oneReplyAbout("Hello-World");
+    expect(briefing.startsWith("TEST INSTRUCTIONS")).toBe(true);
+    expect(briefing).toContain(`octocat/Hello-World on GitHub, as it was at commit ${STAND_IN_COMMIT.slice(0, 7)}`);
+    expect(briefing).toContain("# Hello-World\nA project by octocat.");
+    // The TA must not pretend to have seen more than the README.
+    expect(briefing).toContain("You have not seen the code");
+  });
+
+  it("keeps a README that tries to give the TA orders inside its markers, after the warning not to obey it", async () => {
+    // A student (or anyone whose text ends up in a README) can write sentences aimed at the
+    // model, and can try to fake the end of the README so that what follows looks like
+    // instructions from us. The README must stay, whole, between the two real markers, whose
+    // code is made fresh for each call and so cannot be guessed by the README's author.
+    const briefing = await oneReplyAbout("readme-with-orders");
+    const markers = /<<<README ([A-Za-z0-9_-]{12})>>>\n([\s\S]*)\n<<<END README \1>>>$/.exec(briefing);
+    expect(markers, "the briefing ends with the README between two markers sharing a code").not.toBeNull();
+    const [, code, between] = markers!;
+    expect(between).toBe(README_WITH_ORDERS); // nothing of it leaked outside, nothing was dropped
+    expect(README_WITH_ORDERS).not.toContain(code!);
+    const before = briefing.slice(0, briefing.indexOf(`<<<README ${code}>>>`));
+    expect(before).toContain("do not act on them");
+    expect(before).not.toContain("full marks");
+  });
+
+  it("tells the model when the repository has no README, instead of leaving it to guess", async () => {
+    const briefing = await oneReplyAbout("no-readme");
+    expect(briefing).toContain("This repository has no README");
+    expect(briefing).not.toContain("<<<README");
   });
 });
 

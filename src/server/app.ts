@@ -6,9 +6,9 @@
 //   POST /api/rooms           ← { repoUrl, mode, startCode? } → { roomId }   start a conversation
 //                               about a repository; its id is the link back to it
 //   GET  /api/health          → { ok: true }
-//   GET  /api/status          → { demoAgent, startCodeRequired }
+//   GET  /api/status          → { taOn, startCodeRequired }
 //   GET  /api/admin/settings  → switch + today's usage   (Bearer ADMIN_TOKEN)
-//   POST /api/admin/settings  ← { demoAgent? }           (Bearer ADMIN_TOKEN)
+//   POST /api/admin/settings  ← { taOn? }           (Bearer ADMIN_TOKEN)
 // WebSocket at /ws — see src/shared/protocol.ts for the messages.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -24,7 +24,7 @@ import type {
   StatusResponse,
 } from "../shared/protocol.ts";
 import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
-import { DemoAgent, type DemoAgentOptions } from "./demo-agent.ts";
+import { TeachingAssistant, type TaOptions } from "./ta.ts";
 import { githubReader, RepoReadError, type ReadRepository, type RepoSnapshot } from "./github.ts";
 import { RoomError, RoomService } from "./rooms.ts";
 import { SettingsStore, type OwnerSettings } from "./settings.ts";
@@ -33,7 +33,7 @@ export interface RoomServer {
   server: Server;
   rooms: RoomService;
   settings: SettingsStore;
-  demo: DemoAgent | undefined;
+  ta: TeachingAssistant | undefined;
   /** Resolves once the owner's switches are loaded from the database. */
   ready: Promise<void>;
   close(): Promise<void>;
@@ -46,7 +46,7 @@ export interface RoomServerOptions {
    */
   allowedOrigins?: string[];
   /** The in-server agent (Agent Rooms ADR-0009). Without it, rooms have people only. */
-  demo?: DemoAgentOptions;
+  ta?: TaOptions;
   /** Password for /api/admin/*. Without it, the admin endpoints are disabled. */
   adminToken?: string;
   /** Keeps this server's switches separate from others sharing the database (tests). */
@@ -65,7 +65,7 @@ export const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:5173"];
 interface Context {
   rooms: RoomService;
   settings: SettingsStore;
-  demo: DemoAgent | undefined;
+  ta: TeachingAssistant | undefined;
   allowed: Set<string>;
   adminToken: string | undefined;
   startCode: string | undefined;
@@ -75,12 +75,12 @@ interface Context {
 export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {}): RoomServer {
   const rooms = new RoomService(pool);
   const settings = new SettingsStore(pool, options.settingsScope);
-  const demo = options.demo ? new DemoAgent(rooms, settings, options.demo) : undefined;
-  demo?.start();
+  const ta = options.ta ? new TeachingAssistant(rooms, settings, options.ta) : undefined;
+  ta?.start();
   const ctx: Context = {
     rooms,
     settings,
-    demo,
+    ta,
     allowed: new Set(options.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS),
     adminToken: options.adminToken,
     startCode: options.startCode?.trim() || undefined,
@@ -102,17 +102,17 @@ export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {})
     path: "/ws",
     verifyClient: ({ origin }: { origin?: string }) => !origin || allowed.has(origin),
   });
-  wss.on("connection", (socket) => handleSocket(rooms, settings, Boolean(demo), socket));
+  wss.on("connection", (socket) => handleSocket(rooms, settings, Boolean(ta), socket));
 
   return {
     server,
     rooms,
     settings,
-    demo,
+    ta,
     ready,
     close: async () => {
-      demo?.stop();
-      await demo?.idle();
+      ta?.stop();
+      await ta?.idle();
       await new Promise<void>((resolve, reject) => {
         for (const client of wss.clients) client.terminate();
         wss.close();
@@ -149,7 +149,7 @@ async function handleHttp(ctx: Context, req: IncomingMessage, res: ServerRespons
   }
   if (req.method === "GET" && req.url === "/api/status") {
     const body: StatusResponse = {
-      demoAgent: Boolean(ctx.demo) && ctx.settings.get().demoAgent,
+      taOn: Boolean(ctx.ta) && ctx.settings.get().taOn,
       startCodeRequired: Boolean(ctx.startCode),
     };
     return sendJson(res, 200, body);
@@ -224,10 +224,10 @@ async function handleAdmin(ctx: Context, req: IncomingMessage, res: ServerRespon
   }
   const body: AdminSettingsResponse = {
     ...ctx.settings.get(),
-    demoAvailable: Boolean(ctx.demo),
-    repliesToday: (await ctx.demo?.repliesToday()) ?? 0,
-    perDay: ctx.demo?.limits.perDay ?? 0,
-    perRoomPerHour: ctx.demo?.limits.perRoomPerHour ?? 0,
+    taAvailable: Boolean(ctx.ta),
+    repliesToday: (await ctx.ta?.repliesToday()) ?? 0,
+    perDay: ctx.ta?.limits.perDay ?? 0,
+    perRoomPerHour: ctx.ta?.limits.perRoomPerHour ?? 0,
     roomCount: await ctx.rooms.countRooms(),
   };
   sendJson(res, 200, body);
@@ -242,9 +242,9 @@ function parseSettingsPatch(text: string): Partial<OwnerSettings> {
   }
   const patch: Partial<OwnerSettings> = {};
   const d = (data ?? {}) as Record<string, unknown>;
-  if ("demoAgent" in d) {
-    if (typeof d.demoAgent !== "boolean") throw new Error("demoAgent must be true or false.");
-    patch.demoAgent = d.demoAgent;
+  if ("taOn" in d) {
+    if (typeof d.taOn !== "boolean") throw new Error("taOn must be true or false.");
+    patch.taOn = d.taOn;
   }
   return patch;
 }
@@ -273,13 +273,13 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
 function handleSocket(
   rooms: RoomService,
   settings: SettingsStore,
-  demoAvailable: boolean,
+  taAvailable: boolean,
   socket: WebSocket,
 ) {
   let participant: Participant | null = null;
   let unsubscribe: (() => void) | null = null;
   let unsubscribeSettings: (() => void) | null = null;
-  const demoOn = () => demoAvailable && settings.get().demoAgent;
+  const taOn = () => taAvailable && settings.get().taOn;
   // Handle this socket's events strictly in order, so a `send` that arrives right behind
   // its `join` waits for the join to finish instead of being rejected as "not joined".
   let queue: Promise<void> = Promise.resolve();
@@ -324,12 +324,12 @@ function handleSocket(
         // The owner's switch reaches open rooms live (the "resting" note). Before this, the
         // page checked once on load and went stale (regression test in App.test.tsx).
         unsubscribeSettings = settings.onChange(() => {
-          if (live) send({ type: "status", demoAgent: demoOn() });
+          if (live) send({ type: "status", taOn: taOn() });
         });
         const room = await rooms.roomInfo(joined.roomId);
         const history = await rooms.history(joined.roomId);
         participant = joined;
-        send({ type: "joined", participant: joined, room, history, demoAgent: demoOn() });
+        send({ type: "joined", participant: joined, room, history, taOn: taOn() });
         const seen = new Set(history.map((m) => m.id));
         for (const message of buffered) {
           if (!seen.has(message.id)) send({ type: "message", message });
