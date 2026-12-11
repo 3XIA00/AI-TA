@@ -1,7 +1,7 @@
 # Crew Onboarding — read this first if you've been recruited
 
-Welcome to **⟦PROJECT-NAME⟧** — ⟦PROJECT-ONE-LINER⟧ <!-- one line: what this
-project is and who the human collaborator(s) are -->.
+Welcome to **AI-TA** — an AI teaching assistant that talks with students about
+their submitted projects, built by Yuzhou Shen (cited as 3XIA00 in ADRs).
 
 This document captures **80% of what every seat needs to know** so per-recruit
 briefs can be short deltas (name, color, mission). Fill the bracketed
@@ -74,8 +74,7 @@ always: values in the hive's untracked `.claude/settings.local.json` under
 
 ## 1. What this project is
 
-⟦PROJECT-GOAL⟧ <!-- 1-3 sentences: the goal, the repo's role (product repo?
-coordination layer?), where implementation happens; same token as CLAUDE.md's -->
+An AI teaching assistant: after a student submits a project, they talk with the TA about it, show they understand their own work, and get feedback; the TA writes a summary with a suggested score and the instructor decides the grade. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
 
 **Read first**, in order:
 1. `CLAUDE.md` — directives, project context, workflow

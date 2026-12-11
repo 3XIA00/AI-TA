@@ -530,14 +530,18 @@ unanswered:
 # The day-one verification gate (porthole item 16): real checks that exist at
 # birth, plus a marked slot for the project's own gate once it has one.
 [group('status')]
-[doc("Day-one gate: instantiate-check + registry validation (+ your project gate — edit me)")]
+[doc("The verification gate: instantiate-check + registry validation + typecheck and tests (npm run check)")]
 gate:
     #!/usr/bin/env bash
     set -euo pipefail
     just instantiate-check
     python3 scripts/groups-lookup.py --validate
-    # ADD YOUR PROJECT'S OWN GATE HERE when it exists (test suite, build, linter)
-    echo "✅ gate green (day-one checks; project gate slot above)"
+    # The project's own gate (ADR-0007): TypeScript typecheck, then the Vitest suite. The tests
+    # need a real Postgres in DEV_BRANCH (.env) and fail without it; they never skip silently.
+    # agent.env makes asdf's Node visible in non-interactive shells.
+    source .claude/agent.env >/dev/null
+    npm run --silent check
+    echo "✅ gate green (day-one checks, typecheck, tests)"
 
 # Is this instance fully instantiated? Greps for remaining ⟦SIGIL⟧ placeholders
 # (the closed registry: docs/adr/templates/placeholders.yaml) and warns on

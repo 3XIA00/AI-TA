@@ -1,19 +1,9 @@
 # CLAUDE.md - Project Guidance
 
-> **Instantiating this template?** Placeholders look like ⟦THIS⟧ — fill-and-delete
-> each one (grep-proof on purpose; `just instantiate-check` reports which remain
-> and passes only when none do). Square-bracket text elsewhere is either a
-> per-document mold slot (filled at each mint, not at birth) or the frozen
-> dialogue placeholder `[Fill this in]` — never convert those. *(This note is
-> visible text, not an HTML comment, because the harness strips block comments
-> from the CLAUDE.md it serves at session start — a cold instantiator proved the
-> instructions were sitting exactly where their audience could not see them.
-> Delete this block when instantiation is done.)*
-
-- **Project**: ⟦PROJECT-NAME⟧
-- **Human**: ⟦HUMANS⟧
-- **AI**: ⟦AI-SEATS⟧ <!-- with the crew layer, the roster lives in docs/inbox/agent-sessions.json; name the coordinator seat here -->
-- **Last Updated**: ⟦LAST-UPDATED⟧
+- **Project**: AI-TA
+- **Human**: Yuzhou Shen (cited as 3XIA00 in ADRs)
+- **AI**: Colloquy 5.2 (alias `colloquy`), the founding and coordinator seat; the roster lives in `docs/inbox/agent-sessions.json`
+- **Last Updated**: 2026-12-11
 
 ---
 
@@ -98,15 +88,15 @@ Tests should:
 **RUN THIS PROJECT'S VERIFICATION GATE BEFORE EVERY COMMIT**
 
 Before serving any change:
-1. Run the project's verification gate: ⟦VERIFICATION-GATE⟧ <!-- test suite, build, linter, or a combination; e.g. `npm test`, `uv run pytest`, `hugo && bin/check` -->
+1. Run the project's verification gate: `just gate` (the template's day-one checks, then `npm run check` = TypeScript typecheck + the Vitest suite)
 2. Fix any failures before committing
 3. Never serve changes with a failing gate
 
-**Why**: ⟦GATE-WHY⟧ <!-- state what this project's gate actually catches — real classes of bug, real numbers if you have them. A directive that names a real gate gets followed; an unfollowable one teaches every seat that directives are decorative, and that lesson generalizes. -->
+**Why**: The typecheck catches a message shape changed on one side only: the server and the page both import `src/shared/protocol.ts`, so a mismatch is a compile error instead of a silent runtime failure. The tests start the real room server against a real Postgres (the Neon `dev` branch named by `DEV_BRANCH` in `.env`) and drive the real page over a real WebSocket, so they catch what mocks hide: lost messages on reconnect, a second "you" after a reload, a blank page, cost caps that silently stop applying. Without `DEV_BRANCH` the database tests fail instead of skipping, on purpose: a gate that passes without running them would be decorative. Tests that call the paid model (`*.live.test.ts`) are not part of the gate.
 
 **Process**:
 ```bash
-⟦VERIFICATION-GATE⟧            # Must be green before commit
+just gate                      # Must be green before commit
 git add <explicit paths>       # never -A: stage by path, commit by pathspec — see CONVENTIONS.md, shared-worktree awareness
 git commit -m "..." -- <paths>
 ```
@@ -256,13 +246,19 @@ If the script was successfully used, append as comments how, and what the outcom
 ## Project Context
 
 ### What we're building:
-⟦PROJECT-GOAL⟧ <!-- 1-3 sentences; same token as ONBOARDING's — one text serves both -->
+An AI teaching assistant: after a student submits a project, they talk with the TA about it, show they understand their own work, and get feedback; the TA writes a summary with a suggested score and the instructor decides the grade. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
 
 ### Current focus:
-⟦CURRENT-FOCUS⟧
+Phase 1 (ADR-0006): a working AI-TA room without login. Milestone 1 (the adapted Agent Rooms base, ADR-0007) is being finished; milestone 2 (the TA reads a repository's README and answers in advice mode) is next.
 
 ### Key decisions made:
-*(List ADRs here as they land, e.g. `- Auth approach — see docs/adr/0001-*.md`. Empty at birth is healthy.)*
+- The TA gives feedback and a suggested score; the instructor holds the grade — see `docs/adr/0001-*.md`
+- First deployment and student data: only 3XIA00's own work until an instructor or the university approves — see `docs/adr/0002-*.md`
+- Hosting on free plans (GitHub Pages, Render, Neon); no login in phase 1 — see `docs/adr/0003-*.md`
+- One-to-one rooms adapted from Agent Rooms; the instructor sees the report, never the conversation — see `docs/adr/0004-*.md`
+- Instructor settings: advice and review modes, editable instructions, student notice — see `docs/adr/0005-*.md`
+- Phase 1 build plan, milestones M1–M5 — see `docs/adr/0006-*.md`
+- Milestone 1, what was kept and removed from Agent Rooms — see `docs/adr/0007-*.md`
 
 ### Open questions:
 ```bash
