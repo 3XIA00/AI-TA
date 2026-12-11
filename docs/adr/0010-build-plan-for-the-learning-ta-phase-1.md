@@ -222,6 +222,7 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
   - Before the push, every commit was scanned for keys, database addresses, tokens and personal paths. Two lines matched a pattern and both are harmless: a made-up key in a test copied from Agent Rooms, and the template's own feedback address.
   - Doubt: the workflow and `render.yaml` have not run. The workflow is adapted from Agent Rooms', which 3XIA00 uses; `render.yaml` is written from Render's documented format and is new here.
   - Doubt: from now on a push to `main` publishes the page, and Render deploys the server, with nobody looking in between. The gate before every commit is the only check.
+  - Later the same day: 3XIA00 deployed (the page is at `https://3xia00.github.io/AI-TA/`, the server on Render answers), and chose to write the start code into `FEEDBACK-REQUESTED.md` so that Prof. Lumbroso can try the site from that page ("I want to include the start code in the feedback-requested file"; then "start code is added, you may push now"). I said what it means before the push: the repository is public, so the start code is from then on known to whoever reads that file, and it stays in the git history. It is 3XIA00's code and 3XIA00's decision, and the one deliberate exception to "no secrets are committed". What still limits use: the TA's switch and the daily limit in dollars on the owner page. Changing `START_CODE` on Render ends the published code's use.
 - Outcome: Accepted (unchanged)
 
 ---
