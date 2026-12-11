@@ -11,7 +11,10 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Answer the two questions in **ADR-0010** (2026-12-11: in a shared room the model decides whether the TA replies; the model trial may spend up to 5 US dollars)
 - [x] **Choose the TA's default model** (2026-12-11: Claude Sonnet 5.5, ADR-0011).
 - [x] Say whether 2 US dollars a day is the right spending limit for the TA (2026-12-11: 5, in `.env`; the limit is now also a setting on the owner page, which is where to change it once the server is on Render).
-- [ ] Have one real conversation with the TA (it needs `ADMIN_TOKEN`, below) and compare the owner page's "spent today" with OpenRouter's dashboard. No real call has been made by the TA itself yet.
+- [x] Have one real conversation with the TA (2026-12-11: done; it led to ADR-0012).
+- [ ] Compare the owner page's "spent today" with OpenRouter's dashboard, now that the TA has made real calls.
+- [ ] Ask the TA the same three questions at once again, in a new room after restarting `npm run dev`, and see whether it now answers in parts (ADR-0012). I have not checked this: it needs a paid call.
+- [ ] If the new rule in `src/agent/vibe-learn/SKILL.md` reads the way you would say it, carry it into your original skill (the Chinese wording I suggested is in my message of 2026-12-11).
 - [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
 - [x] Say whether there is a deadline for something to show (2026-12-11: none today).
 - [ ] Check one reading in ADR-0009's Decision: I took your answer on resources to mean phase 1 has pasted text and links only, and PDF upload comes after.
@@ -46,7 +49,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] When the model call fails, one plain note instead of silence; a different note when trying again will not help (2026-12-11)
 - [x] A limit in dollars a day (default 2, `DAILY_DOLLARS`), counted by the server from what each call cost and kept in the database; the owner page shows it (2026-12-11, ADR-0011)
 - [x] The default model is Claude Sonnet 5.5, 3XIA00's choice after the trial; Haiku 5.5 makes the small decision (2026-12-11, ADR-0011)
-- [ ] One real conversation with the full method, read by 3XIA00: does it teach the way the skill does in Claude's app?
+- [x] One real conversation with the full method, read by 3XIA00 (2026-12-11: one question taught well; three at once compressed, see ADR-0012)
+- [x] Several questions at once are answered in parts, at the learner's pace: a rule in the skill; the page shows `**bold**` in the TA's messages; the "wording may differ" remark once per room (2026-12-11, ADR-0012; not yet tried with the real model)
 
 ### L4: static diagrams
 - [ ] The TA writes a drawing (SVG) in a marked block; the page cleans it with an allow-list and shows it, in light and dark

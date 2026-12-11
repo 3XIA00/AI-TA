@@ -5,7 +5,7 @@
 //   #/r/<id>    → pick a name, then talk in that room with the others and the TA
 //   #/admin     → the owner's page
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type {
   ChatMessage,
   ClientEvent,
@@ -357,6 +357,16 @@ function ClassResources({ resources }: { resources: ResourceInfo[] }) {
 
 const RETRY_MAX_MS = 30_000;
 
+/**
+ * The TA's text with `**a term**` shown in bold (ADR-0012): the teaching method puts each new
+ * term in bold, and the model writes that as Markdown. Only this one mark is understood, and
+ * only within a line. The pieces become text and <strong> elements, never HTML, so nothing a
+ * model writes can turn into markup. A person's message is shown exactly as typed.
+ */
+function withBold(text: string): ReactNode[] {
+  return text.split(/\*\*(\S(?:[^\n]*?\S)?)\*\*/g).map((piece, i) => (i % 2 === 1 ? <strong key={i}>{piece}</strong> : piece));
+}
+
 /** How many different people have written in what this page has of the room. */
 function peopleWriting(messages: ChatMessage[]): number {
   return new Set(messages.filter((m) => m.kind === "human").map((m) => m.participantId)).size;
@@ -509,7 +519,7 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
               {m.displayName}
               {m.kind === "agent" && " 🤖"}
             </span>
-            <span className="body">{m.body}</span>
+            <span className="body">{m.kind === "agent" ? withBold(m.body) : m.body}</span>
           </li>
         ))}
         {/* Scroll anchor. An <li>, not a <div>: an <ol> may only contain <li> elements. */}

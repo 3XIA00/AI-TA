@@ -15,3 +15,7 @@ They are an English translation, made on 2026-12-11, of `vibe-learn`, a Claude s
 The translation keeps to the original sentence by sentence, including the parts written for a Claude session and not for this page: choosing among "the tools this session has", saving files into "the current folder", interactive widgets. What the TA can actually do on this page (which pictures it can draw, that it cannot save files) is said in a separate, short set of instructions placed before these files when the TA is briefed. Keeping the two apart means the method can be updated from its source without untangling it from this project.
 
 The Chinese original is not in this repository. When it changes, these files are translated again.
+
+## What was added here
+
+One rule in `SKILL.md` was written in this repository and is not yet in the original: "When they ask several things at once, answer in parts, at their pace" (2026-12-11, [ADR-0012](../../../docs/adr/0012-several-questions-at-once-the-ta-answers-in-parts-at-the-learners-pace.md)), after the TA's first real conversation compressed three questions into one reply. When the files are translated again, keep it, or carry it into the original first.

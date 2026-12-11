@@ -127,6 +127,36 @@ describe("chat page", () => {
     expect(await screen.findByText("hello room", {}, { timeout: 10_000 })).toBeTruthy();
   });
 
+  it("shows a term the TA marks as bold in bold, and a person's message exactly as typed (ADR-0012)", async () => {
+    // The teaching method puts each new term in bold and the model writes that as **term**.
+    // In the TA's first real conversation the asterisks were shown as they were.
+    const switchTa = (on: boolean) =>
+      fetch(`http://localhost:${port}/api/admin/settings`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ taOn: on }),
+      });
+    await switchTa(true);
+    await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    const composer = await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+    // The stand-in TA repeats what it was sent, so its answer holds the same marks.
+    fireEvent.change(composer, { target: { value: "is the **base case** what stops it? 2**3 is 8" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+
+    await waitFor(() => expect(document.querySelector(".messages strong")?.textContent).toBe("base case"), {
+      timeout: 10_000,
+    });
+    const taText = document.querySelector(".messages strong")!.parentElement!.textContent;
+    // No asterisks around the term, and a lone ** is left alone. (The TA's first answer in a
+    // room also ends with its note on limits, so this is the start of the text.)
+    expect(taText).toMatch(/^echo: Mina: is the base case what stops it\? 2\*\*3 is 8/);
+    expect(screen.getByText("is the **base case** what stops it? 2**3 is 8")).toBeTruthy(); // Mina's own message
+    await switchTa(false); // as the other tests on this server expect to find it
+  });
+
   it("says how to be sure of an answer from the TA once a second person writes (ADR-0010, step L3)", async () => {
     // In a room with several people the TA answers only what seems meant for it, so the page
     // has to tell people the sure way. Alone, the TA answers everything and the hint would
