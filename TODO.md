@@ -14,6 +14,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
 - [ ] Ask Prof. Lumbroso: what Penn requires before enrolled students' work and words are stored or sent to a model; the course name and the due date (ADR-0002).
 - [ ] Show Prof. Lumbroso the answers in ADR-0001 (the TA suggests, the instructor decides).
+- [ ] Send Prof. Lumbroso [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) (potential, would he try it, where it is not free enough), then turn his answers into ADRs.
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
 - [ ] Optional: delete the unused `scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs` and the folder `~/.cache/ai-ta-local-pg` (about 100 MB).
 - [ ] Optional: reload the VS Code window so answers are signed "3XIA00" instead of a placeholder.
