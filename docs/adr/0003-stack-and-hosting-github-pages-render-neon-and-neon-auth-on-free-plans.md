@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Stack and hosting: GitHub Pages, Render, Neon and Neon Auth on free plans
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: 3XIA00 decided the hosting: page on GitHub Pages, server on Render, database on Neon, login by Neon Auth, all on free plans. Open: Neon's documentation says login from a page on a different domain is not fully supported yet, plus who signs in, who pays for the AI model, and how an account becomes an instructor.
+**TL;DR**: Page on GitHub Pages, server on Render, database on Neon, all on free plans. Phase 1 has no login. Later, everyone signs in through Neon Auth, whoever creates a course is its instructor, and the model is paid by 3XIA00's capped key for now and by each instructor's own key in future.
 
 ---
 
@@ -63,7 +63,7 @@ This ADR takes the first two sentences. The conversation room is ADR-0004.
 *How to answer: replace `[Fill this in]` under a question. A letter is enough; a sentence, a mix of two options, or "none of these" is just as complete.*
 
 ### QST-AUTH-CROSS-SITE: Neon's docs say login from a page on another domain is not fully supported yet. What do we do?
-- Status: unanswered
+- Status: answered
 - Why asking: Our page will be at a `github.io` address and Neon Auth runs at a Neon address. Neon's roadmap lists that arrangement as "not yet supported" and warns that Safari blocks the cookie it relies on, although Neon also publishes a guide for a page with a separate server. If students on iPhones or Safari cannot sign in, nothing else matters, so this is the first thing to settle.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -76,13 +76,13 @@ Options:
 
 **A — try-first.** *Rationale*: It keeps the stack you chose and costs about a day to find out, and Neon's own React-plus-server guide suggests it works at least in some browsers. The roadmap sentence and the Safari warning are from Neon's pages (`neon.com/docs/auth/roadmap`, `neon.com/docs/auth/guides/plugins/jwt`), so the risk is real and should be tested first, not discovered last. *Confidence*: 0.6 — because I read the documentation and ran nothing; the pages partly contradict each other. *If wrong*: if sign-in fails in Safari or on a phone from the `github.io` address, this flips to B. (That Better Auth can work by token without a cross-site cookie is from memory and would need checking before B is built.)
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+I already used that login function in D:\CIS MSE\7000\my-first-instrument. For phase 1 we dont do login yet, we just build a workable project.
 
 ---
 
 ### QST-WHO-SIGNS-IN: Do students sign in, or only instructors?
-- Status: unanswered
+- Status: answered
 - Why asking: Agent Rooms has no accounts: a room is a secret link and a visitor types any name. Here a conversation ends in a suggested score for a particular student, so the tool has to know who is speaking. This decides the database tables and the first screens.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -95,13 +95,13 @@ Options:
 
 **A — everyone-signs-in.** *Rationale*: A secret link can be forwarded, and then someone else speaks as the student in a conversation that produces a score. An account also lets a student return to their feedback. C is A plus a rule that can be added later as an instructor setting. *Confidence*: 0.7 — because the reasoning is about identity and does not depend on anything untested, but I do not know whether Penn would require its own login for a real course. *If wrong*: if QST-AUTH-CROSS-SITE shows student sign-in is unreliable on phones, or creating accounts turns out to be a barrier in the first course, this flips to B for that course.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+A. everyone signs in with instructors having more permissions. We can discuss futher in later phases.
 
 ---
 
 ### QST-MODEL-COST: Who pays for the AI model?
-- Status: unanswered
+- Status: answered
 - Why asking: The free plans cover the page, the server and the database, not the AI model. Each TA reply and each report is a paid call. Agent Rooms uses your own OpenRouter key with caps (20 replies an hour per room, 300 a day). A real course has many students holding long conversations, and the key's owner is also the party sending student work to the model provider.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -114,13 +114,13 @@ Options:
 
 **A — your-key-with-caps, built so B can be added.** *Rationale*: Until other instructors arrive, the only user is you testing on your own work (ADR-0002), and Agent Rooms already has the cap logic (`src/server/demo-agent.ts`). The model call sits behind one function there (`src/agent/llm.ts`), so taking the key from a course's settings later is a small change. *Confidence*: 0.65 — because it fits today's situation, but I do not know what Prof. Lumbroso's course would need. *If wrong*: if his course must use a university-approved AI account for student work, this flips to B before the first enrolled student.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+A for now so that I can present to professor but B for future.
 
 ---
 
 ### QST-INSTRUCTOR-ROLE: How does an account become an instructor?
-- Status: unanswered
+- Status: answered
 - Why asking: In your ADR-0001 answer the settings page needed "account&password or access token". With Neon Auth the account is the login. But Neon Auth lets anyone sign up and cannot mark an account as an instructor, so our own tables must record it, and something has to decide who gets marked. It also interacts with QST-MODEL-COST: if your key pays, anyone who can become an instructor can spend your money.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -133,8 +133,8 @@ Options:
 
 **B — approved-list, while your key pays.** *Rationale*: B is A with one check in front of "create a course", so nothing is thrown away when it opens up; and while QST-MODEL-COST is answered A, an open "create a course" button is an open tap on your model budget. *Confidence*: 0.65 — because it depends on the answer to QST-MODEL-COST. *If wrong*: if instructors bring their own keys (QST-MODEL-COST = B), there is no reason left for the list and this flips to A.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+A. This is exactly what I want to build
 
 ---
 
@@ -155,12 +155,21 @@ The Neon pages were read for me by a helper agent and reported back; I did not o
 
 ## Decision
 
-### Chosen so far
+### Chosen
 
-Hosting: GitHub Pages for the page, Render for the server, Neon for the database, all on free plans; login by Neon Auth (3XIA00, 2026-12-11). The login part is subject to QST-AUTH-CROSS-SITE.
+1. **Hosting**: GitHub Pages for the page, Render for the server, Neon for the database, all on free plans (3XIA00, 2026-12-11).
+2. **Login** (QST-AUTH-CROSS-SITE): phase 1 has no login; the aim is a working project first. Login comes in a later phase and uses Neon Auth. 3XIA00 has already used Neon Auth in `my-first-instrument`.
+3. **Who signs in** (QST-WHO-SIGNS-IN = A): everyone, students and instructors, with instructors having more permissions. Details in a later phase.
+4. **Who pays for the model** (QST-MODEL-COST = A now, B later): 3XIA00's key with caps, so the project can be shown to Prof. Lumbroso; each instructor's own key in future.
+5. **Becoming an instructor** (QST-INSTRUCTOR-ROLE = A): any signed-in person can create a course and is that course's instructor. 3XIA00: "This is exactly what I want to build."
+
+**What `my-first-instrument` shows about login** (I read its `auth.py` and README at commit `b733783`): there the *server* signs the user in. The sign-in form posts to the project's own server, the server calls Neon Auth (`/sign-in/email`, with an `Origin` header), receives the session, and trades it at `/token` for the signed 15-minute token. The browser never holds a Neon cookie. That is not the arrangement Neon's roadmap warns about (a browser page on one site talking straight to Neon Auth on another), so it does not test that case; it sidesteps it. The cost, named in that project's own README: "a password crosses this process on its way to Neon." For the later login phase this is the path I would start from, because it is already working code of 3XIA00's on the same hosts. It covers email-and-password sign-in; sign-in with Google or GitHub through that path is untested.
+
+**Trade-off accepted**: I recommended an approved list of instructors while 3XIA00's key pays; 3XIA00 chose open course creation. Once login exists and until instructors bring their own keys, anyone who signs up can create a course and draw on that key, so the per-course and per-day caps are what protects it. They must exist before login is switched on.
 
 ### Consequences
 
+- Phase 1 is built without accounts, the way Agent Rooms works today: a conversation is reached by a secret link. ADR-0006 is the build plan.
 - The server keeps nothing on disk; all state is in the database.
 - The page must cope with a server that is waking up, and reconnect when the connection drops (Agent Rooms already does both, its ADR-0008).
 - Roles (instructor, student) are our own tables keyed to `neon_auth.user.id`.
@@ -178,8 +187,8 @@ Hosting: GitHub Pages for the page, Render for the server, Neon for the database
 
 ## Action Items
 
-- [ ] Answer the four questions - Owner: 3XIA00
-- [ ] Build and test sign-in first if QST-AUTH-CROSS-SITE = A - Owner: Colloquy 5.2
+- [x] Answer the four questions - Owner: 3XIA00 (done 2026-12-11)
+- [ ] When the login phase starts: write its ADR, starting from `my-first-instrument`'s server-side sign-in, and put the per-course caps in place first - Owner: Colloquy 5.2
 
 ---
 
@@ -198,9 +207,15 @@ Hosting: GitHub Pages for the page, Render for the server, Neon for the database
 - Changes: initial draft
 - Outcome: Draft
 
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00 answered all four questions in the file and pointed to `my-first-instrument` for login
+- Contributors: 3XIA00 (answers), Colloquy 5.2 (claude-fable-5-2; Decision section, reading of `my-first-instrument`)
+- Changes: Decision filled; login deferred past phase 1; bylines corrected to 3XIA00
+- Outcome: Draft → Accepted
+
 ---
 
 ## Links
 
-- Related ADRs: [ADR-0001](0001-what-the-ta-conversation-is-for-and-who-holds-the-grade.md) · [ADR-0002](0002-first-deployment-scope-and-student-data.md) · [ADR-0004 — The conversation room](0004-the-conversation-room-built-from-agent-rooms.md) · [ADR-0005 — The instructor settings page](0005-the-instructor-settings-page.md)
-- Related code: Agent Rooms, `my-first-ai-harness` (commit `c59c435`), its ADR-0007 (deployment) and ADR-0008 (reconnect)
+- Related ADRs: [ADR-0001](0001-what-the-ta-conversation-is-for-and-who-holds-the-grade.md) · [ADR-0002](0002-first-deployment-scope-and-student-data.md) · [ADR-0004 — The conversation room](0004-the-conversation-room-built-from-agent-rooms.md) · [ADR-0005 — The instructor settings page](0005-the-instructor-settings-page.md) · [ADR-0006 — Phase 1 build plan](0006-phase-1-build-plan-a-working-ai-ta-room-without-login.md)
+- Related code: Agent Rooms, `my-first-ai-harness` (commit `c59c435`), its ADR-0007 (deployment) and ADR-0008 (reconnect); `my-first-instrument` (commit `b733783`), `auth.py` and its ADR-0006, ADR-0007

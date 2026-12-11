@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # First deployment scope and student data
 
 - **Date**: 2026-12-11
-- **Iteration**: 2
+- **Iteration**: 3
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: First target is Prof. Lumbroso's course next semester, built so any instructor can use it; until an instructor or the university approves more, the only work it sees is 3XIA00's own. Still open: which course, what kind of submission, and the first date students would use it.
+**TL;DR**: First target is Prof. Lumbroso's course next semester, which will teach the ADRs4AI method for building projects with AI; students would use the AI TA after submitting their final project. It is built so any instructor can use it, and until someone approves more, the only work it sees is 3XIA00's own.
 
 ---
 
@@ -97,9 +97,13 @@ A. testing with my work is enough for now.
 
 **Trade-offs accepted**: the two answers pull apart in time. Decision 1 puts enrolled students on the tool next semester; decision 2 allows only 3XIA00's work today. Something has to change decision 2 before the first enrolled student signs in, and that something is an approval this project cannot give itself. It stays an action item below.
 
+3. **The first course** (QST-FIRST-USE, answered 2026-12-11): Prof. Lumbroso, quoted by 3XIA00: "next semester, I will completely change it to be about https://adrs.systems ADRs4AI. I am building several extensions to improve it, and I will be teaching it as a methodology." 3XIA00's reading: the course is about using AI to build projects, and students would talk to the AI TA after submitting their final project.
+
+**What follows from 3**, as I read it (to be confirmed with Prof. Lumbroso, not assumed): the first real use is near the end of next semester, not its start, so there are months, not weeks. And a project built with that method carries its own written record of decisions (ADR files like this one) inside the repository, which is direct evidence of what the student thought and decided. ADR-0006 asks whether the TA should read them.
+
 ### Consequences
 
-- The design is multi-course and multi-instructor from the start (ADR-0003 asks how an account becomes an instructor).
+- The design is multi-course and multi-instructor from the start (ADR-0003: whoever creates a course is its instructor).
 - The form of the conversation is typed chat in a browser, following from 3XIA00's choice of stack and of Agent Rooms as the model (ADR-0003, ADR-0004).
 - The whole build is developed and tested on 3XIA00's own projects.
 
@@ -108,7 +112,7 @@ A. testing with my work is enough for now.
 ## Open Follow-ups
 
 ### QST-FIRST-USE: Which course, what kind of submission, and when would students first use it?
-- Status: unanswered
+- Status: answered
 - Why asking: QST-FIRST-TARGET was answered "Prof. Lumbroso's course next semester" without the three details its Need line asked for. They set how much gets built before the first use and what the TA has to be able to read. If "next semester" means the term starting in January 2027, the first use could be weeks away.
 - Need: three short facts — the course, the kind of work students submit (code project, written report, both, other), and the earliest date a student would have a conversation. "I don't know yet, I'll ask Prof. Lumbroso" is a complete answer.
 
@@ -118,8 +122,8 @@ Options: none (elicitation)
 
 No pick to make; this is information only 3XIA00 or Prof. Lumbroso has. *Confidence*: not applicable — because there is nothing for me to weigh. *If wrong*: not applicable.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+Quoted directly from professor Lumbroso's answer: "next semester, I will completely change it to be about https://adrs.systems ADRs4AI. I am building several extensions to improve it, and I will be teaching it as a methodology." Based on my understanding, this course will be about how to use AI for building projects. I expect students will use this AI TA after they submitted their final project.
 
 ---
 
@@ -134,7 +138,8 @@ No pick to make; this is information only 3XIA00 or Prof. Lumbroso has. *Confide
 - [x] Answer the two questions - Owner: 3XIA00 (done 2026-12-11)
 - [x] Fill the Decision section from the answers and increment the iteration - Owner: Colloquy 5.2 (done 2026-12-11)
 - [ ] Ask Prof. Lumbroso what Penn requires before enrolled students' work and conversations are stored on this project's hosts and sent to an outside AI service. This has to be settled before the first enrolled student uses it - Owner: 3XIA00
-- [ ] Answer QST-FIRST-USE - Owner: 3XIA00
+- [x] Answer QST-FIRST-USE - Owner: 3XIA00 (done 2026-12-11)
+- [ ] Confirm with Prof. Lumbroso the course name and the date final projects are due - Owner: 3XIA00
 
 ---
 
@@ -158,6 +163,12 @@ No pick to make; this is information only 3XIA00 or Prof. Lumbroso has. *Confide
 - Contributors: 3XIA00 (answers), Colloquy 5.2 (claude-fable-5-2; Decision section)
 - Changes: Decision filled from the answers; answer bylines corrected from an unfilled name placeholder to 3XIA00; one follow-up question added (QST-FIRST-USE) for the details the first answer left out
 - Outcome: Draft → Accepted
+
+### Iteration 3 (2026-12-11)
+- Trigger: 3XIA00 answered QST-FIRST-USE, quoting Prof. Lumbroso
+- Contributors: 3XIA00 (answer), Colloquy 5.2 (claude-fable-5-2)
+- Changes: the first course recorded in the Decision; byline corrected to 3XIA00
+- Outcome: stays Accepted
 
 ---
 
