@@ -26,10 +26,7 @@ Anyone can create a **class**: a name and, if they want, what they are studying 
 
 **To try it:** open the page, choose a name for a class, and give this start code:
 
-<!-- 3XIA00: replace the words between the backticks with the start code. This file is public
-     on GitHub once pushed: whoever reads it can then create classes with the code. -->
-
-> **Start code:** `PUT THE START CODE HERE`
+> **Start code:** `bf20a2a0deba1ead8de88a449266a474009199c1f7a8b0b5cf43a0b0c09a716e`
 
 The TA answers while I have it switched on, because every answer costs a few cents on the key I was given for this project. If it stays silent, tell me and I will switch it on.
 
