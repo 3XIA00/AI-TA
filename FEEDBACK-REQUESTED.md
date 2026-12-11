@@ -2,9 +2,11 @@
 
 **For:** Prof. Lumbroso
 **From:** 3XIA00
-**Date:** 2026-12-11
+**Date:** 2026-12-11 (rewritten the same day, after the project's purpose changed)
 
-This project started from our conversation about how to give every student a fair grade without putting so much pressure on them that they become afraid of making mistakes. Before I build further, I would like your honest view of the idea itself. I am not asking you to review the code.
+After we talked, I changed what this project is. It began as a TA that helps an instructor grade. But the thinkathon is for building something I actually want, so it is now a TA that helps a student **learn and review** course content, or content not covered in class. It gives no grade. The first version of this page asked you about the grading design; please ignore it.
+
+Before I build further, I would like your honest view of the new idea. I am not asking you to review the code.
 
 It takes about ten minutes to read. Short answers are completely fine, and so is "I don't know yet".
 
@@ -12,14 +14,19 @@ It takes about ten minutes to read. Short answers are completely fine, and so is
 
 ## The idea in one paragraph
 
-A student who has handed in a project talks with an AI TA about it. The TA asks about their choices, checks that they understand their own work, and gives feedback. At the end, the TA writes a summary and a **suggested** score against the instructor's rubric. **The instructor decides the grade.** The instructor sees the summary, but never the conversation itself, unless the student chooses to share it. This is so students can think out loud without every word being judged.
+Anyone can create a **class**: a name and, if they want, what they are studying from (pasted notes, a syllabus, a problem set, a public GitHub repository). Everyone with the class's link shares one room with an AI TA that teaches from those materials. The TA follows a method I wrote for my own studying, called `vibe-learn`: give the answer first, build a model of the idea in the learner's head, use the course's own terms, work one small example by hand, draw a picture when the thing has a shape, and quiz only when asked. Nothing is scored and nothing is reported to anyone.
 
-There are two kinds of conversation:
+**Where it stands today:** it works, and it is deployed at <https://3xia00.github.io/AI-TA/>.
 
-- **Advice**, while the student is still building. No score, and nothing reaches the instructor.
-- **Review**, after submission. It ends in the report with the suggested score.
+- A class can be created and its room works for several people at once.
+- The TA teaches with text and with drawings, on Claude Sonnet 5.5, which I chose after trying five models on the same three lessons.
+- When a learner asks several things at once, the TA teaches one idea in full and offers the next, so the answer is not squeezed.
+- What has been checked: one real conversation of mine, and about thirty answers to test questions that were read one by one. That is thin. My own real lessons on the deployed page are the next step.
+- Not built yet: memory of what a learner was taught and got wrong, pictures that are paged through step by step, and login.
 
-**Where it stands today:** a working one-to-one chat room. The TA that reads a project is the next step, and nothing is deployed yet. The full plan and every decision behind it are in [README.md](README.md), [TODO.md](TODO.md) and [docs/adr/](docs/adr/).
+To try it, you need a start code to create a class, which I will send you separately. The TA answers while I have it switched on, because every answer costs a few cents on the key I was given for this project.
+
+The full plan and every decision behind it are in [README.md](README.md), [TODO.md](TODO.md) and [docs/adr/](docs/adr/).
 
 ---
 
@@ -27,43 +34,50 @@ There are two kinds of conversation:
 
 ### 1. Does this project have potential?
 
-Is it a problem worth solving, and is this a sensible way to solve it? Above all, **what would make it fail?** For example: students gaming it, students finding it more stressful rather than less, instructors not trusting the score, or a rule at Penn.
+Is it a problem worth solving, and is this a sensible way to solve it? Above all, **what would make it fail?** For example: the TA teaching something wrong with confidence, students using it in place of thinking, its wording differing from the course's, instructors not wanting their materials in it, or the cost of the model.
 
 > Your answer:
 
-### 2. Would you try it in one of your courses if I built it?
+### 2. Would you use it, or point your students to it, in one of your courses?
 
-If yes, what would it need first? If not, what is the main reason? Any condition helps me decide what to build next, for example "only in advice mode", "only after the university approves it", or "only if I can read the conversations".
+If yes, what would it need first? If not, what is the main reason? Any condition helps me decide what to build next, for example "only with my own materials loaded", "only if I can see what students ask", "only if nobody can see what a student asks", or "only with login through the university".
 
 > Your answer:
 
 ### 3. Where is it not free enough?
 
-I designed the tool so that each instructor decides how it is used, rather than me deciding for them. Below is what an instructor can change and what is fixed. **Is anything fixed that you would want to change, or anything missing from the list?**
+I want the person who creates a class to decide how it is used, rather than me deciding for them. Below is what can be set today and what is fixed. **Is anything fixed that you would want to change, or anything missing from the list?**
 
-**What the instructor sets**
+**What the person who creates a class sets**
 
-| Setting | Default |
+| Setting | Today |
 |---|---|
-| Whether a conversation is advice (no score) or review (scored) | Decided per conversation |
-| Rubric: the items and their weights | Creativity and passion 40, understanding 35, effort 25 |
-| The TA's instructions: tone, what to ask about, how strict to be | Our default text, fully editable, with "reset to default" |
-| A statement to students of how the conversation counts toward their grade | Required. The instructor writes it, in any words |
-| When the student sees the suggested score | Only after the instructor releases it |
-| Per-assignment rubric and instructions, overriding the course's | Course settings |
+| The class's name | Any |
+| What the TA teaches from | Pasted text, or a public GitHub repository whose README is read once. A class can also start empty. Set when the class is created; it cannot be changed afterwards yet. |
+| Who is in the room | Whoever they give the link to |
+
+**What the person who runs the site sets** (me, today)
+
+| Setting | Today |
+|---|---|
+| Who may create a class | Anyone with the start code |
+| Whether the TA answers | A switch, off by default |
+| How much the TA may spend in a day | A limit in dollars. The TA stops for the day when it is reached. |
+| The model | Claude Sonnet 5.5 for everyone |
 
 **What is fixed, and why**
 
 | Fixed | Why I fixed it | Would you want to change it? |
 |---|---|---|
-| The instructor sees the report, **not the conversation**, unless the student shares it | So students can make mistakes and think out loud without fear | |
-| The report always has the same shape: a summary, plus a score and a reason for each rubric item | So the page can always show the report, however the instructions were edited | |
-| The TA only **suggests** a score, and the instructor decides the grade | A model can score the same work differently twice, so a person stays accountable | |
-| Students always see a few lines from us before they start: they are talking to an AI, the instructor cannot read the conversation, the instructor decides the grade | So students know what they are walking into | |
-| Only two modes: advice and review | Simplest version first | |
-| One student and one TA per conversation (no group projects yet) | Simplest version first | |
-| Work is handed in as a link to a **public GitHub repository**. At first the TA reads only the README | Simplest version first. Uploads and private repositories come later | |
-| The model is chosen by the site owner. Later, each instructor pays with their own key | Cost and control | |
+| The teaching method: answer first, one model, the course's terms, one small worked example, a quiz only when asked | It is the way I learn best, and the reason I wanted to build this | |
+| No grade, no score, and nothing reported to an instructor | So a student can be wrong without it counting | |
+| One room for each class, which everyone with the link can read and write in | Simplest version first. Private rooms and study groups come later | |
+| No login. A person is the name they type | Simplest version first. Login comes after this phase | |
+| The class's creator cannot write their own instructions for the TA (tone, what to stress, what not to answer) | Not built. I do not know yet whether it is wanted | |
+| The TA does not remember a learner from one visit to the next | Memory is planned for this phase but not built | |
+| Materials are text or a public GitHub repository. No PDF, slides or images | Simplest version first. PDF upload is the first thing after this phase | |
+| Everyone uses one model, on one key. Later, each class runs on its creator's key, and a learner chooses among the models the creator allows | Cost and control | |
+| A class cannot be deleted from the page. The page says what is stored and whom to ask | Not built | |
 
 > Your answer:
 
@@ -71,7 +85,7 @@ I designed the tool so that each instructor decides how it is used, rather than 
 
 ## Anything else
 
-Questions I did not ask, features you would expect, or an instructor who might want to try it.
+Questions I did not ask, features you would expect, or someone who might want to try it.
 
 > Your answer:
 

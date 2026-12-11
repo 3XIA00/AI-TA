@@ -4,26 +4,26 @@ An AI teaching assistant for learning and reviewing.
 
 Anyone can create a **class** and give it what they are studying from: pasted notes, a syllabus, a problem set, a public GitHub repository. Everyone with the class's link shares a room with a TA that teaches from those materials. The TA follows the `vibe-learn` method: the answer first, a model of the idea in the learner's head, the course's real terms, one small example worked by hand, and a quiz only when asked. It gives no grade.
 
-> **Status, 2026-12-11: early build.** A class can be created, its room works, and the TA teaches with text and drawings. It has been tried with the real model on test questions and one real conversation. The files for deploying it are in place; whether it is deployed yet is in the table below.
+> **Status, 2026-12-11: early build, deployed.** A class can be created, its room works, and the TA teaches with text and drawings. It has been tried with the real model on test questions and in one real conversation. The page is live at **<https://3xia00.github.io/AI-TA/>**. Creating a class there needs a start code from the author, and the TA answers only while the author has it switched on. Opening a class's link needs neither.
 
 > **The purpose changed on 2026-12-11.** The project began as a TA that talks with a student about submitted work and suggests a score to the instructor. That design was dropped ([ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md)). Its records are kept as history.
 
 ## Where the project stands
 
-Phase 1 is eight steps, without login, on the author's own model key behind a start code ([ADR-0010](docs/adr/0010-build-plan-for-the-learning-ta-phase-1.md)).
+Phase 1 is eight steps, without login, behind a start code, on a model key that was provided for this project ([ADR-0010](docs/adr/0010-build-plan-for-the-learning-ta-phase-1.md)). Four are done, the fifth is half done.
 
 | Step | What | State |
 |---|---|---|
 | L1 | The `vibe-learn` method in English ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)) | **Done**; the author still has to read the translation |
 | L2 | A class with resources, and a room that holds several people | **Mostly built**: pasted text and GitHub repositories. Links to other public pages are still to do. |
-| L3 | The TA teaches from the class with the full method | Built on 2026-12-11: the full method, and a rule for when the TA answers in a shared room. One real conversation so far, on Claude Sonnet 5.5: a single question was taught well; three questions at once were squeezed into one reply, which led to a rule for answering in parts (ADR-0012), not yet tried. |
-| L4 | Diagrams in the conversation | Done (2026-12-11, ADR-0013): the TA draws, and the page shows the drawing after cleaning it |
-| L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | Prepared (2026-12-11): the workflow, `render.yaml` and the statement of what is stored are in the repository. Not yet deployed: the steps under "Deploy it" are 3XIA00's. |
+| L3 | The TA teaches from the class with the full method | **Done** (2026-12-11): the full method, and a rule for when the TA answers in a shared room. In the first real conversation, on Claude Sonnet 5.5, a single question was taught well and three questions at once were squeezed into one reply. That led to a rule for answering in parts, one idea per reply, which was then checked with the real model and confirmed by the author ([ADR-0012](docs/adr/0012-several-questions-at-once-the-ta-answers-in-parts-at-the-learners-pace.md)). The shared-room rule has only been tested with a stand-in model. |
+| L4 | Diagrams in the conversation | **Done** (2026-12-11, [ADR-0013](docs/adr/0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md)): the TA draws, and the page shows the drawing after cleaning it. Checked with the real model: eight answers, four with a drawing. |
+| L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | **Deployed** on 2026-12-11: the page is published and the server answers. Still to do: a class created on the public address and opened by a second person, and the author's three real lessons there. |
 | L6 | Diagrams paged through one change at a time | Not started |
 | L7 | Memory: what each learner was taught, got wrong, and last recalled | Not started |
 | L8 | What is left of deployment: checks on GitHub, link preview | Not started |
 
-After phase 1, in order: login with each class on its creator's model key, PDF upload, private rooms and study groups, slides and images, internet search. The work list is in [TODO.md](TODO.md).
+After phase 1, in order: login with each class on its creator's model key (and a choice of model within a list the class's owner allows), PDF upload, private rooms and study groups, slides and images, internet search. The work list is in [TODO.md](TODO.md).
 
 **What works today**
 
@@ -31,15 +31,18 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 - Open the class's link, type a name, and talk in its room with everyone else who has the link. Messages arrive live. The room shows what the TA teaches from (titles and sizes, not the text).
 - The TA is given its instructions and the class's resources, and answers in the room. The instructions are a part about this page ([`src/agent/page-instructions.md`](src/agent/page-instructions.md)) followed by the whole `vibe-learn` method ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)). Text in a resource that tries to give the TA orders is passed to it as material, not as instructions.
 - The TA draws. Where a thing has a shape (a structure, something that moves, a before and an after), it writes a small drawing, and the page shows it in the conversation, readable in light and dark. The page does not trust the drawing: it builds it again from a short list of drawing elements, so a script, a link, an image or a style cannot survive ([`src/client/drawing.ts`](src/client/drawing.ts)). The TA's text is shown as Markdown (bold, lists, tables, code), and an image address in it is never loaded. What a person types is shown exactly as typed.
+- When a learner asks several things at once, the TA teaches one idea in full, with its terms and one worked example, and offers the next; the learner says when to go on.
 - The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
 - An owner page at `#/admin`, behind a password, with a switch that turns the TA on or off and the daily limit in dollars, which the owner can change there without restarting the server. The TA is off by default, so a fresh server never spends money by surprise.
 - Limits on cost: 20 TA replies an hour in one room, 300 a day in total, and a daily limit in US dollars that the owner sets on the owner page (2 unless set). The server counts what each model call cost and keeps the count in the database; the owner page shows what was spent today. This count is the only spending limit there is, because the key the project runs on cannot carry one.
+- The first screen and the "type a name" screen say what is stored, who can read it, that messages are sent to an AI service, and whom to ask to have a class deleted.
 
 **What does not exist yet**
 
-- Proof that the TA teaches well: one real conversation and some thirty answers to test questions have been read, and the rest is tested with a stand-in model.
+- Proof that the TA teaches well: one real conversation and some thirty answers to test questions have been read, and the rest is tested with a stand-in model. The author's real lessons on the deployed page come next.
+- Automated checks on GitHub. The tests run on the author's machine before every commit; GitHub only typechecks and builds the page.
 - Pictures that are paged through one change at a time (step L6). A drawing is one still picture.
 - Adding or changing a class's resources after it is created.
 - Memory across visits, and login.
@@ -84,9 +87,11 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 
 ### Deploy it
 
-The page is published by GitHub, the server runs on Render, and both use the Neon database's main branch. Do the steps in this order, because each needs the address the one before it produces.
+This project's own deployment was made this way on 2026-12-11. From then on, every push to `main` publishes the page again, and Render deploys the server again if the service was set up to follow the branch.
 
-1. **Render, the server.** In Render's dashboard choose New → Blueprint and pick this repository; Render reads [`render.yaml`](render.yaml) and asks for four values:
+The page is published by GitHub, the server runs on Render, and the server uses the Neon database's main branch. Do the steps in this order, because each needs the address the one before it produces.
+
+1. **Render, the server.** In Render's dashboard choose New → Blueprint and pick this repository; Render reads [`render.yaml`](render.yaml) and asks for four values. (Or create a Web Service by hand with the settings in that file: build command `npm ci --omit=dev`, start command `npm start`, health check path `/api/health`, and its environment values.)
    - `DATABASE_URL`: the connection string of Neon's **main** branch (not `dev`: the tests write to that one).
    - `OPENROUTER_KEY`: the model key.
    - `ADMIN_TOKEN`: a long random password for the owner page. `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"` prints one.
@@ -96,7 +101,7 @@ The page is published by GitHub, the server runs on Render, and both use the Neo
 2. **GitHub, the page.** In the repository's Settings:
    - Pages → Build and deployment → Source: **GitHub Actions**.
    - Secrets and variables → Actions → Variables → New repository variable: `SERVER_URL` = the Render address, with no slash at the end.
-   - Actions → "Publish the page on GitHub Pages" → Run workflow. (Every later push to `main` runs it by itself.)
+   - Actions → "Publish the page on GitHub Pages" → Run workflow. (Every later push to `main` runs it by itself. A run before `SERVER_URL` is set fails at the step "The server's address must be set", on purpose.)
 3. **The owner page.** Open `https://<owner>.github.io/<repository>/#/admin`, give the `ADMIN_TOKEN`, set the daily limit in dollars, and switch the TA on. It is off on a fresh database.
 4. **Try it** before giving the address to anyone: create a class with the start code, open its link in a second browser, and ask the TA something.
 
@@ -112,10 +117,10 @@ This runs the template's project checks, the TypeScript typecheck, and the tests
 
 ## How it is built
 
-- **Page**: React and Vite, a static site (`src/client/`). Will be served by GitHub Pages.
-- **Server**: Node with plain `http` and WebSockets (`src/server/`). Will run on Render's free plan.
-- **Database**: Postgres on Neon's free plan.
-- **Model**: called through OpenRouter (`src/agent/`).
+- **Page**: React and Vite, a static site (`src/client/`), served by GitHub Pages. The TA's text is shown with `react-markdown`; its drawings are rebuilt by the project's own code (`src/client/drawing.ts`).
+- **Server**: Node with plain `http` and WebSockets (`src/server/`), on Render's free plan. Node runs the TypeScript directly; there is no build step for the server.
+- **Database**: Postgres on Neon's free plan: the `main` branch for the deployed server, the `dev` branch for development and tests.
+- **Model**: called through OpenRouter (`src/agent/`). Claude Sonnet 5.5 teaches; Claude Haiku 5.5 decides, in a room with several people, whether a message is meant for the TA.
 - **Shared types**: `src/shared/protocol.ts` is the one definition of every message the page and server exchange.
 
 TypeScript throughout.
@@ -140,13 +145,18 @@ Known shortcuts and compromises are listed in [docs/TECHNICAL-DEBT.md](docs/TECH
 ## Privacy
 
 - This repository is public. It contains no passwords, keys or anyone's class materials or conversations, and must never.
-- A class's resources and everything said in its room are stored in the database and are sent to the model when the TA answers. Anyone with a class's link can read its room. There is no way to delete a class yet. A plain statement of this belongs on the page before anyone but the author uses it ([ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md)).
-- Put into a class only material you may share with the people you give the link to.
+- Stored on the server: a class's name and resources, the names people type, and every message in a room. No email address, no password, no account. The browser remembers which name was used in which room.
+- Anyone with a class's link can read its room and write in it. The person who runs the site can read everything stored.
+- To write the TA's answers, a room's messages, the names in it and the class's resources are sent to OpenRouter and to the company whose model answers.
+- There is no button to delete a class. The page says whom to ask, and the deleting is done by hand in the database.
+- The page itself says all of this, on its first screen and before a person types a name ([ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md) made that a condition for anyone but the author using it).
+- Put into a class only material you may share with the people you give the link to, and nothing private.
 
 ## Where this comes from
 
 - The room server and chat page started as a copy of **Agent Rooms**, an earlier project by the same author.
-- The teaching method is the author's **vibe-learn** skill, translated into English here, which is adapted from **Vibe Learning** by Tasihi89 (MIT).
+- The teaching method is the author's own **vibe-learn** skill, translated into English here. The author wrote it with **Vibe Learning**, an app by Tasihi89 (MIT), as its inspiration; it is not a copy of that app.
+- The publishing workflow is adapted from Agent Rooms' as well.
 - The way of working (decision records, project checks, the `justfile`) comes from the **ADRs4AI human-AI collaboration template**.
 - The project is built by 3XIA00 with Claude (Anthropic) in Claude Code.
 

@@ -24,7 +24,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Put `ADMIN_TOKEN` in `.env` (any long password), restart `npm run dev`, and turn the TA on at <http://localhost:5173/#/admin>. Until then every conversation says "The TA is resting".
 - [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` and restart `npm run dev`.
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
-- [ ] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose.
+- [x] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose. (2026-12-11: it stays; 3XIA00 asked for it to be brought up to date, and it now asks the same three questions about the learning TA.)
+- [ ] Read the rewritten [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) before it goes to Prof. Lumbroso: it speaks in your name, and I wrote its opening from what you said when the purpose changed (ADR-0009).
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
 - [ ] Optional: delete the unused `scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs` and the folder `~/.cache/ai-ta-local-pg` (about 100 MB).
 - [ ] Optional: reload the VS Code window so answers are signed "3XIA00" instead of a placeholder.
@@ -62,12 +63,12 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ### L5: deployed, and the first real lessons there (deployment moved here from L8 on 2026-12-11, ADR-0010 Iteration 4)
 - [x] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed (2026-12-11: five models, 15 calls, under 0.50 dollars; ADR-0011)
-- [x] A workflow that builds the page and publishes it on GitHub Pages, with the Render address built in; a `render.yaml` for the server (2026-12-11: `.github/workflows/pages.yml`, `render.yaml`; the steps are in the README under "Deploy it". Neither has run yet.)
+- [x] A workflow that builds the page and publishes it on GitHub Pages, with the Render address built in; a `render.yaml` for the server (2026-12-11: `.github/workflows/pages.yml`, `render.yaml`; the steps are in the README under "Deploy it". The workflow ran and published the page the same day; whether Render used `render.yaml` or a service made by hand, I do not know.)
 - [x] A short plain statement on the page of what is stored, who can read it and how to have it deleted (2026-12-11: on the first screen and on the "type a name" screen; ADR-0009)
 - [ ] Drop the unused columns and table from before classes, if the production database has them (TD-6). Harmless if left: nothing reads them.
 - [x] 3XIA00: say yes to the first push of this repository's history to GitHub (2026-12-11: "You may prepare and push so that I can deploy to render." The whole history was scanned for keys, database addresses and tokens before the push: none.)
-- [ ] 3XIA00: the steps in the README under "Deploy it": the Blueprint on Render with its four values, GitHub Pages switched on, the `SERVER_URL` variable, the owner page
-- [ ] Before the address is given to anyone: `START_CODE` and `ADMIN_TOKEN` are set, and the daily limit in dollars is set on the owner page
+- [x] 3XIA00: the steps in the README under "Deploy it": the server on Render, GitHub Pages switched on, the `SERVER_URL` variable (2026-12-11: done. Checked from outside: the page at <https://3xia00.github.io/AI-TA/> loads, the server's health address answers, a start code is required, and the server refuses a page from another address.)
+- [ ] 3XIA00: on the deployed owner page (`#/admin`), set the daily limit in dollars and switch the TA on when you want it to answer. When I looked on 2026-12-11 the TA was off there. I cannot check the owner page itself: it needs the password.
 - [ ] A class created on the public address by 3XIA00 and opened by one other person
 - [ ] Three real lessons by 3XIA00 on the deployed page, on a class made from their own notes (the model was chosen in ADR-0011)
 

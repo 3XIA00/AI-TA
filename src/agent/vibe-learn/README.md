@@ -8,7 +8,7 @@ These three files are the teaching method the TA follows (ADR-0009, ADR-0010 ste
 
 ## Where they come from
 
-They are an English translation, made on 2026-12-11, of `vibe-learn`, a Claude skill written in Chinese by 3XIA00 and included here by its author. That skill is in turn adapted from the answering rules of [Vibe Learning](https://github.com/Tasihi89/vibe-learning) by Tasihi89, published under the MIT licence. The notice that licence requires is in [`LICENSE-vibe-learning.txt`](LICENSE-vibe-learning.txt).
+They are an English translation, made on 2026-12-11, of `vibe-learn`, a Claude skill written in Chinese by 3XIA00 and included here by its author. 3XIA00 wrote that skill with [Vibe Learning](https://github.com/Tasihi89/vibe-learning), an app by Tasihi89 published under the MIT licence, as its inspiration, and had changed it further before this project began. It is not a copy of the app or of its files. Because the skill names that project as its source, the MIT notice is kept in [`LICENSE-vibe-learning.txt`](LICENSE-vibe-learning.txt).
 
 ## How to read them
 
