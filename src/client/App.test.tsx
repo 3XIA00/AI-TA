@@ -65,6 +65,7 @@ const SERVER_OPTIONS = {
     instructions: "TEST INSTRUCTIONS",
     generateReply: async (_s: string, c: Array<{ content: string }>) => `echo: ${c.at(-1)!.content}`,
     quietMs: 20, // the TA waits for a quiet moment before answering; short here so tests are quick
+    spentToday: async () => 0, // this server counts spending, so the owner page shows the daily limit
     log: () => {},
   },
 };
@@ -151,6 +152,24 @@ describe("chat page", () => {
     await act(async () => void (await app.rooms.postMessage(leo, "Mina, lunch at 12?")));
     expect(await screen.findByText(/to be sure of an answer/, {}, { timeout: 10_000 })).toBeTruthy();
     await switchTa(false); // as the other tests on this server expect to find it
+  });
+});
+
+describe("owner page", () => {
+  it("lets the owner change the daily limit in dollars and shows the limit that now applies (ADR-0011)", async () => {
+    // On a deployed server this page is the only place the owner can change the limit.
+    jsdom.reconfigure({ url: `http://localhost:${port}/#/admin` });
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Admin password"), { target: { value: ADMIN } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Unlock" })));
+
+    const box = (await screen.findByLabelText("Daily limit in US dollars", {}, { timeout: 10_000 })) as HTMLInputElement;
+    expect(box.value).toBe("2"); // the value the server started with
+    fireEvent.change(box, { target: { value: "3.5" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+
+    expect(await screen.findByText(/of \$3\.50/, {}, { timeout: 10_000 })).toBeTruthy();
+    expect(app.ta!.limits.dollarsPerDay).toBe(3.5);
   });
 });
 

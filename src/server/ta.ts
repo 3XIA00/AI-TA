@@ -52,7 +52,10 @@ export interface TaOptions {
    * limits on the number of replies apply, as before ADR-0011.
    */
   spentToday?: () => Promise<number>;
-  /** The TA stops for the day once `spentToday` reaches this. */
+  /**
+   * The TA stops for the day once `spentToday` reaches this. It is the starting value: once
+   * the owner sets a limit on the owner page, that one applies (OwnerSettings.dollarsPerDay).
+   */
   dollarsPerDay?: number;
   /** Questions to the small model per room per hour. Past it, only a message that names the TA is answered. */
   decisionsPerRoomPerHour?: number;
@@ -115,7 +118,12 @@ export class TeachingAssistant {
   }
 
   get limits() {
-    return { perRoomPerHour: this.#o.perRoomPerHour, perDay: this.#o.perDay, dollarsPerDay: this.#o.dollarsPerDay };
+    return { perRoomPerHour: this.#o.perRoomPerHour, perDay: this.#o.perDay, dollarsPerDay: this.#dollarsPerDay() };
+  }
+
+  /** The owner page's value once the owner has set one; until then the one this server started with. */
+  #dollarsPerDay(): number {
+    return this.#settings.get().dollarsPerDay ?? this.#o.dollarsPerDay;
   }
 
   /** US dollars spent on model calls today, or null when this server does not count them. */
@@ -300,7 +308,7 @@ export class TeachingAssistant {
     // included. One call can take the day's total a little past it; the next is refused.
     const spent = await this.spentToday();
     const today = await this.#rooms.countAgentMessages(this.name, startOfUtcDay());
-    if (today >= this.#o.perDay || (spent !== null && spent >= this.#o.dollarsPerDay)) {
+    if (today >= this.#o.perDay || (spent !== null && spent >= this.#dollarsPerDay())) {
       await this.#noticeOnce(roomId, "day", me, 24 * HOUR,
         "(I've reached today's limit across the whole site. Your messages are saved; come back tomorrow and we can continue.)");
       return false;

@@ -543,6 +543,41 @@ describe("the daily limit in dollars (ADR-0011)", () => {
     expect(again.agentReplies()[0]).toContain("reached today's limit");
     expect(restarted.calls()).toBe(0); // the model was not asked: the count came from the database
   });
+
+  it("lets the owner raise the limit on the owner page: the TA answers again at once, and a restart keeps the new limit", async () => {
+    // On a deployed server the owner cannot edit a settings file and restart; the owner page
+    // is the only place to change this (3XIA00, 2026-12-11).
+    const first = await serverWithSpending();
+    await admin(first.base, { taOn: true });
+    const friend = await friendIn(first.base, await createRoom(first.base));
+    for (const [i, text] of ["a", "b"].entries()) {
+      friend.say(text);
+      await waitFor(() => friend.agentReplies().length === i + 1);
+    }
+    friend.say("c");
+    await waitFor(() => friend.agentReplies().length === 3);
+    expect(friend.agentReplies()[2]).toContain("reached today's limit");
+
+    const saved = await admin(first.base, { dollarsPerDay: 1 });
+    expect(await saved.json()).toMatchObject({ dollarsPerDay: 1, spentToday: 0.12 });
+    friend.say("d");
+    await waitFor(() => friend.agentReplies().length === 4);
+    expect(friend.agentReplies()[3]).toBe("an answer");
+
+    // The restarted server starts with 10 cents again, and the owner's dollar still applies.
+    const restarted = await serverWithSpending(first.scope);
+    expect(restarted.app.ta!.limits.dollarsPerDay).toBe(1);
+  });
+
+  it("refuses a limit that is not an amount of money, and keeps the one it had", async () => {
+    const { app, base } = await serverWithSpending();
+    for (const nonsense of [-1, "5", 1000, null]) {
+      const res = await admin(base, { dollarsPerDay: nonsense });
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toContain("from 0 to 100");
+    }
+    expect(app.ta!.limits.dollarsPerDay).toBe(0.1);
+  });
 });
 
 describe("Regression tests", () => {

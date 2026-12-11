@@ -27,7 +27,7 @@ import { ClassRequestError, prepareClass } from "./classes.ts";
 import { TeachingAssistant, type TaOptions } from "./ta.ts";
 import { githubReader, type ReadRepository } from "./github.ts";
 import { RoomError, RoomService } from "./rooms.ts";
-import { SettingsStore, type OwnerSettings } from "./settings.ts";
+import { MAX_DOLLARS_PER_DAY, SettingsStore, type OwnerSettings } from "./settings.ts";
 
 export interface RoomServer {
   server: Server;
@@ -249,6 +249,14 @@ function parseSettingsPatch(text: string): Partial<OwnerSettings> {
   if ("taOn" in d) {
     if (typeof d.taOn !== "boolean") throw new Error("taOn must be true or false.");
     patch.taOn = d.taOn;
+  }
+  if ("dollarsPerDay" in d) {
+    const dollars = d.dollarsPerDay;
+    if (typeof dollars !== "number" || !Number.isFinite(dollars) || dollars < 0 || dollars > MAX_DOLLARS_PER_DAY) {
+      throw new Error(`The daily limit must be a number of US dollars from 0 to ${MAX_DOLLARS_PER_DAY}.`);
+    }
+    // To the cent: the page shows two decimals, and what it shows should be what applies.
+    patch.dollarsPerDay = Math.round(dollars * 100) / 100;
   }
   return patch;
 }

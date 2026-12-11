@@ -249,6 +249,16 @@ button.continue + button.continue {
   border-bottom: 1px solid var(--border);
 }
 
+.limit-edit {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.limit-edit input {
+  width: 6em;
+}
+
 .hint {
   font-size: 13px;
   color: var(--muted);

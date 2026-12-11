@@ -88,10 +88,17 @@ export function Admin() {
             {settings.perRoomPerHour} an hour · conversations: {settings.roomCount}
           </p>
           {settings.spentToday !== null && (
-            <p className="status">
-              Spent on the model today: ${settings.spentToday.toFixed(2)} of ${settings.dollarsPerDay.toFixed(2)}. At
-              the limit the TA stops until midnight UTC.
-            </p>
+            <>
+              <DailyLimit
+                dollars={settings.dollarsPerDay}
+                disabled={busy}
+                onSave={(dollarsPerDay) => call("POST", { dollarsPerDay })}
+              />
+              <p className="status">
+                Spent on the model today: ${settings.spentToday.toFixed(2)} of ${settings.dollarsPerDay.toFixed(2)}.
+                At the limit the TA stops until midnight UTC.
+              </p>
+            </>
           )}
         </>
       )}
@@ -129,6 +136,47 @@ function PasswordPrompt({ onSubmit, error }: { onSubmit: (token: string) => void
       </form>
       {error && <p className="error">{error}</p>}
     </main>
+  );
+}
+
+/**
+ * The daily limit in dollars (ADR-0011). It is here, and not only in the server's settings
+ * file, so the owner can change it on a deployed server without restarting it.
+ */
+function DailyLimit(props: { dollars: number; disabled: boolean; onSave: (dollars: number) => void }) {
+  const [value, setValue] = useState(String(props.dollars));
+  // Show what the server holds whenever it answers, e.g. after a save it rounded to the cent.
+  useEffect(() => setValue(String(props.dollars)), [props.dollars]);
+  const dollars = Number(value);
+  const valid = value.trim() !== "" && Number.isFinite(dollars) && dollars >= 0;
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (valid) props.onSave(dollars);
+  }
+  return (
+    <form onSubmit={submit} className="switch-row">
+      <div>
+        <strong>Daily limit</strong>: ${props.dollars.toFixed(2)}
+        <div className="hint">
+          The TA stops for the day once its model calls have cost this much. A value saved here replaces the
+          server's own setting.
+        </div>
+      </div>
+      <span className="limit-edit">
+        <input
+          type="number"
+          min="0"
+          step="0.5"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="Daily limit in US dollars"
+        />
+        <button type="submit" disabled={props.disabled || !valid || dollars === props.dollars}>
+          Save
+        </button>
+      </span>
+    </form>
   );
 }
 

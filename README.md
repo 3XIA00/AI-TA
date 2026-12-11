@@ -33,8 +33,8 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 - The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
-- An owner page at `#/admin`, behind a password, with one switch that turns the TA on or off. It is off by default, so a fresh server never spends money by surprise.
-- Limits on cost: 20 TA replies an hour in one room, 300 a day in total, and 2 US dollars a day in total. The server counts what each model call cost and keeps the count in the database; the owner page shows what was spent today. This count is the only spending limit there is, because the key the project runs on cannot carry one.
+- An owner page at `#/admin`, behind a password, with a switch that turns the TA on or off and the daily limit in dollars, which the owner can change there without restarting the server. The TA is off by default, so a fresh server never spends money by surprise.
+- Limits on cost: 20 TA replies an hour in one room, 300 a day in total, and a daily limit in US dollars that the owner sets on the owner page (2 unless set). The server counts what each model call cost and keeps the count in the database; the owner page shows what was spent today. This count is the only spending limit there is, because the key the project runs on cannot carry one.
 
 **What does not exist yet**
 
@@ -75,7 +75,7 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 | `GITHUB_TOKEN` | before many people use this | Raises GitHub's limit on reading repositories from 60 requests an hour to 5,000. It needs no permissions; public repositories are readable without it. |
 | `AGENT_NAME` | no | The TA's display name. Default `TA`. |
 | `AGENT_MODEL` | no | The model that teaches. Default `anthropic/claude-sonnet-5.5`, chosen after the model trial (ADR-0011). |
-| `DAILY_DOLLARS` | no | The TA stops for the day once its model calls have cost this many US dollars. Default 2. |
+| `DAILY_DOLLARS` | no | The TA stops for the day once its model calls have cost this many US dollars. Default 2. This is the starting value: a limit saved on the owner page replaces it and is kept in the database. |
 | `AGENT_DECISION_MODEL` | no | The small model asked, in a room with several people, whether the TA should answer. Default `anthropic/claude-haiku-5.5`. |
 | `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
 | `PORT` / `SERVER_PORT` | no | The server's port. Default `3001`. |

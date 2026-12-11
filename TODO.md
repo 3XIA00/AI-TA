@@ -10,7 +10,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 - [x] Answer the two questions in **ADR-0010** (2026-12-11: in a shared room the model decides whether the TA replies; the model trial may spend up to 5 US dollars)
 - [x] **Choose the TA's default model** (2026-12-11: Claude Sonnet 5.5, ADR-0011).
-- [ ] Say whether 2 US dollars a day is the right spending limit for the TA (ADR-0011, Decision 3). Change it with `DAILY_DOLLARS` in `.env`.
+- [x] Say whether 2 US dollars a day is the right spending limit for the TA (2026-12-11: 5, in `.env`; the limit is now also a setting on the owner page, which is where to change it once the server is on Render).
 - [ ] Have one real conversation with the TA (it needs `ADMIN_TOKEN`, below) and compare the owner page's "spent today" with OpenRouter's dashboard. No real call has been made by the TA itself yet.
 - [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
 - [x] Say whether there is a deadline for something to show (2026-12-11: none today).

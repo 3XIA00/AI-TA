@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # The TA's default model, from the first model trial
 
 - **Date**: 2026-12-11
-- **Iteration**: 2
+- **Iteration**: 3
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: Five models taught the same three things with the translated `vibe-learn` skill; all were factually right and all followed the page's drawing rules, for 0.35 to 0.45 US dollars in total. The plan's biggest unknown is answered at the mechanical level: models outside Claude's app can produce the diagrams. **Decided by 3XIA00 on 2026-12-11: the default is Claude Sonnet 5.5.** Because the key cannot carry a spending limit, the server now counts what each call cost and stops the TA at 2 US dollars a day.
+**TL;DR**: Five models taught the same three things with the translated `vibe-learn` skill; all were factually right and all followed the page's drawing rules, for 0.35 to 0.45 US dollars in total. The plan's biggest unknown is answered at the mechanical level: models outside Claude's app can produce the diagrams. **Decided by 3XIA00 on 2026-12-11: the default is Claude Sonnet 5.5.** Because the key cannot carry a spending limit, the server now counts what each call cost and stops the TA at a daily limit in dollars, which the owner sets on the owner page (3XIA00 chose 5).
 
 ### Where the outputs are
 
@@ -139,7 +139,7 @@ B. I think sol and sonnect 5.5 are very close. Considering I personally prefer c
 
 **2. The small model that decides whether to reply in a shared room is `anthropic/claude-haiku-5.5`** (the assumption above, not contested). `AGENT_DECISION_MODEL` overrides it.
 
-**3. The server stops the TA at 2 US dollars a day.** This is my choice of number, for 3XIA00 to change: `DAILY_DOLLARS` in the environment.
+**3. The server stops the TA at a daily limit in dollars, which the owner sets on the owner page.** The server starts with `DAILY_DOLLARS` from its environment (2 if unset, my choice of number). 3XIA00 set it to 5 on 2026-12-11 and asked for it to be an option on the owner page, so that it can be changed once the server runs on Render. It is: a limit saved there (0 to 100 dollars) replaces the starting value at once, is kept in the database, and survives restarts.
 
 - Why a limit in dollars: the key is the professor's and cannot carry a limit at OpenRouter, so nothing else caps spending. The limits on the number of replies (20 an hour in a room, 300 a day) were set for a model that costs a hundredth of this one, and stay as they are.
 - Why 2: at 5 to 9 cents a reply it is 20 to 40 replies a day, enough for one person trying lessons, and a week of forgetting about it costs 14 dollars and not the key.
@@ -164,7 +164,7 @@ B. I think sol and sonnect 5.5 are very close. Considering I personally prefer c
 - [x] 3XIA00: open `scripts/ephemeral/out/2026-12-11-model-trial/index.html` in a browser, look at the pictures, answer QST-DEFAULT-MODEL (2026-12-11)
 - [ ] 3XIA00: check the trial's cost on the OpenRouter dashboard
 - [x] Colloquy 5.2: after the answer, set the default model and the limits (2026-12-11: Sonnet 5.5, and 2 dollars a day counted by the server)
-- [ ] 3XIA00: say whether 2 dollars a day is the right limit
+- [x] 3XIA00: say whether 2 dollars a day is the right limit (2026-12-11: 5, set in `.env`; and the limit is now a setting on the owner page)
 - [ ] Colloquy 5.2: one real conversation with the TA on the chosen model has not happened yet. The path from OpenRouter's answer to the count in the database is tested only against the answers saved from the trial; the first real reply should be checked against the owner page's "spent today".
 
 ---
@@ -188,6 +188,12 @@ B. I think sol and sonnect 5.5 are very close. Considering I personally prefer c
 - Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
 - Changes: Decision written: Sonnet 5.5 as the default, Haiku 5.5 for the small decision, and a limit of 2 dollars a day counted by the server
 - Outcome: Accepted
+
+### Iteration 3 (2026-12-11)
+- Trigger: 3XIA00 set the limit to 5 dollars and asked for it to be an option on the owner page
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Decision 3 rewritten: the limit is a setting on the owner page, kept in the database; the environment gives only the starting value
+- Outcome: Accepted (unchanged)
 
 ---
 

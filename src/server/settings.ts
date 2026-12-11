@@ -6,11 +6,22 @@ import type pg from "pg";
 export interface OwnerSettings {
   /** Is the in-server agent answering? Default off: a fresh deploy never spends money by surprise. */
   taOn: boolean;
+  /**
+   * The TA stops for the day once its model calls have cost this many US dollars (ADR-0011).
+   * Null until the owner sets it on the owner page; the server's own value (DAILY_DOLLARS, or
+   * its default) applies until then. Here and not only in the server's environment, so it can
+   * be changed on a deployed server without a restart.
+   */
+  dollarsPerDay: number | null;
 }
 
 export const DEFAULT_SETTINGS: OwnerSettings = {
   taOn: false,
+  dollarsPerDay: null,
 };
+
+/** The most the owner page accepts as a daily limit: a guard against a slip of the keyboard. */
+export const MAX_DOLLARS_PER_DAY = 100;
 
 export class SettingsStore {
   readonly #pool: pg.Pool;
