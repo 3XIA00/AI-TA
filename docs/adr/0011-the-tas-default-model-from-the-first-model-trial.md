@@ -15,6 +15,19 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 
 **TL;DR**: Five models taught the same three things with the translated `vibe-learn` skill; all were factually right and all followed the page's drawing rules, for 0.35 to 0.45 US dollars in total. The plan's biggest unknown is answered at the mechanical level: models outside Claude's app can produce the diagrams. Which model becomes the default is 3XIA00's choice after looking at the pictures; I recommend Claude Sonnet 5.5, with GPT-6.2 Sol as the cheaper alternative.
 
+### Where the outputs are
+
+They are on this machine only: the folder is ignored by git, because the repository is public. Paths are from the repository's root; the links open from this file in VS Code.
+
+| What | Path |
+|---|---|
+| **The page to look at**: every answer and drawing, side by side by case. Open it in a browser. | [`scripts/ephemeral/out/2026-12-11-model-trial/index.html`](../../scripts/ephemeral/out/2026-12-11-model-trial/index.html) |
+| Each drawing as an image (17 `.png` files, light colours, step drawings on their last page) | [`scripts/ephemeral/out/2026-12-11-model-trial/pictures/`](../../scripts/ephemeral/out/2026-12-11-model-trial/pictures/) |
+| Everything the models returned, with token counts and costs | [`scripts/ephemeral/out/2026-12-11-model-trial/results.json`](../../scripts/ephemeral/out/2026-12-11-model-trial/results.json) |
+| One full prompt as it was sent | [`scripts/ephemeral/out/2026-12-11-model-trial/prompt-example.txt`](../../scripts/ephemeral/out/2026-12-11-model-trial/prompt-example.txt) |
+
+If the folder is ever lost, `npx tsx scripts/ephemeral/2026-12-11-model-trial.ts` makes it again for about 50 cents, with different answers.
+
 ---
 
 ## Originating Context
