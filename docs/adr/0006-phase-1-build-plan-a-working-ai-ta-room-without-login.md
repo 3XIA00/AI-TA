@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Phase 1 build plan: a working AI-TA room without login
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: Phase 1 is five milestones ending in something 3XIA00 can show Prof. Lumbroso: paste a repository link, talk with the TA in advice or review mode, get a report, and change the rubric and instructions on a settings page, with no accounts. Two questions are open: who checks the report now that the instructor cannot read the conversation, and how much of the repository the TA reads.
+**TL;DR**: Phase 1 is five milestones ending in something 3XIA00 can show Prof. Lumbroso: paste a repository link, talk with the TA in advice or review mode, get a report, and change the rubric and instructions on a settings page, with no accounts. The student sees the report's summary, can respond, and can choose to share the conversation; the TA reads the README, with the file list and decision records as switches the instructor turns on.
 
 ---
 
@@ -77,7 +77,7 @@ and the reason for a date, from ADR-0003 QST-MODEL-COST:
 *How to answer: replace `[Fill this in]` under a question. A letter is enough; a sentence, a mix of two options, or "none of these" is just as complete.*
 
 ### QST-REPORT-CHECK: The instructor cannot read the conversation. Who checks that the report is true to it?
-- Status: unanswered
+- Status: answered
 - Why asking: You decided in ADR-0004 that "even professor cannot see the detailed conversation". The instructor still decides the grade from the AI's summary and suggested score (ADR-0001). An AI summary can misstate what a student said, and with the conversation hidden the instructor has no way to notice. The only person who knows what was said is the student. This shapes milestone 3.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -91,13 +91,13 @@ Options:
 
 **B — student-can-also-release.** *Rationale*: It keeps your promise exactly (the instructor cannot see the conversation unless the student decides otherwise) and puts the check in the hands of the one person able to make it. It also serves the founding brief's "fair grades": a student has something to point to if the summary is wrong. C checks an AI with an AI and leaves the student with no say. *Confidence*: 0.75 — because the gap follows directly from ADR-0001 and ADR-0004 taken together; how often summaries are actually wrong is unmeasured until milestone 3. *If wrong*: if Prof. Lumbroso does not want student responses arriving with reports, this flips to C.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+B. your design and reasoning makes very much sense.
 
 ---
 
 ### QST-TA-READS: How much of the student's repository does the TA read?
-- Status: unanswered
+- Status: answered
 - Why asking: You said in ADR-0004 that the work is a repository link and "It is students' job to write a clear readme". The TA can ask sharper questions the more it has read, but each extra file costs money on every reply and more can go wrong. The first course (ADR-0002) teaches a method in which a project keeps written records of its decisions inside the repository. This shapes milestone 2.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -111,14 +111,25 @@ Options:
 
 **C — plus-decision-records.** *Rationale*: Your default rubric (ADR-0001) puts weight on why the student did the project and whether they designed it themselves, and in a course built on that method the decision records are where a student wrote those things down as they went. A file list is cheap and lets the TA check the README against reality. D is where cost and size grow fastest. *Confidence*: 0.6 — because it rests on Prof. Lumbroso's one-sentence description of the course, and I have not measured what this costs per reply. *If wrong*: if testing in milestone 2 shows the extra material makes replies slow or costly, or students' repositories turn out not to have such records, this flips to B.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+A + optional B and C(adrs) by professor to turn on. B is built for any future potential professors, C is for professor Lumbroso because like he said: ideas are more important than codes.
 
 ---
 
 ## Decision
 
-Pending: 3XIA00's go-ahead on the plan and the two answers above. M1 depends on neither question; M2 waits on QST-TA-READS and M3 on QST-REPORT-CHECK.
+### Chosen
+
+1. **The plan is accepted.** 3XIA00, in conversation, 2026-12-11: "you can go-ahead. I will build a neon database and send you the link." That also accepts the two repository fixes at the start of M1.
+2. **Checking the report** (QST-REPORT-CHECK = B): after a review conversation the student sees the summary that goes to the instructor and can attach a response; a student who disagrees may choose to share the conversation itself with the instructor. Only the student can do that.
+3. **What the TA reads** (QST-TA-READS): the README always. Two switches on the instructor's settings page, both off by default, add the list of file and folder names and the project's decision records. 3XIA00: the file list "is built for any future potential professors", the decision records are "for professor Lumbroso because like he said: ideas are more important than codes."
+
+**Note on 3**: I recommended having the file list and decision records on by default. 3XIA00 made them the instructor's choice, which matches the rest of the design (ADR-0001: the tool does not decide for the instructor).
+
+### Consequences
+
+- M2 builds README reading plus the two switches; the switches live on the M4 settings page and are settable by configuration until that page exists.
+- M3 builds the student's view of the summary, the response box, and the student-only "share this conversation with my instructor" action. The test that the instructor's side never receives a conversation has one exception to cover: a conversation its student chose to share.
 
 ---
 
@@ -140,8 +151,8 @@ Pending: 3XIA00's go-ahead on the plan and the two answers above. M1 depends on 
 
 ## Action Items
 
-- [ ] Say go on the plan, or change it - Owner: 3XIA00
-- [ ] Answer the two questions - Owner: 3XIA00
+- [x] Say go on the plan, or change it - Owner: 3XIA00 (done 2026-12-11)
+- [x] Answer the two questions - Owner: 3XIA00 (done 2026-12-11)
 - [ ] Create the database and put `DEV_BRANCH` in `.env` - Owner: 3XIA00
 - [ ] Start M1 and open its ADR - Owner: Colloquy 5.2
 
@@ -161,6 +172,12 @@ Pending: 3XIA00's go-ahead on the plan and the two answers above. M1 depends on 
 - Contributors: Colloquy 5.2 (claude-fable-5-2)
 - Changes: initial draft of the plan and two questions
 - Outcome: Draft
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00's go-ahead in conversation and both answers in the file
+- Contributors: 3XIA00 (go-ahead, answers), Colloquy 5.2 (claude-fable-5-2; Decision section)
+- Changes: Decision filled; bylines corrected to 3XIA00
+- Outcome: Draft → Accepted; M1 started
 
 ---
 
