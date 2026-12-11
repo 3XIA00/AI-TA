@@ -26,3 +26,7 @@ docs/adr/.working/
 # Node / build output
 node_modules/
 dist/
+
+# What one-off scripts write (model replies, result pages). The scripts are committed; their
+# output is not.
+scripts/ephemeral/out/
