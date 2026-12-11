@@ -3,12 +3,13 @@
 This file says which parts are original to AI-TA and which came from elsewhere, so nobody
 has to guess. It is kept current as the project grows.
 
-## Three sources
+## Four sources
 
 | Source | What it supplied | Licence / owner |
 |---|---|---|
 | **ADRs4AI human-AI collaboration template** | The way of working: decision records (`docs/adr/templates/`, `docs/METHODOLOGY.md`), the crew and inbox layer (`docs/inbox/`), Claude Code skills (`.claude/skills/`), helper scripts (`scripts/`), the `justfile`, repo metadata (`LICENSE`, `NOTICE`, `CITATION.cff`, `.zenodo.json`, `kintsugi.yaml`). No application code. | Jérémie Lumbroso and the ADRs4AI crews, Apache-2.0. Source: <https://github.com/ADRs4AI/human-ai-collaboration-template-A> |
 | **Agent Rooms** (`my-first-ai-harness`) | The starting point of the application code: room server, chat page, shared message types, the in-server agent and its model call, tests, and build configuration. Copied at commit `c59c435` on 2026-12-11 and adapted from there (ADR-0004, QST-REUSE = A). | 3XIA00, who built it with Claude (Anthropic) as an AI pair programmer. Source: <https://github.com/3XIA00/my-first-ai-harness> |
+| **vibe-learn** and **Vibe Learning** | The teaching method the TA follows: `src/agent/vibe-learn/` is an English translation (2026-12-11) of `vibe-learn`, a Claude skill written in Chinese by 3XIA00, which is adapted from the answering rules of Vibe Learning (ADR-0009, ADR-0010 step L1). | The skill: 3XIA00, included by its author. Vibe Learning: Tasihi89, MIT; notice in `src/agent/vibe-learn/LICENSE-vibe-learning.txt`. Source: <https://github.com/Tasihi89/vibe-learning> |
 | **This repository** | Everything about being an AI teaching assistant: the design record in `docs/adr/0001` onward, and every change made to the copied code after the commit that introduced it. | 3XIA00, with Claude (Anthropic) in Claude Code under the seat name "Colloquy 5.2". Commits Claude contributed to carry a `Co-Authored-By: Claude …` trailer. |
 
 ## Copied from Agent Rooms at `c59c435`

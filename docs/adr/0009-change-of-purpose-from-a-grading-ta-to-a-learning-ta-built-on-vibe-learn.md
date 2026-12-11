@@ -35,7 +35,7 @@ Added a few minutes later, while this record was being written:
 
 ### What I found
 
-- The skill exists. Its name is **`vibe-learn`** (not `vibe-learning`), in the Claude skills folder of 3XIA00's Windows user profile (`.claude\skills\vibe-learn`): `SKILL.md` and two reference files, `drawing.md` and `retell-and-quiz.md`, about 17,000 characters in all, written in Chinese.
+- The skill exists. Its name is **`vibe-learn`** (not `vibe-learning`), in the Claude skills folder of 3XIA00's Windows user profile (`.claude\skills\vibe-learn`): `SKILL.md` and two reference files, `drawing.md` and `retell-and-quiz.md`, about 6,600 characters in all (17,000 bytes), written in Chinese.
 - It is **not loaded in this session**. Claude Code running inside WSL reads the skills folder of the WSL home directory, which does not have it. "Deployed for every Claude agent" is true for agents started on the Windows side.
 - It says it is adapted from [Vibe Learning](https://github.com/Tasihi89/vibe-learning) by Tasihi89, MIT licence (I checked: the repository exists and its licence file is MIT, copyright 2026 Tasihi89). Using it here means keeping that notice, and a fourth entry in `ATTRIBUTION.md`.
 
@@ -218,7 +218,7 @@ The assumptions listed above stand as written, since no answer contradicted them
 - [ ] 3XIA00: say whether there is a deadline today (not answered; the plan assumes none)
 - [x] Colloquy 5.2: mark ADR-0001, ADR-0002 and ADR-0005 superseded (2026-12-11)
 - [x] Colloquy 5.2: write the new plan (ADR-0010) and update `README.md`, `TODO.md` and `CLAUDE.md` (2026-12-11)
-- [ ] Colloquy 5.2: translate the skill with attribution (first step of ADR-0010)
+- [x] Colloquy 5.2: translate the skill with attribution (ADR-0010 step L1, 2026-12-11)
 - [x] Colloquy 5.2: pause the rest of milestone 2 (re-read button, the two switches) until this is decided
 
 ---

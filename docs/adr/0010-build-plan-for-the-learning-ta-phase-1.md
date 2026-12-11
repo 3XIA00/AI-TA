@@ -149,7 +149,7 @@ The plan above (L1 to L8, then the later list) is proposed. L1 and L2 start now.
 
 - [ ] 3XIA00: answer the two questions
 - [ ] 3XIA00: set a spending limit on the OpenRouter key
-- [ ] Colloquy 5.2: L1, the skill in English
+- [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
 - [ ] Colloquy 5.2: L2, a class and its room
 - [ ] Colloquy 5.2: L3 onward, after the answers
 

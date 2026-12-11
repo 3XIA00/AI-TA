@@ -24,7 +24,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## Phase 1: the learning TA (ADR-0010)
 
 ### L1: the skill in English
-- [ ] Translate `vibe-learn` (`SKILL.md`, `drawing.md`, `retell-and-quiz.md`) into `src/agent/vibe-learn/`, with the MIT notice of the project it was adapted from and an entry in `ATTRIBUTION.md`
+- [x] Translate `vibe-learn` (`SKILL.md`, `drawing.md`, `retell-and-quiz.md`) into `src/agent/vibe-learn/`, with the MIT notice of the project it was adapted from and an entry in `ATTRIBUTION.md` (2026-12-11; 3XIA00 still to read it)
 
 ### L2: a class and its room
 - [ ] Create a class behind the start code: a name and pasted-text resources; a class link
