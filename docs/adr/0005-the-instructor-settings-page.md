@@ -10,7 +10,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 
 - **Date**: 2026-12-11
 - **Iteration**: 2
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0009](0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md) on 2026-12-11 (the grading purpose was dropped; kept as history)
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
 **TL;DR**: The instructor's page sets the rubric, the TA's instructions (fully editable, starting from our default) and a required statement of how the conversation counts. There are two kinds of conversation: advice while a student is building, and a scored review after they submit.

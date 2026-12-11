@@ -1,5 +1,7 @@
 # AI-TA
 
+> **The purpose of this project changed on 2026-12-11.** It is becoming a TA that helps people learn and review, with pictures, in classes anyone can create. The grading design described below has been dropped. What gets built first is being decided in [ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md); until then the rest of this page describes what was built for the old purpose, most of which carries over.
+
 An AI teaching assistant that talks with a student about a project they have submitted.
 
 The student shows they understand their own work and gets feedback. The TA writes a summary with a suggested score. **The instructor decides the grade**, and sees that summary, never the conversation itself. The aim is fair grading that rewards effort and creativity without the pressure that makes students afraid of mistakes.

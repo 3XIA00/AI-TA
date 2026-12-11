@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Change of purpose: from a grading TA to a learning TA built on vibe-learn
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
+- **Iteration**: 3
 - **Status**: Draft
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: 3XIA00 wants to change what AI-TA is: not a TA that helps an instructor grade, but a TA that helps a student learn and review, teaching the way 3XIA00's own `vibe-learn` skill teaches (build a model in the learner's head, draw it, work a small example, quiz on request). Anyone can create a "class" and optionally give it resources. I think it is the better project and most of what is built carries over. Four questions decide what gets built first; the hardest part is drawing, not teaching. **Nothing in the code, the README or the earlier records changes until these are answered. The rest of milestone 2 is paused.**
+**TL;DR**: 3XIA00 wants to change what AI-TA is: not a TA that helps an instructor grade, but a TA that helps a student learn and review, teaching the way 3XIA00's own `vibe-learn` skill teaches (build a model in the learner's head, draw it, work a small example, quiz on request). Anyone can create a "class" and optionally give it resources. I think it is the better project and most of what is built carries over. Rooms may hold several people, and with login each class would run on its creator's model key. **Decided: the grading design is dropped completely; its records are kept as history and marked superseded.** Four questions still decide what gets built first; the hardest part is drawing, not teaching. **No code changes until they are answered. The rest of milestone 2 is paused.**
 
 ---
 
@@ -22,6 +22,10 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 **Source**: Conversation — 3XIA00, 2026-12-11, after talking with Prof. Lumbroso:
 
 > the purpose of having a thinkathon today for me as a student to work on a new project is to do something I am interested in. Not building something for anyone else. Because building for someone else means I am trying to fit other people's requirement and expectation while this thinkathon is for us to build something we actually want. So I want to change the core idea of this project from a TA grading, to a TA helps students to review course content or even content not covered in class. [...] there should be a skill called vibe-learning [...] I want to combine that skill with the AI-TA. Generally speaking, everyone can create a "class", they can optionally add class resourses as a starting point(or just start with empty). The TA can see the resourses,search internet etc. and use the vibe-learning skill to teach students with a reasonable context window and graphs to help students clearly understand. What do you think about this idea?
+
+Added a few minutes later, while this record was being written:
+
+> Also the room no longer need 1v1 now, we can do multiple people in one room. But login is required because students should be using their professor's token not mine.
 
 **Agency Grant**: None. 3XIA00 asked for my opinion. This record gives it and asks what I need to know before building.
 
@@ -62,11 +66,19 @@ In my words, so we agree on what "use the skill" means:
 - **The current model and limits will not draw well.** The TA today is the smallest model at low effort, capped at 1,000 tokens a reply. A good diagram alone is longer than that. Teaching with pictures needs a stronger model and several times the output, so each reply costs noticeably more, on your key. That makes the start code more important, not less.
 - **"Resources" and "search the internet" are each a project.** Course materials are mostly slides and PDFs, which need uploading, reading and storing, on a server with no disk of its own. They usually belong to the professor who made them, so putting them in a class that others can open is a different act from studying them yourself. Search means the TA runs tools in a loop, which adds cost and one more way for outside text to steer it. Neither is a reason not to do it. Both are reasons to choose an order.
 
+**Three more, from the follow-up message** (several people in a room; login, so that students use their professor's key).
+
+- **Holding other people's model keys is the most sensitive thing this project would do.** A key is money. If each class runs on its creator's key, the server stores those keys. They have to be encrypted in the database with a secret that is not in the database, never sent to any page (not even back to the person who entered it), never written to a log, and each class needs its own spending limit so that one busy room cannot drain its owner. A leaked database must not be a leaked set of keys. This is ordinary, known work, but it is the first thing here where a mistake costs someone else real money, and the repository is public.
+- **The method is built for one learner's head.** The skill's first step is "what does *this* person's model look like right now, and where is it wrong?" In a room of five, the TA is teaching five different wrong models at once. A shared room is good for some things (one person asks, everyone sees the picture; the TA quizzes the group). "Explain it back to me" and remembering what each person got wrong are individual. I do not think this is a reason against shared rooms. It is a reason for a room to be shareable rather than always shared: studying alone is a room with one person in it.
+- **"A professor's token" brings a second kind of person back.** The reason for this change was to build what you want and not to fit someone else's requirements. I would keep it that way by not having a professor role at all: **whoever creates a class brings the key for it.** That can be a professor for a course or a student for a study group, and the tool does not need to know which. It is also what ADR-0003 already decided ("any signed-in person who creates a course is its instructor").
+
 ### Assumptions
 
 - **The name AI-TA stays.** It fits the new purpose better than the old one.
-- **The start code stays** (ADR-0008 QST-OPEN-START = B). It now guards who can create a class and spend the model key.
-- **One learner, one conversation at a time** stays. A class can have many conversations.
+- **Login is part of the design** (3XIA00, follow-up message), through Neon Auth as ADR-0003 decided, signing in through the server as in `my-first-instrument`. It gives each learner an identity that lasts across visits and devices, which memory (QST-WHAT-A-PAGE-ADDS, option B) needs anyway.
+- **A class runs on its creator's model key**, stored as described above. There is no separate "professor" role.
+- **The start code stays until login exists** (ADR-0008 QST-OPEN-START = B). While it does, everything runs on 3XIA00's key, as now.
+- **A class has rooms, and a room can hold several people.** The room code inherited from Agent Rooms already allows this; ADR-0004's "one-to-one only" was a rule for graded conversations and goes with them. The TA already sees each message as "Name: text", so it can answer people by name.
 - **The skill's text is translated to English** for this project, kept as close to the original as a translation allows, with its attribution. It goes where the TA's instructions are now (`src/agent/`). The TA still answers in the learner's language, as the skill says.
 - **Internet search comes after the first working version**, as its own decision.
 - **A stronger model is needed for explanations.** I will propose one with measured cost per reply once there is a real diagram to measure, instead of guessing now.
@@ -78,7 +90,7 @@ In my words, so we agree on what "use the skill" means:
 ## Questions
 
 ### QST-OLD-PURPOSE: What happens to the grading design?
-- Status: unanswered
+- Status: answered
 - Why asking: Eight records describe a TA whose conversations end in a suggested score for an instructor. If that is gone, the records should say so plainly, and review mode, the report and the rubric page leave the plan. If it might come back as one feature among others, the data model should leave room for it.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -90,18 +102,18 @@ Options:
 
 **A — drop-it.** *Rationale*: Your professor's point was that this is the project you want, and a design that keeps one foot in the old purpose keeps its constraints too: an instructor role, a data-approval question, a notice about how the conversation counts. A learner who knows nothing they say will ever be scored can afford to be wrong out loud, which is what the skill's "explain it back to me" depends on. The old records stay in the repository as history either way. *Confidence*: high. *If wrong*: you later want a graded review after all. Then it is a new decision, made by someone who has watched the learning tool being used, and it would be better for that.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+A. completely drop it. But we can keep the adrs to show what changed my mind
 
 ---
 
 ### QST-WHAT-A-PAGE-ADDS: You already have this teacher in Claude. What is the page for?
-- Status: unanswered
+- Status: answered
 - Why asking: This decides the first thing I build and what a "class" is. See the first doubt above.
 - Need: pick one or more letters (or override — an answer in any shape is complete)
 
 Options:
-- **A — a-class-others-can-open**: The point is sharing. You set up a class with its materials, give classmates the link and the code, and each of them learns from the same TA without having Claude or the skill. Each learner's conversations are their own.
+- **A — a-class-others-can-open**: The point is sharing. Someone sets up a class with its materials and invites people, and each of them learns from the same TA without having Claude or the skill, alone or together in a room.
 - **B — a-class-that-remembers**: The point is memory. A class keeps, for each learner, what was explained, what they got wrong, and when they last recalled each idea, and uses it: it picks up where you stopped and brings old ideas back for review at spaced intervals.
 - **C — my-own-study-page**: The point is having it your way: your page, your skill, your materials, for you. Sharing and memory can come later or never.
 
@@ -109,8 +121,8 @@ Options:
 
 **A and B, built in that order: A's shape first, then B.** *Rationale*: A is what you described ("everyone can create a class") and it is nearly what exists: a class is a room that holds materials and can have many conversations. B is what makes it worth using instead of Claude, including for you, and it is what the skill's own research section says matters most. B needs to know who a learner is across visits; without login that is the same browser-memory the page already uses, which is good enough to prove the idea. C alone I would argue against: it is the most work for the least difference from what you have today. *Confidence*: medium. This is about what you want, and you are the one who knows. *If wrong*: we build sharing and you find you only ever use it alone. Then little is lost, because a shared class with one learner is a personal study page.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by ⟦HUMAN-NAME⟧)
+We build A and B just like you said. But we keep C as a future plan so that students can have a private room if they do not want to see others or they want to make a study group with their friends.
 
 ---
 
@@ -154,9 +166,30 @@ Options:
 
 ---
 
+### QST-BUILD-ORDER: Login and class-owner keys, or teaching with pictures: which is built first?
+- Status: unanswered
+- Why asking: Both are needed for the tool you describe, and each is days of work. Login and stored keys are what let other people's classes run on other people's money. Teaching with pictures is what makes a class worth opening. The order decides what you can show first, and which risk we meet first.
+- Need: pick a letter (or override — an answer in any shape is complete)
+
+Options:
+- **A — teaching-first**: First: a class with resources, the translated skill, and diagrams in the conversation, on your key behind the start code, for you and people you give the code to. Then: login, and each class on its creator's key.
+- **B — login-first**: First: sign-in, classes owned by the person who created them, their key stored and limited. Then: resources, the skill and diagrams.
+- **C — both-thin**: Sign-in only (no stored keys yet, still your key behind the start code), then teaching, then owner keys.
+
+**Recommendation**: (by Colloquy 5.2, claude-fable-5-2, 2026-12-11)
+
+**A — teaching-first.** *Rationale*: Login is known work: you built it in `my-first-instrument` and ADR-0003 records how it has to be done here. Whether a model, outside Claude's app, can draw diagrams that follow the skill's rules well enough to teach is not known, and the whole project rests on it. I would rather find that out in the first days than after building accounts around it. A also keeps the start code doing its job, so nobody's key but yours is at risk while the uncertain part is tried. *Confidence*: medium-high. *If wrong*: you want classmates or a professor using their own key soon, and A delays that by the length of the teaching work. C is the middle path if identity matters early (for per-learner memory) but stored keys can wait.
+
+**ANS:**
+[Fill this in]
+
+---
+
 ## Decision
 
-Not yet decided. Waiting for the four answers.
+**Decided so far (2026-12-11):** AI-TA is a learning tool. The grading design is dropped completely (QST-OLD-PURPOSE = A). The grading records stay in the repository, unchanged apart from their status line, as the history of what the project was and what changed 3XIA00's mind: ADR-0001, ADR-0002 and ADR-0005 are marked superseded by this record. ADR-0004 and ADR-0006 are superseded in part and keep their status until the new build plan replaces them.
+
+Still open: the other four questions. No code, and nothing in the README beyond a notice, changes until they are answered.
 
 ---
 
@@ -166,15 +199,17 @@ Not yet decided. Waiting for the four answers.
 - Which model explains and draws, with measured cost per reply.
 - Internet search: whether, and with what limits.
 - How long a class and its conversations are kept (TD-5 still applies).
+- **Other people's words are still stored.** ADR-0002's rule (only 3XIA00's own work until someone approves) was written for graded student work and goes with it. A learning tool with login still keeps what each learner types, and their email address. Before anyone but 3XIA00 signs in, the page needs a short plain statement of what is kept, who can read it and how to have it deleted. No approval is needed to study, but people should be told.
 - Making `vibe-learn` available to Claude Code sessions inside WSL (copying it into the WSL home directory's `.claude/skills`), which is separate from using it in this project.
 
 ---
 
 ## Action Items
 
-- [ ] 3XIA00: answer the four questions
+- [ ] 3XIA00: answer the four questions still open (QST-OLD-PURPOSE answered A)
 - [ ] 3XIA00: say whether there is a deadline today
-- [ ] Colloquy 5.2: after the answers: mark the superseded records, rewrite the plan (a new build-plan record), update `README.md` and `TODO.md`, translate the skill with attribution
+- [x] Colloquy 5.2: mark ADR-0001, ADR-0002 and ADR-0005 superseded (2026-12-11)
+- [ ] Colloquy 5.2: after the answers: rewrite the plan (a new build-plan record), update `README.md` and `TODO.md`, translate the skill with attribution
 - [x] Colloquy 5.2: pause the rest of milestone 2 (re-read button, the two switches) until this is decided
 
 ---
@@ -182,7 +217,7 @@ Not yet decided. Waiting for the four answers.
 ## Validation
 
 - [ ] 3XIA00: the summary of the skill under "What the skill asks" matches how you use it
-- [ ] 3XIA00: the four doubts are fair, or tell me which one is wrong
+- [ ] 3XIA00: the seven doubts are fair, or tell me which are wrong
 
 ---
 
@@ -194,11 +229,23 @@ Not yet decided. Waiting for the four answers.
 - Changes: initial draft: what was found, opinion, four doubts, four questions
 - Outcome: Draft
 
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00's follow-up message: rooms may hold several people; login is required so that students use their professor's key
+- Contributors: Colloquy 5.2 (claude-fable-5-2)
+- Changes: follow-up quoted in Originating Context; three more doubts (stored keys, a method built for one learner, no professor role); assumptions revised (login, a class runs on its creator's key, rooms hold several people); QST-BUILD-ORDER added
+- Outcome: Draft, five questions open
+
+### Iteration 3 (2026-12-11)
+- Trigger: 3XIA00 answered QST-OLD-PURPOSE in the file: "A. completely drop it. But we can keep the adrs to show what changed my mind"
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Decision section records the part that is decided; ADR-0001, ADR-0002 and ADR-0005 marked superseded (content untouched); follow-up added on telling learners what is stored
+- Outcome: Draft, four questions open
+
 ---
 
 ## Links
 
-- Would supersede in whole or part: [ADR-0001](0001-what-the-ta-conversation-is-for-and-who-holds-the-grade.md) · [ADR-0002](0002-first-deployment-scope-and-student-data.md) · [ADR-0005](0005-the-instructor-settings-page.md) · milestones 3 and 4 of [ADR-0006](0006-phase-1-build-plan-a-working-ai-ta-room-without-login.md)
+- Would supersede in whole or part: [ADR-0001](0001-what-the-ta-conversation-is-for-and-who-holds-the-grade.md) · [ADR-0002](0002-first-deployment-scope-and-student-data.md) · [ADR-0005](0005-the-instructor-settings-page.md) · the one-to-one rule and the report in ADR-0004 · the "no login in phase 1" part of ADR-0003 and ADR-0006 · milestones 3 and 4 of [ADR-0006](0006-phase-1-build-plan-a-working-ai-ta-room-without-login.md)
 - Carries over: [ADR-0003 — hosting](0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md) · [ADR-0007 — the base](0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md) · [ADR-0008 — start code, reading a repository, the briefing](0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md)
 - Related code: `src/agent/briefing.ts`, `src/agent/advice-instructions.md`, `src/server/github.ts`, `src/server/ta.ts`
 - The skill: `vibe-learn` (3XIA00's, adapted from <https://github.com/Tasihi89/vibe-learning>, MIT)

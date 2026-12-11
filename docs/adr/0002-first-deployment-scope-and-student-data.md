@@ -10,7 +10,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 
 - **Date**: 2026-12-11
 - **Iteration**: 3
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0009](0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md) on 2026-12-11 (the grading purpose was dropped; kept as history)
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
 **TL;DR**: First target is Prof. Lumbroso's course next semester, which will teach the ADRs4AI method for building projects with AI; students would use the AI TA after submitting their final project. It is built so any instructor can use it, and until someone approves more, the only work it sees is 3XIA00's own.
