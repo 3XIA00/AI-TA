@@ -64,6 +64,7 @@ const SERVER_OPTIONS = {
     name: `PageTA-${randomUUID().slice(0, 8)}`,
     instructions: "TEST INSTRUCTIONS",
     generateReply: async (_s: string, c: Array<{ content: string }>) => `echo: ${c.at(-1)!.content}`,
+    quietMs: 20, // the TA waits for a quiet moment before answering; short here so tests are quick
     log: () => {},
   },
 };
@@ -123,6 +124,33 @@ describe("chat page", () => {
     fireEvent.change(composer, { target: { value: "hello room" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
     expect(await screen.findByText("hello room", {}, { timeout: 10_000 })).toBeTruthy();
+  });
+
+  it("says how to be sure of an answer from the TA once a second person writes (ADR-0010, step L3)", async () => {
+    // In a room with several people the TA answers only what seems meant for it, so the page
+    // has to tell people the sure way. Alone, the TA answers everything and the hint would
+    // only be noise.
+    const switchTa = (on: boolean) =>
+      fetch(`http://localhost:${port}/api/admin/settings`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ taOn: on }),
+      });
+    await switchTa(true);
+    const roomId = await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    const composer = await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+    fireEvent.change(composer, { target: { value: "what is a prefix?" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    await screen.findByText("what is a prefix?", {}, { timeout: 10_000 });
+    expect(screen.queryByText(/to be sure of an answer/)).toBeNull();
+
+    const leo = await app.rooms.addParticipant(roomId, "human", "Leo");
+    await act(async () => void (await app.rooms.postMessage(leo, "Mina, lunch at 12?")));
+    expect(await screen.findByText(/to be sure of an answer/, {}, { timeout: 10_000 })).toBeTruthy();
+    await switchTa(false); // as the other tests on this server expect to find it
   });
 });
 

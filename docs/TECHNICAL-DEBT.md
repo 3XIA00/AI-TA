@@ -67,8 +67,9 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Fix**: Drop them by hand once, when 3XIA00 agrees that the trial rows can go: `DROP TABLE repo_snapshots; ALTER TABLE rooms DROP COLUMN repo_owner, DROP COLUMN repo_name, DROP COLUMN mode;` and delete rooms whose `class_id` is null. I did not put this in the migration that runs on every server start, because a migration that deletes data without being asked is the wrong default.
 - **Priority**: Low. Do it before the first deployment (L8), so production starts clean.
 
-## TD-7: The TA answers every message in a room with several people
+## TD-7: The TA answers every message in a room with several people (closed 2026-12-11)
 
+- **Closed**: 2026-12-11, step L3. In a room where more than one person has written, a small model decides whether the TA answers, and a message that names the TA is always answered (`src/agent/reply-decision.ts`, `src/server/ta.ts`).
 - **Found**: 2026-12-11, Colloquy 5.2, ADR-0010 step L2.
 - **Issue**: Rooms now hold several people, and the TA still replies to every message from any of them, as it did when rooms were one-to-one.
 - **Location**: `src/server/ta.ts` (`#turn`).

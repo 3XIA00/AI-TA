@@ -6,43 +6,81 @@
 //
 // Rules:
 //   - Only while the owner's switch is on (SettingsStore.taOn).
-//   - It joins a conversation on the first human message there.
+//   - It joins a room on the first human message there.
 //   - Never replies to agents (its own echo included), only to humans.
-//   - Caps: N replies per conversation per hour, M per day overall; one notice when a cap is hit.
-//   - Its first reply in a conversation tells the student the hourly limit, once.
+//   - Caps: N replies per room per hour, M per day overall; one notice when a cap is hit.
+//   - Its first reply in a room tells people the hourly limit, once.
+//   - When it answers (ADR-0010 step L3; the waiting and the "[no reply]" are taken from
+//     Agent Rooms at 40ede5e, its ADR-0013):
+//       1. It waits for a quiet moment: no new human message for `quietMs`, but never longer
+//          than `maxWaitMs` after the first message it has not handled, so a busy room is
+//          never starved. A message sent in two parts is then answered once.
+//       2. One person in the room: it goes on to answer. Several people: a message that names
+//          it is answered; otherwise a small model is asked whether to answer
+//          (src/agent/reply-decision.ts), and "silent" ends the turn. If that small call
+//          fails, it answers.
+//       3. One call to the full model, which may still decline with "[no reply]".
+//     One turn at a time per room; messages that arrive while it is writing get a turn of
+//     their own afterwards.
+//   - When the full model's call fails, it posts one plain note, so nobody waits for an
+//     answer that is not coming.
 import type { ChatMessage, Participant } from "../shared/protocol.ts";
 import { buildBriefing } from "../agent/briefing.ts";
-import { buildConversation } from "../agent/conversation.ts";
-import { LlmError, type GenerateReply } from "../agent/llm.ts";
+import { buildConversation, isNoReply } from "../agent/conversation.ts";
+import { LlmError, type GenerateReply, type LlmErrorKind } from "../agent/llm.ts";
+import { decisionPrompt, decisionTranscript, namesAssistant, saysSilent } from "../agent/reply-decision.ts";
 import type { RoomService } from "./rooms.ts";
 import type { SettingsStore } from "./settings.ts";
 
 export interface TaOptions {
   name: string;
-  /** The TA's instructions (ADR-0005). The student's project is added to them on each turn. */
+  /** The TA's instructions (src/agent/instructions.ts). The class's materials are added on each turn. */
   instructions: string;
   generateReply: GenerateReply;
+  /**
+   * The small model that is asked, in a room with several people, whether the TA should
+   * answer. Unset: the TA answers every message, as it did before step L3.
+   */
+  decideReply?: GenerateReply;
   /** Agent Rooms ADR-0009 QST-DEMO-CAPS = A */
   perRoomPerHour?: number;
   perDay?: number;
+  /** Questions to the small model per room per hour. Past it, only a message that names the TA is answered. */
+  decisionsPerRoomPerHour?: number;
   historySize?: number;
+  /** How long the room must be quiet before the TA answers. */
+  quietMs?: number;
+  /** The longest it waits for quiet, counted from the first message it has not handled. */
+  maxWaitMs?: number;
   log?: (line: string) => void;
 }
 
 interface RoomTurnState {
   running: boolean;
-  requested: boolean;
-  done: Promise<void>;
+  /** The pending wait for a quiet moment, if a turn is scheduled. */
+  timer?: ReturnType<typeof setTimeout>;
+  /** When the oldest message not yet handled arrived (for the `maxWaitMs` ceiling). */
+  firstPendingAt?: number;
+  /** The newest message a turn has dealt with, by answering or by deciding not to. */
+  handledThrough?: bigint;
+  /** When the small model was asked, within the last hour. */
+  decisions: number[];
 }
+
+const HOUR = 60 * 60_000;
+
+/** Failures that will not go away by trying again: the person who runs the page has to act. */
+const NEEDS_THE_OWNER: LlmErrorKind[] = ["bad-key", "out-of-credit", "bad-request"];
 
 export class TeachingAssistant {
   readonly #rooms: RoomService;
   readonly #settings: SettingsStore;
-  readonly #o: Required<TaOptions>;
+  readonly #o: Required<Omit<TaOptions, "decideReply">> & Pick<TaOptions, "decideReply">;
   readonly #turns = new Map<string, RoomTurnState>();
-  /** roomId → when the last "I've hit my limit" notice was posted (one per window). */
-  readonly #limitNoticeAt = new Map<string, number>();
+  /** "roomId:kind of notice" → when it was last posted (one per window). */
+  readonly #noticeAt = new Map<string, number>();
   #unsubscribe: Array<() => void> = [];
+  #stopped = false;
 
   constructor(rooms: RoomService, settings: SettingsStore, options: TaOptions) {
     this.#rooms = rooms;
@@ -54,7 +92,10 @@ export class TeachingAssistant {
       ...options,
       perRoomPerHour: options.perRoomPerHour ?? 20,
       perDay: options.perDay ?? 300,
+      decisionsPerRoomPerHour: options.decisionsPerRoomPerHour ?? 60,
       historySize: options.historySize ?? 50,
+      quietMs: options.quietMs ?? 3_000,
+      maxWaitMs: options.maxWaitMs ?? 15_000,
       log: options.log ?? ((l) => console.log(l)),
     };
   }
@@ -68,6 +109,7 @@ export class TeachingAssistant {
   }
 
   start(): void {
+    this.#stopped = false;
     this.#unsubscribe.push(
       this.#rooms.onAnyMessage((m) => {
         if (m.kind === "human" && this.#settings.get().taOn) this.#requestTurn(m.roomId);
@@ -75,8 +117,14 @@ export class TeachingAssistant {
     );
   }
 
+  /** Stop listening and drop the turns that were only waiting; a turn already running finishes. */
   stop(): void {
+    this.#stopped = true;
     for (const off of this.#unsubscribe.splice(0)) off();
+    for (const state of this.#turns.values()) {
+      clearTimeout(state.timer);
+      state.timer = undefined;
+    }
   }
 
   /** Replies sent today across all rooms (for the admin page). */
@@ -84,43 +132,70 @@ export class TeachingAssistant {
     return this.#rooms.countAgentMessages(this.name, startOfUtcDay());
   }
 
-  /** Resolves when no turn is running or queued in any room (tests, shutdown). */
+  /** Resolves when no turn is running or waiting in any room (tests, shutdown). */
   async idle(): Promise<void> {
-    await Promise.all([...this.#turns.values()].map((t) => t.done));
+    const busy = () => [...this.#turns.values()].some((t) => t.running || t.timer !== undefined);
+    while (busy()) await new Promise((r) => setTimeout(r, 20));
   }
 
   // ---- turns ---------------------------------------------------------------------------
 
-  /** One turn at a time per room; messages during a turn cause exactly one more. */
+  /** A human spoke: start the wait for a quiet moment again, unless a turn is running. */
   #requestTurn(roomId: string) {
-    const state = this.#turns.get(roomId);
-    if (state?.running) {
-      state.requested = true;
-      return;
-    }
-    const next: RoomTurnState = { running: true, requested: false, done: Promise.resolve() };
-    this.#turns.set(roomId, next);
-    next.done = (async () => {
-      do {
-        next.requested = false;
-        await this.#turn(roomId).catch(this.#logError);
-      } while (next.requested);
-      next.running = false;
-    })();
+    let state = this.#turns.get(roomId);
+    if (!state) this.#turns.set(roomId, (state = { running: false, decisions: [] }));
+    state.firstPendingAt ??= Date.now();
+    // While a turn runs, only note it: the end of the turn schedules the next one.
+    if (!state.running) this.#schedule(roomId, state);
   }
 
-  async #turn(roomId: string): Promise<void> {
+  #schedule(roomId: string, state: RoomTurnState) {
+    if (this.#stopped) return;
+    clearTimeout(state.timer);
+    const ceiling = (state.firstPendingAt ?? Date.now()) + this.#o.maxWaitMs - Date.now();
+    const delay = Math.max(0, Math.min(this.#o.quietMs, ceiling));
+    state.timer = setTimeout(() => void this.#run(roomId, state), delay);
+  }
+
+  async #run(roomId: string, state: RoomTurnState) {
+    state.timer = undefined;
+    state.firstPendingAt = undefined;
+    state.running = true;
+    await this.#turn(roomId, state).catch(this.#logError);
+    state.running = false;
+    // Messages arrived while I was writing: wait for quiet again, then another turn.
+    if (state.firstPendingAt !== undefined) this.#schedule(roomId, state);
+  }
+
+  async #turn(roomId: string, state: RoomTurnState): Promise<void> {
     if (!this.#settings.get().taOn) return;
     const me = await this.#presence(roomId);
 
     const history = await this.#rooms.history(roomId, this.#o.historySize);
-    const last = history.at(-1);
-    // Answer only if the newest message is a human's (my reply already covers earlier ones).
-    if (!last || last.kind !== "human") return;
+    // What is waiting for me: humans' messages that no earlier turn has dealt with. Not "is
+    // the newest message a human's": a reply posted after a second message arrived was
+    // written before it, and that rule left the second message unanswered (found in Agent
+    // Rooms, its ADR-0013). After a restart nothing is remembered, so my last message in the
+    // room stands in, once: from then on what I remember counts, so that a note of mine
+    // ("I couldn't answer just now") does not make the question before it look answered.
+    const mine = history.filter((m) => m.participantId === me.id).at(-1);
+    const handled = (state.handledThrough ??= mine ? BigInt(mine.id) : 0n);
+    const waiting = (m: ChatMessage) => m.kind === "human" && BigInt(m.id) > handled;
+    if (!history.some(waiting)) return;
+    const newest = BigInt(history.at(-1)!.id);
 
     if (!(await this.#withinLimits(roomId, me))) return;
 
-    const conversation = buildConversation(history, me.id, this.#o.historySize);
+    if (!(await this.#shouldAnswer(roomId, state, history, history.filter(waiting), me))) {
+      state.handledThrough = newest;
+      return;
+    }
+
+    // Show the model the room as I experienced it: messages my last reply had not read come
+    // after that reply, even if they were stored before it. Otherwise the conversation could
+    // end with my own reply, which the model cannot answer.
+    const asExperienced = [...history.filter((m) => !waiting(m)), ...history.filter(waiting)];
+    const conversation = buildConversation(asExperienced, me.id, this.#o.historySize);
     if (conversation.length === 0) return;
     // The instructions plus the class's materials (ADR-0010, step L2). Built on every turn,
     // so a change to the class's resources is used from the next reply on.
@@ -129,8 +204,21 @@ export class TeachingAssistant {
     try {
       reply = await this.#o.generateReply(briefing, conversation);
     } catch (err) {
-      const why = err instanceof LlmError ? `${err.kind}: ${err.message}` : (err as Error).message;
-      this.#o.log(`TA: model call failed (${why}); not replying in ${roomId}`);
+      const kind = err instanceof LlmError ? err.kind : undefined;
+      this.#o.log(`TA: model call failed (${kind ?? "error"}: ${(err as Error).message}); not replying in ${roomId}`);
+      // Not marked as handled: the next message brings a turn that answers this one too.
+      if (kind && NEEDS_THE_OWNER.includes(kind)) {
+        await this.#noticeOnce(roomId, "broken", me, HOUR,
+          "(I can't answer right now, and sending again won't help: the person who runs this page has to fix something first. Your messages are saved.)");
+      } else {
+        await this.#noticeOnce(roomId, "failed", me, 2 * 60_000,
+          "(I couldn't answer just now. Your message is saved: send another one in a moment and I'll answer both.)");
+      }
+      return;
+    }
+    state.handledThrough = newest;
+    if (isNoReply(reply)) {
+      this.#o.log(`TA: chose not to reply in ${roomId}`);
       return;
     }
     // Re-check after the (slow) model call: the owner may have switched it off in the meantime.
@@ -143,6 +231,43 @@ export class TeachingAssistant {
     await this.#rooms.postMessage(me, text);
   }
 
+  /**
+   * Step 2 of "when it answers" above. "One person in the room" means one person has
+   * written among the messages I read (the last `historySize`): someone who only watches
+   * does not make the room a shared one.
+   */
+  async #shouldAnswer(
+    roomId: string,
+    state: RoomTurnState,
+    history: ChatMessage[],
+    waiting: ChatMessage[],
+    me: Participant,
+  ): Promise<boolean> {
+    const decide = this.#o.decideReply;
+    if (!decide) return true;
+    const speakers = new Set(history.filter((m) => m.kind === "human").map((m) => m.participantId));
+    if (speakers.size < 2) return true;
+    if (waiting.some((m) => namesAssistant(m.body, this.name))) return true;
+
+    state.decisions = state.decisions.filter((at) => at > Date.now() - HOUR);
+    if (state.decisions.length >= this.#o.decisionsPerRoomPerHour) {
+      this.#o.log(`TA: asked the small model ${state.decisions.length} times this hour in ${roomId}; answering only when named`);
+      await this.#noticeOnce(roomId, "busy", me, HOUR,
+        `(This room has been busy. For the next while I'll answer only messages that have "${this.name}" in them.)`);
+      return false;
+    }
+    state.decisions.push(Date.now());
+    try {
+      const answer = await decide(decisionPrompt(this.name), decisionTranscript(history, me.id, this.name));
+      if (!saysSilent(answer)) return true;
+      this.#o.log(`TA: the small model said to stay silent in ${roomId}`);
+      return false;
+    } catch (err) {
+      this.#o.log(`TA: the small model's call failed (${(err as Error).message}); answering in ${roomId}`);
+      return true;
+    }
+  }
+
   /** My participant in this room, joining it on first use. */
   async #presence(roomId: string): Promise<Participant> {
     const me = (await this.#rooms.agentsIn(roomId)).find((a) => a.displayName === this.name);
@@ -150,26 +275,26 @@ export class TeachingAssistant {
   }
 
   async #withinLimits(roomId: string, me: Participant): Promise<boolean> {
-    const hourAgo = new Date(Date.now() - 60 * 60_000);
-    const inRoom = await this.#rooms.countAgentMessages(this.name, hourAgo, roomId);
+    const inRoom = await this.#rooms.countAgentMessages(this.name, new Date(Date.now() - HOUR), roomId);
     if (inRoom >= this.#o.perRoomPerHour) {
-      await this.#noticeOnce(roomId, me, 60 * 60_000,
+      await this.#noticeOnce(roomId, "hour", me, HOUR,
         `(I've reached my limit of ${this.#o.perRoomPerHour} replies an hour in this conversation. Your messages are saved; come back a bit later and we can continue.)`);
       return false;
     }
     const today = await this.#rooms.countAgentMessages(this.name, startOfUtcDay());
     if (today >= this.#o.perDay) {
-      await this.#noticeOnce(roomId, me, 24 * 60 * 60_000,
+      await this.#noticeOnce(roomId, "day", me, 24 * HOUR,
         "(I've used up today's replies across the whole site. Your messages are saved; come back tomorrow and we can continue.)");
       return false;
     }
     return true;
   }
 
-  async #noticeOnce(roomId: string, me: Participant, windowMs: number, text: string) {
-    const last = this.#limitNoticeAt.get(roomId) ?? 0;
+  async #noticeOnce(roomId: string, kind: string, me: Participant, windowMs: number, text: string) {
+    const key = `${roomId}:${kind}`;
+    const last = this.#noticeAt.get(key) ?? 0;
     if (Date.now() - last < windowMs) return;
-    this.#limitNoticeAt.set(roomId, Date.now());
+    this.#noticeAt.set(key, Date.now());
     await this.#rooms.postMessage(me, text);
   }
 

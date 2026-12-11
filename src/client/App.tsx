@@ -357,6 +357,16 @@ function ClassResources({ resources }: { resources: ResourceInfo[] }) {
 
 const RETRY_MAX_MS = 30_000;
 
+/** How many different people have written in what this page has of the room. */
+function peopleWriting(messages: ChatMessage[]): number {
+  return new Set(messages.filter((m) => m.kind === "human").map((m) => m.participantId)).size;
+}
+
+/** The TA's name as it signs its messages here; "TA" until it has written one. */
+function taName(messages: ChatMessage[]): string {
+  return messages.findLast((m) => m.kind === "agent")?.displayName ?? "TA";
+}
+
 function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: string; resumeId?: string }) {
   const [me, setMe] = useState<Participant | null>(null);
   const [connected, setConnected] = useState(false);
@@ -506,6 +516,12 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
         <li ref={bottomRef} className="anchor" aria-hidden="true" />
       </ol>
       {status && <p className="status">{slow ? WAKING_HINT : status}</p>}
+      {taOn !== false && peopleWriting(messages) > 1 && (
+        <p className="status hint">
+          With several people here, the TA answers when a message seems meant for it. Put “{taName(messages)}” in
+          your message to be sure of an answer.
+        </p>
+      )}
       <form onSubmit={submit} className="row composer">
         {/* Tell browsers this is chat text: with no hint, Chrome guessed it was a card field
             and offered saved credit cards (3XIA00, 2026-12-03). */}

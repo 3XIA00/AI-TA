@@ -42,6 +42,12 @@ Recorded in the milestone ADRs as it happens.
   resources (`src/server/classes.ts`, new tables), and the page's first screen creates a
   class. The room, live messages, reconnecting and the owner switch are still Agent Rooms'
   design.
+- **When the TA answers** (ADR-0010 step L3): three things were taken from later work in
+  Agent Rooms, at its commit `40ede5e` (its ADR-0013), and rewritten into `src/server/ta.ts`
+  and `src/agent/conversation.ts`: waiting for a quiet moment before answering, the model's
+  `[no reply]`, and remembering which messages a turn has dealt with (which fixes a message
+  lost while the agent was writing). The small model that decides in a shared room
+  (`src/agent/reply-decision.ts`) is this project's own.
 
 ## Template files changed in this repository
 

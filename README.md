@@ -16,7 +16,7 @@ Phase 1 is eight steps, without login, on the author's own model key behind a st
 |---|---|---|
 | L1 | The `vibe-learn` method in English ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)) | **Done**; the author still has to read the translation |
 | L2 | A class with resources, and a room that holds several people | **Mostly built**: pasted text and GitHub repositories. Links to other public pages are still to do. |
-| L3 | The TA teaches from the class with the full method | Not started. Today the TA has a short version of the method and the class's resources. |
+| L3 | The TA teaches from the class with the full method | Built on 2026-12-11, tested with a stand-in model: the full method, and a rule for when the TA answers in a shared room. Not yet tried in a real conversation. |
 | L4 | Diagrams in the conversation | Not started |
 | L5 | First real lessons with a real model; the model is chosen | Not started. No paid model call has been made by this project. |
 | L6 | Diagrams paged through one change at a time | Not started |
@@ -29,7 +29,9 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 
 - Create a class: a name and, optionally, resources. A resource is text you paste, or a link to a public GitHub repository, whose README the server reads once. A class can hold 60,000 characters of resources in all; more is refused with the sizes shown. A private, missing or empty repository is refused with a reason.
 - Open the class's link, type a name, and talk in its room with everyone else who has the link. Messages arrive live. The room shows what the TA teaches from (titles and sizes, not the text).
-- The TA is given its instructions ([`src/agent/teaching-instructions.md`](src/agent/teaching-instructions.md)) and the class's resources, and answers in the room. Text in a resource that tries to give the TA orders is passed to it as material, not as instructions.
+- The TA is given its instructions and the class's resources, and answers in the room. The instructions are a part about this page ([`src/agent/page-instructions.md`](src/agent/page-instructions.md)) followed by the whole `vibe-learn` method ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)). Text in a resource that tries to give the TA orders is passed to it as material, not as instructions.
+- The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
+- When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
 - An owner page at `#/admin`, behind a password, with one switch that turns the TA on or off. It is off by default, so a fresh server never spends money by surprise.
 - Limits on cost: 20 TA replies an hour in one room, 300 a day in total.
@@ -38,7 +40,6 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 
 - Proof that the TA teaches well: it has only been tested with a stand-in model.
 - Pictures. The TA writes plain text, and the page shows plain text.
-- A rule for when the TA speaks in a room with several people: today it answers every message.
 - Adding or changing a class's resources after it is created.
 - Memory across visits, login, and any deployment.
 
@@ -74,6 +75,7 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 | `GITHUB_TOKEN` | before many people use this | Raises GitHub's limit on reading repositories from 60 requests an hour to 5,000. It needs no permissions; public repositories are readable without it. |
 | `AGENT_NAME` | no | The TA's display name. Default `TA`. |
 | `AGENT_MODEL` | no | The model to call. Default `anthropic/claude-haiku-5.5`. |
+| `AGENT_DECISION_MODEL` | no | The small model asked, in a room with several people, whether the TA should answer. Default `anthropic/claude-haiku-5.5`. |
 | `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
 | `PORT` / `SERVER_PORT` | no | The server's port. Default `3001`. |
 

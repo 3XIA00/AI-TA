@@ -6,6 +6,18 @@
 // QST-HISTORY-WINDOW: "make sure the code is flexible").
 import type { ChatMessage } from "../shared/protocol.ts";
 
+/**
+ * What the model answers when it judges that nothing should be posted: "part 1 of 2", or
+ * people plainly talking to each other. The page instructions say when; the TA then posts
+ * nothing. Taken from Agent Rooms (its ADR-0013, QST-WHEN-TO-ANSWER = D; see ATTRIBUTION.md).
+ */
+export const NO_REPLY = "[no reply]";
+
+/** Tolerant of the ways a model dresses the phrase up: code marks, a full stop, capitals. */
+export function isNoReply(reply: string): boolean {
+  return reply.trim().replace(/^`+|`+$/g, "").replace(/\.$/, "").trim().toLowerCase() === NO_REPLY;
+}
+
 export interface ConversationTurn {
   role: "user" | "assistant";
   content: string;

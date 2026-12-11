@@ -13,13 +13,14 @@
 //   OPENROUTER_KEY             enables the in-server agent; unset = rooms have people only
 //   AGENT_NAME                 the in-server agent's display name (default "TA")
 //   AGENT_MODEL                the model it calls (default in src/agent/llm.ts)
+//   AGENT_DECISION_MODEL       the small model asked, in a room with several people, whether
+//                              the TA should answer (default: the same default; ADR-0010)
 //   ADMIN_TOKEN                password for the owner's page (#/admin); unset = disabled
 //   GITHUB_TOKEN               optional; raises GitHub's limit on reading repositories from
 //                              60 requests an hour to 5,000. Needs no permissions at all.
 //   START_CODE                 the code people must give to create a class
 //                              (ADR-0008); unset = anyone can start one
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { loadInstructions } from "../agent/instructions.ts";
 import { openRouterReplier } from "../agent/llm.ts";
 import { createRoomServer, DEFAULT_ALLOWED_ORIGINS } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
@@ -36,16 +37,25 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 const openRouterKey = process.env.OPENROUTER_KEY;
 const agentName = process.env.AGENT_NAME || "TA";
-// The TA's instructions until step L3 of ADR-0010, which adds the vibe-learn method to them.
-const instructions = await readFile(
-  fileURLToPath(new URL("../agent/teaching-instructions.md", import.meta.url)),
-  "utf8",
-);
 const ta = openRouterKey
   ? {
       name: agentName,
-      instructions: instructions.replaceAll("{{name}}", agentName),
-      generateReply: openRouterReplier({ apiKey: openRouterKey, model: process.env.AGENT_MODEL || undefined }),
+      // What is different about this page, then the vibe-learn method (ADR-0010, step L3).
+      instructions: await loadInstructions(agentName),
+      // Room for a full explanation with a worked example. Step L4 (drawings) will need more.
+      generateReply: openRouterReplier({
+        apiKey: openRouterKey,
+        model: process.env.AGENT_MODEL || undefined,
+        maxTokens: 3000,
+        timeoutMs: 120_000,
+      }),
+      // One word is wanted; the rest of the room is for a model that thinks before it answers.
+      decideReply: openRouterReplier({
+        apiKey: openRouterKey,
+        model: process.env.AGENT_DECISION_MODEL || undefined,
+        maxTokens: 300,
+        timeoutMs: 20_000,
+      }),
     }
   : undefined;
 

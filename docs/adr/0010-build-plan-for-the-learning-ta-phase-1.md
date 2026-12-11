@@ -9,7 +9,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Build plan for the learning TA, phase 1
 
 - **Date**: 2026-12-11
-- **Iteration**: 2
+- **Iteration**: 3
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
@@ -166,7 +166,8 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
 - [x] Colloquy 5.2: run the model trial within 5 dollars and report what each reply cost (2026-12-11: 15 calls, under 0.50 dollars; results and the choice of model are in [ADR-0011](0011-the-tas-default-model-from-the-first-model-trial.md))
 - [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
 - [x] Colloquy 5.2: L2, a class and its room (2026-12-11: pasted text and GitHub repositories; public pages and changing a class later are still open, see TODO.md)
-- [ ] Colloquy 5.2: L3 onward
+- [x] Colloquy 5.2: L3, the full method and when the TA answers (2026-12-11; see Iteration 3)
+- [ ] Colloquy 5.2: L4 onward
 
 ---
 
@@ -190,6 +191,15 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
 - Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
 - Changes: Decision written: the model decides whether the TA replies (how, and what it costs); the trial is allowed up to 5 dollars; a class's allowed list of models recorded as a later requirement
 - Outcome: Accepted
+
+### Iteration 3 (2026-12-11)
+- Trigger: step L3 built; 3XIA00 offered their own "model decides" from Agent Rooms (its commit `40ede5e`, its ADR-0013) as a reference
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: How the two designs were combined, recorded here because it changes Decision 1 in three places.
+  - **Taken from Agent Rooms**: the TA waits for a quiet moment before it answers (3 seconds without a new message, at most 15 after the first one waiting); the full model may answer `[no reply]`; each turn remembers which messages it has dealt with. The last one fixed a bug that was also here: a message sent while the TA was writing never got an answer.
+  - **Kept from Decision 1**: in a room where more than one person has written, a small model is asked first. In Agent Rooms the one full call decides, which is right there: its prompt is small. Here every full call carries the method and the class's resources, so hearing "no" from the full model would cost 2 to 5 cents with the model 3XIA00 chose in ADR-0011, against a few hundredths of a cent for the small question.
+  - **Changed from Decision 1**: "one person: the TA always replies" now has one exception, the `[no reply]` for a message that is clearly unfinished ("part 1 of 2"). Past the small model's own limit (60 questions an hour in a room), the TA says so once and answers only when named. "One person in the room" is read as: one person has written among the last 50 messages.
+- Outcome: Accepted (unchanged)
 
 ---
 

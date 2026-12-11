@@ -7,7 +7,8 @@ import type { AddressInfo } from "node:net";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import type { GenerateReply } from "../agent/llm.ts";
+import type { ConversationTurn } from "../agent/conversation.ts";
+import { LlmError, type GenerateReply } from "../agent/llm.ts";
 import type { ChatMessage, CreateClassResponse, NewResource, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
@@ -47,7 +48,17 @@ const echo: GenerateReply = async (_system, conversation) =>
   `echo: ${conversation.at(-1)!.content.split("\n").at(-1)}`;
 
 /** A server with a TA; each test gets its own switches (scope) and TA name. */
-async function startServer(opts: { scope?: string; perRoomPerHour?: number; generateReply?: GenerateReply } = {}) {
+async function startServer(
+  opts: {
+    scope?: string;
+    perRoomPerHour?: number;
+    generateReply?: GenerateReply;
+    decideReply?: GenerateReply;
+    decisionsPerRoomPerHour?: number;
+    /** How long the TA waits for the room to go quiet. Short by default so tests are quick. */
+    quietMs?: number;
+  } = {},
+) {
   const scope = opts.scope ?? `test-${randomUUID()}`;
   const taName = `TA-${scope.slice(-8)}`;
   const app = createRoomServer(pool, {
@@ -55,6 +66,9 @@ async function startServer(opts: { scope?: string; perRoomPerHour?: number; gene
       name: taName,
       instructions: "TEST INSTRUCTIONS",
       generateReply: opts.generateReply ?? echo,
+      decideReply: opts.decideReply,
+      decisionsPerRoomPerHour: opts.decisionsPerRoomPerHour,
+      quietMs: opts.quietMs ?? 20,
       perRoomPerHour: opts.perRoomPerHour,
       log: () => {},
     },
@@ -98,7 +112,7 @@ async function createRoom(
   return roomId;
 }
 
-async function friendIn(base: string, roomId: string) {
+async function friendIn(base: string, roomId: string, displayName = "Mina") {
   const socket = new WebSocket(`${base.replace("http", "ws")}/ws`);
   sockets.push(socket);
   const messages: ChatMessage[] = [];
@@ -112,7 +126,7 @@ async function friendIn(base: string, roomId: string) {
     socket.once("open", () => resolve());
     socket.once("error", reject);
   });
-  socket.send(JSON.stringify({ type: "join", roomId, displayName: "Mina" }));
+  socket.send(JSON.stringify({ type: "join", roomId, displayName }));
   await waitFor(() => joined);
   return {
     say: (body: string) => socket.send(JSON.stringify({ type: "send", body })),
@@ -279,7 +293,212 @@ describe("what the TA is told about the class (ADR-0010, step L2)", () => {
   });
 });
 
+describe("when the TA answers (ADR-0010, step L3)", () => {
+  /** A stand-in model that keeps what it was shown and answers with `answer`. */
+  function standIn(answer: (conversation: ConversationTurn[], call: number) => string | Promise<string>) {
+    const calls: Array<{ system: string; conversation: ConversationTurn[] }> = [];
+    const model: GenerateReply = async (system, conversation) => {
+      calls.push({ system, conversation });
+      return answer(conversation, calls.length);
+    };
+    return { calls, model };
+  }
+  const lastTurn = (conversation: ConversationTurn[]) => conversation.at(-1)!.content;
+
+  /** A room where Mina has already had one answer (she was alone), and Leo has then joined. */
+  async function sharedRoom(opts: Parameters<typeof startServer>[0]) {
+    const server = await startServer(opts);
+    await admin(server.base, { taOn: true });
+    const roomId = await createRoom(server.base);
+    const mina = await friendIn(server.base, roomId);
+    mina.say("what is a prefix?");
+    await waitFor(() => mina.agentReplies().length === 1);
+    const leo = await friendIn(server.base, roomId, "Leo");
+    return { ...server, mina, leo };
+  }
+
+  /** Give the TA time to act if it were going to, then wait until it has nothing left to do. */
+  async function untilQuiet(app: RoomServer) {
+    await settle(300);
+    await app.ta!.idle();
+  }
+
+  it("answers once when someone sends one thought as two messages", async () => {
+    const full = standIn((conversation) => `echo: ${lastTurn(conversation)}`);
+    const { app, base } = await startServer({ generateReply: full.model, quietMs: 400 });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("I have a question about routers");
+    await settle(100);
+    friend.say("why the longest prefix?");
+    await waitFor(() => friend.agentReplies().length === 1);
+    await untilQuiet(app);
+
+    expect(full.calls).toHaveLength(1);
+    expect(lastTurn(full.calls[0]!.conversation)).toBe("Mina: I have a question about routers\nMina: why the longest prefix?");
+    expect(friend.agentReplies()).toHaveLength(1);
+  });
+
+  it("answers a person who is alone in the room without asking the small model", async () => {
+    const small = standIn(() => "SILENT");
+    const { base } = await startServer({ decideReply: small.model });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("see you tomorrow");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(small.calls).toHaveLength(0);
+  });
+
+  it("stays out of it when two people talk to each other, and answers when one of them asks about the subject", async () => {
+    const small = standIn((conversation) => (lastTurn(conversation).endsWith("lunch at 12?") ? "SILENT" : "REPLY"));
+    const { app, mina, leo, taName } = await sharedRoom({ decideReply: small.model });
+
+    leo.say("Mina, lunch at 12?");
+    await waitFor(() => small.calls.length === 1);
+    await untilQuiet(app);
+    expect(mina.agentReplies()).toHaveLength(1); // still only the answer Mina got when she was alone
+
+    // The small model is shown who said what, with the TA's own answer marked as the TA's.
+    const shown = lastTurn(small.calls[0]!.conversation);
+    expect(shown).toContain("Mina: what is a prefix?");
+    expect(shown).toContain(`${taName} (the teaching assistant): echo: Mina: what is a prefix?`);
+    expect(shown).toContain("Leo: Mina, lunch at 12?");
+
+    leo.say("and why does the longest prefix win?");
+    await waitFor(() => mina.agentReplies().length === 2);
+    expect(mina.agentReplies()[1]).toBe("echo: Leo: and why does the longest prefix win?");
+    expect(small.calls).toHaveLength(2);
+  });
+
+  it("always answers a message that names it, in any letter case, without asking the small model", async () => {
+    const small = standIn(() => "SILENT");
+    const { mina, leo, taName } = await sharedRoom({ decideReply: small.model });
+
+    leo.say(`${taName.toLowerCase()}, can you say that again?`);
+    await waitFor(() => mina.agentReplies().length === 2);
+    expect(small.calls).toHaveLength(0);
+  });
+
+  it("answers when the small model cannot be reached: a learner is never left waiting because of it", async () => {
+    const small = standIn(() => {
+      throw new LlmError("network", "Couldn't reach OpenRouter");
+    });
+    const { mina, leo } = await sharedRoom({ decideReply: small.model });
+
+    leo.say("is a /24 longer than a /16?");
+    await waitFor(() => mina.agentReplies().length === 2);
+    expect(small.calls).toHaveLength(1);
+  });
+
+  it("stops asking the small model past its hourly limit, says so once, and still answers when named", async () => {
+    const small = standIn(() => "SILENT");
+    const { app, mina, leo, taName } = await sharedRoom({ decideReply: small.model, decisionsPerRoomPerHour: 1 });
+
+    leo.say("Mina, lunch at 12?");
+    await waitFor(() => small.calls.length === 1);
+    await untilQuiet(app);
+    mina.say("sure");
+    await waitFor(() => mina.agentReplies().length === 2);
+    expect(mina.agentReplies()[1]).toContain(`answer only messages that have "${taName}" in them`);
+    leo.say("great");
+    await untilQuiet(app);
+    expect(small.calls).toHaveLength(1); // not asked again
+    expect(mina.agentReplies()).toHaveLength(2); // and the note is not repeated
+
+    leo.say(`${taName}: what is a default route?`);
+    await waitFor(() => mina.agentReplies().length === 3);
+    expect(mina.agentReplies()[2]).toBe(`echo: Leo: ${taName}: what is a default route?`);
+  });
+
+  it("posts nothing when the model answers [no reply], and answers both messages when the rest arrives", async () => {
+    const full = standIn((conversation) =>
+      lastTurn(conversation).endsWith("(part 1 of 2)") ? "[no reply]" : `echo: ${lastTurn(conversation)}`,
+    );
+    const { app, base } = await startServer({ generateReply: full.model });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("Here is my explanation (part 1 of 2)");
+    await waitFor(() => full.calls.length === 1);
+    await untilQuiet(app);
+    expect(friend.agentReplies()).toEqual([]);
+
+    friend.say("and that is why the /25 wins");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(lastTurn(full.calls[1]!.conversation)).toBe(
+      "Mina: Here is my explanation (part 1 of 2)\nMina: and that is why the /25 wins",
+    );
+  });
+
+  it("says so once when the model cannot be reached, and answers both messages when it can again", async () => {
+    const full = standIn((conversation, call) => {
+      if (call <= 2) throw new LlmError("provider-down", "OpenRouter 503: upstream error", 503);
+      return `echo: ${lastTurn(conversation)}`;
+    });
+    const { app, base } = await startServer({ generateReply: full.model });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("why the longest prefix?");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(friend.agentReplies()[0]).toContain("I couldn't answer just now");
+    friend.say("hello?");
+    await waitFor(() => full.calls.length === 2);
+    await untilQuiet(app);
+    expect(friend.agentReplies()).toHaveLength(1); // the second failure adds no second note
+
+    friend.say("still there?");
+    await waitFor(() => friend.agentReplies().length === 2);
+    // The model is shown every message that was waiting, the first question included: the
+    // TA's own note does not make it look answered.
+    expect(lastTurn(full.calls[2]!.conversation)).toBe("Mina: why the longest prefix?\nMina: hello?\nMina: still there?");
+  });
+
+  it("tells people when sending again will not help, because the key or the credit has run out", async () => {
+    const full = standIn(() => {
+      throw new LlmError("out-of-credit", "OpenRouter 402: insufficient credits", 402);
+    });
+    const { base } = await startServer({ generateReply: full.model });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("why the longest prefix?");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(friend.agentReplies()[0]).toContain("sending again won't help");
+  });
+});
+
 describe("Regression tests", () => {
+  it("answers a message that arrived while it was writing its previous answer (the second message was lost)", async () => {
+    // Bug (inherited from Agent Rooms at c59c435, found there on 2026-12-11 in its ADR-0013 and
+    // present here until step L3): a turn answered only if the newest message in the room was
+    // a human's. A message sent while the model was writing was stored before the TA's reply,
+    // so after the reply the newest message was the TA's own, and the follow-up turn did
+    // nothing: the learner's second message never got an answer.
+    // Fixed by remembering the newest message each turn has dealt with.
+    let release = () => {};
+    const firstCallHeld = new Promise<void>((resolve) => (release = resolve));
+    let calls = 0;
+    const slowFirst: GenerateReply = async (_system, conversation) => {
+      if (++calls === 1) await firstCallHeld;
+      return `echo: ${conversation.at(-1)!.content.split("\n").at(-1)}`;
+    };
+    const { base } = await startServer({ generateReply: slowFirst });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("one");
+    await waitFor(() => calls === 1); // the TA is now writing its answer to "one"
+    friend.say("two");
+    await settle(200); // "two" is stored before the answer to "one" is
+    release();
+
+    await waitFor(() => friend.agentReplies().length === 2);
+    expect(friend.agentReplies()[1]).toBe("echo: Mina: two");
+  });
+
   it("keeps the default cost caps when a setting is passed as undefined (cap silently off)", async () => {
     // Bug (found 2026-11-30 while building Agent Rooms ADR-0009): defaults were applied as
     // `{ perRoomPerHour: 20, ...options }`. Passing `perRoomPerHour: undefined` (as any caller

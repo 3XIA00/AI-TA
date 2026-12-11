@@ -37,10 +37,13 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] A class is refused a resource that would take it over 60,000 characters, with the sizes shown (2026-12-11)
 
 ### L3: the TA teaches from the class
-- [ ] Instructions: a short part about this page, plus the translated skill; replaces `src/agent/advice-instructions.md`
-- [ ] The class's resources reach the model as quoted material, inside the guard markers
-- [ ] In a shared room a small model decides whether the TA replies; alone, the TA always replies; a message that names the TA always gets a reply (ADR-0010, Decision; closes TD-7)
-- [ ] When the model call fails, the TA says nothing and the learner waits. Post one plain note instead ("I couldn't answer just now; try again in a moment").
+- [x] Instructions: a part about this page (`src/agent/page-instructions.md`), then the translated skill as it is (`src/agent/instructions.ts`) (2026-12-11)
+- [x] The class's resources reach the model as quoted material, inside the guard markers (2026-12-11, with L2)
+- [x] In a shared room a small model decides whether the TA replies; alone, the TA always replies; a message that names the TA always gets a reply; the page says how (2026-12-11; closes TD-7)
+- [x] The TA waits for a quiet moment, may decline with `[no reply]`, and no longer loses a message sent while it was writing (2026-12-11; from 3XIA00's work in Agent Rooms, its ADR-0013)
+- [x] When the model call fails, one plain note instead of silence; a different note when trying again will not help (2026-12-11)
+- [ ] A limit in dollars a day, counted by the server from what each call cost, before a model stronger than Haiku is the default (ADR-0011)
+- [ ] One real conversation with the full method, read by 3XIA00: does it teach the way the skill does in Claude's app?
 
 ### L4: static diagrams
 - [ ] The TA writes a drawing (SVG) in a marked block; the page cleans it with an allow-list and shows it, in light and dark
