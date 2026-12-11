@@ -1,14 +1,16 @@
-// The chat page. Two screens, chosen by the URL's hash (ADR-0007: GitHub Pages can only serve
-// files, so a path like /r/<id> would 404 on reload; everything after # stays in the browser):
-//   #/          → "Create a room" (you get a link to share)
-//   #/r/<id>    → pick a name, then chat in that room
+// The chat page. Screens are chosen by the URL's hash (Agent Rooms ADR-0007: GitHub Pages can
+// only serve files, so a path like /r/<id> would 404 on reload; everything after # stays in
+// the browser):
+//   #/          → start a conversation (you get its link)
+//   #/r/<id>    → pick a name, then talk in that conversation
+//   #/admin     → the owner's page
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   ChatMessage,
   ClientEvent,
   CreateRoomResponse,
   Participant,
-  RoomExpiry,
   ServerEvent,
 } from "../shared/protocol.ts";
 import { Admin } from "./Admin.tsx";
@@ -59,7 +61,7 @@ function Home() {
   const slow = useWakingHint(busy);
 
   // Nudge the free server awake as soon as someone opens the page, so it's likely up by the
-  // time they click (ADR-0007).
+  // time they click (Agent Rooms ADR-0007).
   useEffect(() => {
     fetch(apiUrl("/api/health")).catch(() => {});
   }, []);
@@ -73,17 +75,17 @@ function Home() {
       const { roomId } = (await res.json()) as CreateRoomResponse;
       location.hash = `/r/${roomId}`;
     } catch (err) {
-      setError(`Couldn't create a room (${String(err)}). Is the server running?`);
+      setError(`Couldn't start a conversation (${String(err)}). Is the server running?`);
       setBusy(false);
     }
   }
 
   return (
     <main className="card">
-      <h1>Agent Rooms</h1>
-      <p>Create a room, then share its link. Anyone with the link can join.</p>
+      <h1>AI-TA</h1>
+      <p>Talk through your project with an AI teaching assistant.</p>
       <button onClick={createRoom} disabled={busy}>
-        {busy ? "Creating…" : "Create a room"}
+        {busy ? "Starting…" : "Start a conversation"}
       </button>
       {busy && slow && <p className="status">{WAKING_HINT}</p>}
       {error && <p className="error">{error}</p>}
@@ -93,7 +95,7 @@ function Home() {
 
 interface JoinAs {
   displayName: string;
-  /** Resume this earlier identity (ADR-0008), or undefined for a new participant. */
+  /** Resume this earlier identity (Agent Rooms ADR-0008), or undefined for a new participant. */
   participantId?: string;
 }
 
@@ -113,7 +115,7 @@ function Room({ roomId }: { roomId: string }) {
 
 /**
  * Pick a name. One "Continue as …" button per name this browser can offer, then the name box
- * for anything else (ADR-0008):
+ * for anything else (Agent Rooms ADR-0008):
  *   - each name this browser had in this room (the newest few): resumes that participant
  *     (QST-RESUME-SCOPE = B, QST-ROOM-IDENTITIES = B);
  *   - the last name you used anywhere, if not one of those: joins as a new participant under
@@ -174,30 +176,6 @@ function NamePrompt(props: {
   );
 }
 
-/**
- * Top-right expiry label (ADR-0010 QST-EXPIRY-WHO = B): shows the site-wide setting; anyone in
- * the room can click it to keep the room forever, and click again to undo.
- */
-function ExpiryLabel({ expiry, onToggle }: { expiry: RoomExpiry; onToggle: (keep: boolean) => void }) {
-  if (expiry.expiryDays === null) return <span className="expiry">Never expires</span>;
-  if (expiry.keepForever) {
-    return (
-      <button className="link expiry" onClick={() => onToggle(false)} title="Click to let this room expire again">
-        Never expires
-      </button>
-    );
-  }
-  return (
-    <button
-      className="link expiry"
-      onClick={() => onToggle(true)}
-      title={`Rooms are deleted after ${expiry.expiryDays} days without messages. Click to keep this room forever.`}
-    >
-      Expires in {expiry.expiryDays} days if idle
-    </button>
-  );
-}
-
 const RETRY_MAX_MS = 30_000;
 
 function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: string; resumeId?: string }) {
@@ -209,13 +187,12 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   const socketRef = useRef<WebSocket | null>(null);
   const bottomRef = useRef<HTMLLIElement | null>(null);
   const slow = useWakingHint(!connected && (status === "Connecting…" || status === "Reconnecting…"));
-  // Whether the demo agent is answering (ADR-0009). It arrives with `joined` and is updated
-  // live by `status` events when the owner flips the switch. A one-time fetch on load used to
-  // go stale (regression test in App.test.tsx).
+  // Whether the in-server agent is answering (Agent Rooms ADR-0009). It arrives with `joined`
+  // and is updated live by `status` events when the owner flips the switch. A one-time fetch
+  // on load used to go stale (regression test in App.test.tsx).
   const [demoOn, setDemoOn] = useState<boolean | null>(null);
-  const [expiry, setExpiry] = useState<RoomExpiry | null>(null);
 
-  // The live connection (ADR-0008). If it drops (server restart or sleep, frozen background
+  // The live connection (Agent Rooms ADR-0008). If it drops (server restart or sleep, frozen background
   // tab, laptop sleep, network change), reconnect on our own with backoff, and right away
   // when the tab becomes visible or the network comes back, resuming as the same participant.
   // The `joined` reply carries the room's recent history, so missed messages appear.
@@ -272,7 +249,6 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           saveIdentity(roomId, { participantId: event.participant.id, displayName: event.participant.displayName });
           setMe(event.participant);
           setMessages(event.history); // replaces the list: anything missed while away appears
-          setExpiry(event.expiry);
           setDemoOn(event.demoAgent);
           setConnected(true);
           setStatus("");
@@ -282,9 +258,6 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           break;
         case "message":
           setMessages((prev) => [...prev, event.message]);
-          break;
-        case "expiry":
-          setExpiry(event.expiry);
           break;
         case "error":
           setStatus(event.error);
@@ -322,30 +295,19 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   return (
     <main className="chat">
       <header>
-        <strong>Room</strong>
+        <strong>Conversation</strong>
         <span className="header-actions">
-          {expiry && (
-            <ExpiryLabel
-              expiry={expiry}
-              onToggle={(keep) =>
-                socketRef.current?.send(JSON.stringify({ type: "setKeep", keep } satisfies ClientEvent))
-              }
-            />
-          )}
           <button
             className="link"
             onClick={() => navigator.clipboard?.writeText(location.href)}
-            title="Copy this room's link"
+            title="Copy this conversation's link, to come back to it later"
           >
-            Copy invite link
+            Copy link
           </button>
         </span>
       </header>
       {demoOn === false && (
-        <p className="status notice">
-          The demo agent is resting right now, so only people (and any agent connected by its owner) will
-          reply here.
-        </p>
+        <p className="status notice">The TA is resting right now, so nobody will reply here yet.</p>
       )}
       <ol className="messages">
         {messages.map((m) => (

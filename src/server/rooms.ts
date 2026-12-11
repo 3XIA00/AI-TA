@@ -1,9 +1,9 @@
 // RoomService: everything the platform knows about rooms, participants, and messages.
 //
-// The WebSocket layer (ws.ts) is one *subscriber* of the per-room "message" events emitted
-// here. In M2 the MCP endpoint becomes a second subscriber — that is how a server-side
-// notification reaches an agent's listener (ADR-0003 QST-AGENT-CONNECTION) without the
-// WebSocket code knowing agents exist.
+// The WebSocket layer (app.ts) is one *subscriber* of the per-room "message" events emitted
+// here; the in-server agent (demo-agent.ts) is another, listening to every room at once.
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md): the outside-agent methods and
+// room expiry are gone (ADR-0007 of this repository).
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type pg from "pg";
@@ -18,8 +18,8 @@ import {
 /** A user-facing problem (bad input, unknown room) — safe to show to the client. */
 export class RoomError extends Error {}
 
-/** Shown for a link whose room never existed or was deleted by expiry (ADR-0010). */
-export const ROOM_GONE = "This room has expired or doesn't exist.";
+/** Shown for a link whose room doesn't exist (mistyped, or deleted). */
+export const ROOM_GONE = "This conversation doesn't exist. Check the link, or start a new one.";
 
 type MessageListener = (message: ChatMessage) => void;
 
@@ -65,7 +65,7 @@ export class RoomService {
   }
 
   /**
-   * Resume an existing human participant (ADR-0008): a page that reconnects, or a visitor who
+   * Resume an existing human participant (Agent Rooms ADR-0008): a page that reconnects, or a visitor who
    * comes back to the room, continues as the same person instead of joining twice. Only a
    * human participant of *this* room can be resumed; anything else returns null.
    */
@@ -107,8 +107,7 @@ export class RoomService {
 
   /**
    * The room's messages, oldest first: the most recent `limit` of them, or, with `afterId`,
-   * those newer than that message id. "Everything after the last id I saw" is how an agent
-   * catches up after a notification, or after missing some while disconnected (ADR-0005).
+   * those newer than that message id.
    */
   async history(roomId: string, limit = 200, afterId?: string): Promise<ChatMessage[]> {
     const { rows } = await this.#pool.query<{
@@ -139,78 +138,20 @@ export class RoomService {
     }));
   }
 
-  // ---- agents (ADR-0005) ---------------------------------------------------------------
-  // Phase 1 has one agent, identified by its configured name; it's in at most one room.
-  // Its membership lives in the participants table (left_at IS NULL = present), so it
-  // survives server restarts and agent reconnects.
+  // ---- in-server agent support (Agent Rooms ADR-0009) ----------------------------------
 
-  /** The room this agent is currently in, if any. */
-  async agentPresence(agentName: string): Promise<Participant | null> {
-    const { rows } = await this.#pool.query<{ id: string; room_id: string }>(
-      `SELECT id, room_id FROM participants
-       WHERE kind = 'agent' AND display_name = $1 AND left_at IS NULL
-       ORDER BY created_at DESC LIMIT 1`,
-      [agentName],
-    );
-    const row = rows[0];
-    return row ? { id: row.id, roomId: row.room_id, kind: "agent", displayName: agentName } : null;
-  }
-
-  /**
-   * Put the agent in a room. Re-joining its current room returns the same participant (so a
-   * reconnecting agent doesn't appear twice); joining a different room is refused while it's
-   * still in one (phase-1 rule: one agent, one room).
-   */
-  async joinAsAgent(roomId: string, agentName: string): Promise<Participant> {
-    const present = await this.agentPresence(agentName);
-    if (present?.roomId === roomId) {
-      this.#events.emit("agentJoined", present);
-      return present;
-    }
-    if (present) {
-      throw new RoomError(
-        `Already in room ${present.roomId}. Call leave_room first (one agent, one room in phase 1).`,
-      );
-    }
-    // Coming back to a room it left earlier: reuse that participant, so its old messages
-    // still count as its own.
-    const { rows } = await this.#pool.query<{ id: string }>(
-      `UPDATE participants SET left_at = NULL
-       WHERE id = (SELECT id FROM participants
-                   WHERE room_id = $1 AND kind = 'agent' AND display_name = $2
-                   ORDER BY created_at DESC LIMIT 1)
-       RETURNING id`,
-      [roomId, agentName],
-    );
-    const id = rows[0]?.id;
-    const joined: Participant = id
-      ? { id, roomId, kind: "agent", displayName: agentName }
-      : await this.addParticipant(roomId, "agent", agentName);
-    // ADR-0009: the demo agent leaves a room when a real (MCP) agent joins it.
-    this.#events.emit("agentJoined", joined);
-    return joined;
-  }
-
-  // ---- demo agent support (ADR-0009) ---------------------------------------------------
-
-  /** Agents currently present in a room (left_at IS NULL). */
+  /** The agent participants of a room. */
   async agentsIn(roomId: string): Promise<Participant[]> {
     const { rows } = await this.#pool.query<{ id: string; display_name: string }>(
-      `SELECT id, display_name FROM participants
-       WHERE room_id = $1 AND kind = 'agent' AND left_at IS NULL`,
+      "SELECT id, display_name FROM participants WHERE room_id = $1 AND kind = 'agent' ORDER BY created_at",
       [roomId],
     );
     return rows.map((r) => ({ id: r.id, roomId, kind: "agent", displayName: r.display_name }));
   }
 
-  /** Add an agent participant without the one-room rule (the demo agent is in many rooms). */
+  /** Add the in-server agent to a room as a participant. */
   async addAgentToRoom(roomId: string, agentName: string): Promise<Participant> {
     return this.addParticipant(roomId, "agent", agentName);
-  }
-
-  /** Mark a participant as having left its room. */
-  async markLeft(participantId: string): Promise<void> {
-    await this.#pool.query("UPDATE participants SET left_at = now() WHERE id = $1", [participantId]);
   }
 
   /** Messages posted under an agent name since a time, in one room or (roomId null) everywhere. */
@@ -225,46 +166,6 @@ export class RoomService {
     return rows[0]?.n ?? 0;
   }
 
-  // ---- room expiry (ADR-0010) ----------------------------------------------------------
-
-  /** Has this room been marked "never expires" by its people? */
-  async isKept(roomId: string): Promise<boolean> {
-    const { rows } = await this.#pool.query<{ keep_forever: boolean }>(
-      "SELECT keep_forever FROM rooms WHERE id = $1",
-      [roomId],
-    );
-    return rows[0]?.keep_forever ?? false;
-  }
-
-  /** Mark or unmark a room as "never expires", and tell everyone in it. */
-  async setKept(roomId: string, keep: boolean): Promise<void> {
-    await this.#pool.query("UPDATE rooms SET keep_forever = $2 WHERE id = $1", [roomId, keep]);
-    this.#events.emit(`kept:${roomId}`, keep);
-  }
-
-  /** Subscribe to a room's "never expires" flag changing. Returns the unsubscribe function. */
-  onKeptChanged(roomId: string, listener: (keep: boolean) => void): () => void {
-    const event = `kept:${roomId}`;
-    this.#events.on(event, listener);
-    return () => this.#events.off(event, listener);
-  }
-
-  /**
-   * Delete every room with no message for `days` days (counting from creation if it never had
-   * one), except rooms marked "never expires". Participants and messages go with it (ON
-   * DELETE CASCADE). Returns how many rooms were deleted.
-   */
-  async deleteExpiredRooms(days: number): Promise<number> {
-    const { rowCount } = await this.#pool.query(
-      `DELETE FROM rooms r
-       WHERE NOT r.keep_forever
-         AND COALESCE((SELECT max(m.created_at) FROM messages m WHERE m.room_id = r.id), r.created_at)
-             < now() - make_interval(days => $1)`,
-      [days],
-    );
-    return rowCount ?? 0;
-  }
-
   async countRooms(): Promise<number> {
     const { rows } = await this.#pool.query<{ n: number }>("SELECT count(*)::int AS n FROM rooms");
     return rows[0]?.n ?? 0;
@@ -274,22 +175,6 @@ export class RoomService {
   onAnyMessage(listener: MessageListener): () => void {
     this.#events.on("message", listener);
     return () => this.#events.off("message", listener);
-  }
-
-  /** Subscribe to agents joining rooms over MCP. Returns the unsubscribe function. */
-  onAgentJoined(listener: (agent: Participant) => void): () => void {
-    this.#events.on("agentJoined", listener);
-    return () => this.#events.off("agentJoined", listener);
-  }
-
-  /** Take the agent out of a room. Returns false if it wasn't there. */
-  async leaveAsAgent(roomId: string, agentName: string): Promise<boolean> {
-    const { rowCount } = await this.#pool.query(
-      `UPDATE participants SET left_at = now()
-       WHERE room_id = $1 AND kind = 'agent' AND display_name = $2 AND left_at IS NULL`,
-      [roomId, agentName],
-    );
-    return (rowCount ?? 0) > 0;
   }
 
   /** Subscribe to new messages in one room. Returns the unsubscribe function. */

@@ -1,9 +1,11 @@
-// Room server schema (ADR-0004 "Data model"). Applied by migrate() in db.ts — by
+// Room server schema (Agent Rooms ADR-0004 "Data model"). Applied by migrate() in db.ts — by
 // `npm run db:migrate`, on server start, and before tests.
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md): no `left_at` (agents never leave
+// a room here) and no `keep_forever` (no room expiry).
 //
 // Kept as a TypeScript string rather than a .sql file read from disk: reading a file
 // relative to `import.meta.url` breaks under the jsdom test environment (its URL is not a
-// file: URL), and a string also travels with the code wherever it runs (M4 deploy).
+// file: URL), and a string also travels with the code wherever it runs.
 // Idempotent on purpose: every statement is IF NOT EXISTS.
 export const SCHEMA_SQL = /* sql */ `
 CREATE TABLE IF NOT EXISTS rooms (
@@ -11,7 +13,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
--- Humans and agents alike are participants (ADR-0003 Consequences).
+-- People and the in-server agent alike are participants (Agent Rooms ADR-0003).
 CREATE TABLE IF NOT EXISTS participants (
   id            text PRIMARY KEY,
   room_id       text NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
@@ -30,15 +32,8 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS messages_room_id_id ON messages (room_id, id);
 
--- M2 (ADR-0005): an agent leaves a room to join another (one room at a time in phase 1).
--- NULL = still in the room. Kept in the database so a server restart doesn't forget it.
-ALTER TABLE participants ADD COLUMN IF NOT EXISTS left_at timestamptz;
-
--- ADR-0010: a room whose people chose "never expires" is skipped by the expiry cleanup.
-ALTER TABLE rooms ADD COLUMN IF NOT EXISTS keep_forever boolean NOT NULL DEFAULT false;
-
--- ADR-0009: owner switches (demo agent on/off, leave when a real agent joins). Stored here so
--- a flip is instant and survives restarts.
+-- The owner's settings (Agent Rooms ADR-0009). Stored here so a change is instant and
+-- survives restarts.
 CREATE TABLE IF NOT EXISTS settings (
   key         text PRIMARY KEY,
   value       jsonb NOT NULL,

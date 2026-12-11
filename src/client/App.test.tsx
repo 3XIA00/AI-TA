@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // End-to-end tests of the chat page: the real React app rendered in jsdom, talking over a real
-// WebSocket to a real room server backed by the Neon dev branch (ADR-0004 QST-TEST-DB).
+// WebSocket to a real room server backed by the Neon dev branch (Agent Rooms ADR-0004 QST-TEST-DB).
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -52,9 +52,9 @@ beforeAll(async () => {
   port = (app.server.address() as AddressInfo).port;
 });
 
-// Own settings scope: the expiry label must show the default (30 days), whatever the local
-// dev server's owner settings in this database are. A demo agent exists (off by default) so
-// the "resting" note can be tested; its stand-in model keeps the GenerateReply contract.
+// Own settings scope, so the local dev server's owner settings in this database don't leak
+// into the tests. An in-server agent exists (off by default) so the "resting" note can be
+// tested; its stand-in model keeps the GenerateReply contract.
 const SERVER_OPTIONS = {
   settingsScope: `test-${randomUUID()}`,
   adminToken: ADMIN,
@@ -86,7 +86,7 @@ async function openRoomPage(): Promise<string> {
   const { roomId } = (await res.json()) as CreateRoomResponse;
   createdRooms.push(roomId);
   // The page is "served" from the test server's origin, so its WebSocket finds /ws there.
-  // Room links are hash routes (ADR-0007), exactly as GitHub Pages will serve them.
+  // Room links are hash routes (Agent Rooms ADR-0007), exactly as GitHub Pages will serve them.
   jsdom.reconfigure({ url: `http://localhost:${port}/#/r/${roomId}` });
   return roomId;
 }
@@ -106,7 +106,7 @@ describe("chat page", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
 
     const composer = await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
-    expect(screen.getByText("Copy invite link")).toBeTruthy();
+    expect(screen.getByText("Copy link")).toBeTruthy();
 
     fireEvent.change(composer, { target: { value: "hello room" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
@@ -114,7 +114,7 @@ describe("chat page", () => {
   });
 });
 
-describe("coming back to a room (ADR-0008)", () => {
+describe("coming back to a room (Agent Rooms ADR-0008)", () => {
   it("offers 'Continue as …' when this browser has been in the room before, and resumes that person", async () => {
     const roomId = await openRoomPage();
     const first = render(<App />);
@@ -191,22 +191,6 @@ describe("coming back to a room (ADR-0008)", () => {
   });
 });
 
-describe("room expiry label (ADR-0010)", () => {
-  it("shows when the room expires, and a visitor can click to keep it forever", async () => {
-    const roomId = await openRoomPage();
-    render(<App />);
-    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Keeper" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
-
-    const label = await screen.findByRole("button", { name: "Expires in 30 days if idle" }, { timeout: 10_000 });
-    await act(async () => fireEvent.click(label));
-    expect(await screen.findByRole("button", { name: "Never expires" }, { timeout: 10_000 })).toBeTruthy();
-
-    const { rows } = await pool.query("SELECT keep_forever FROM rooms WHERE id = $1", [roomId]);
-    expect(rows[0].keep_forever).toBe(true);
-  });
-});
-
 describe("Regression tests", () => {
   it("brings back an earlier identity in the room after using another name, by button or by typing it (QST-ROOM-IDENTITIES)", async () => {
     // Bug (reported by 3XIA00, 2026-12-04, screenshot same_id_but_different_side.png): joined
@@ -267,26 +251,7 @@ describe("Regression tests", () => {
     expect(await participants(roomA)).toBe(2);
   });
 
-  it("still knows people who joined before identities were kept as a list", async () => {
-    // Visitors who joined before QST-ROOM-IDENTITIES have their identity under the old
-    // one-per-room key. They must still get "Continue as …", not be forgotten by the update.
-    localStorage.clear();
-    const roomId = await openRoomPage();
-    render(<App />);
-    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Early" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
-    await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
-    const saved = localStorage.getItem(`agentRooms.identities.${roomId}`)!;
-    cleanup();
-    // Put the browser back in the old shape: one identity, under the old key.
-    localStorage.clear();
-    localStorage.setItem(`agentRooms.identity.${roomId}`, JSON.stringify(JSON.parse(saved)[0]));
-
-    render(<App />);
-    expect(screen.getByRole("button", { name: "Continue as Early" })).toBeTruthy();
-  });
-
-  it("heals itself after the server restarts: no 'Reload', same person, missed messages appear (ADR-0008)", async () => {
+  it("heals itself after the server restarts: no 'Reload', same person, missed messages appear (Agent Rooms ADR-0008)", async () => {
     // Bug (reported by 3XIA00, 2026-11-24): a deployed room left open showed "Disconnected.
     // Reload the page to rejoin." Render's free server can restart or sleep, and browsers
     // drop connections of frozen tabs; the page treated any drop as the end. Fixed: the page
@@ -316,7 +281,7 @@ describe("Regression tests", () => {
     expect(rows[0].n).toBe(1); // resumed, not joined twice
   });
 
-  it("updates the 'demo agent is resting' note live when the owner flips the switch (ADR-0009)", async () => {
+  it("updates the 'demo agent is resting' note live when the owner flips the switch (Agent Rooms ADR-0009)", async () => {
     // Bug (reported by 3XIA00, 2026-11-30, screenshot agent_resting_notification): a room page
     // opened while the demo agent was off kept saying "resting" after the owner turned it on.
     // The page fetched /api/status once on mount and never again, while the server already
@@ -326,7 +291,7 @@ describe("Regression tests", () => {
     render(<App />);
     fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Watcher" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
-    await screen.findByText(/demo agent is resting/, {}, { timeout: 10_000 });
+    await screen.findByText(/TA is resting/, {}, { timeout: 10_000 });
 
     const flip = (on: boolean) =>
       fetch(`http://localhost:${port}/api/admin/settings`, {
@@ -335,10 +300,10 @@ describe("Regression tests", () => {
         body: JSON.stringify({ demoAgent: on }),
       });
     await act(async () => void (await flip(true)));
-    await waitFor(() => expect(screen.queryByText(/demo agent is resting/)).toBeNull(), { timeout: 10_000 });
+    await waitFor(() => expect(screen.queryByText(/TA is resting/)).toBeNull(), { timeout: 10_000 });
 
     await act(async () => void (await flip(false)));
-    await screen.findByText(/demo agent is resting/, {}, { timeout: 10_000 }); // and back, no reload
+    await screen.findByText(/TA is resting/, {}, { timeout: 10_000 }); // and back, no reload
   });
 
   it("survives leaving the chat when the browser's scrollIntoView returns a Promise (M1 blank page)", async () => {

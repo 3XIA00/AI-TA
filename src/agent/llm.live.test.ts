@@ -1,4 +1,4 @@
-// LIVE test: one real call to Claude Haiku 5.5 through OpenRouter (ADR-0006).
+// LIVE test: one real call to Claude Haiku 5.5 through OpenRouter (Agent Rooms ADR-0006).
 // Costs about $0.0003 per run, so it's opt-in and NOT part of `just gate`:
 //   npm run test:live
 // It checks the things only the real service can tell us: the key works, the model id and

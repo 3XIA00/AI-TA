@@ -1,4 +1,4 @@
-// The model call: the only file that knows about OpenRouter (ADR-0006 QST-LLM-CLIENT = A).
+// The model call: the only file that knows about OpenRouter (Agent Rooms ADR-0006 QST-LLM-CLIENT = A).
 //
 // A plain `fetch` to OpenRouter's chat-completions endpoint, so every byte sent to the model
 // and every failure it can produce is visible here. Each failure becomes an LlmError with a
@@ -21,7 +21,8 @@ export class LlmError extends Error {
   readonly kind: LlmErrorKind;
   readonly status: number | undefined;
   // Plain fields rather than constructor-parameter shorthand: that shorthand is TypeScript-only
-  // runtime syntax, which Node's native type stripping can't run (docs/TECHNICAL-DEBT.md TD-2).
+  // runtime syntax, which Node's native type stripping can't run (`npm start` runs the .ts
+  // files directly with Node).
   constructor(kind: LlmErrorKind, message: string, status?: number) {
     super(message);
     this.name = "LlmError";
@@ -33,7 +34,7 @@ export class LlmError extends Error {
 export interface LlmConfig {
   apiKey: string;
   model?: string;
-  /** Haiku 5.5 at low effort (ADR-0003 QST-AGENT-MODEL). */
+  /** Haiku 5.5 at low effort (Agent Rooms ADR-0003 QST-AGENT-MODEL). */
   effort?: "low" | "medium" | "high";
   maxTokens?: number;
   timeoutMs?: number;
@@ -59,7 +60,7 @@ export function openRouterReplier(config: LlmConfig): GenerateReply {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
           // Optional attribution headers OpenRouter shows on its dashboard.
-          "X-Title": "Agent Rooms",
+          "X-Title": "AI-TA",
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),

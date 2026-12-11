@@ -1,8 +1,8 @@
-// What the model sees: room messages turned into a chat conversation (ADR-0006).
+// What the model sees: room messages turned into a chat conversation (Agent Rooms ADR-0006).
 //
 // The model has no memory of its own. On every reply the harness re-sends this conversation,
 // and the model "remembers" exactly what's in it. This is the one place that decides what
-// goes in, so a future phase can change the window or add compression (ADR-0006
+// goes in, so a future phase can change the window or add compression (Agent Rooms ADR-0006
 // QST-HISTORY-WINDOW: "make sure the code is flexible").
 import type { ChatMessage } from "../shared/protocol.ts";
 

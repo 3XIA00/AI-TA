@@ -1,5 +1,5 @@
 // Database connection. Reads DATABASE_URL from the environment; `.env` (gitignored) is loaded
-// by loadEnv() so secrets never live in code (ADR-0004).
+// by loadEnv() so secrets never live in code (Agent Rooms ADR-0004).
 import pg from "pg";
 import { SCHEMA_SQL } from "./schema.ts";
 
@@ -13,7 +13,7 @@ export function loadEnv(): void {
 }
 
 /**
- * Which database this process uses (ADR-0004 QST-TEST-DB):
+ * Which database this process uses (Agent Rooms ADR-0004 QST-TEST-DB):
  *   - DEV_BRANCH   — the Neon `dev` branch; set only in the local .env, so it wins locally.
  *   - DATABASE_URL — the main branch; set on Render at M4, where DEV_BRANCH doesn't exist.
  */

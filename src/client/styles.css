@@ -169,16 +169,6 @@ button.continue + button.continue {
   align-items: center;
 }
 
-.expiry {
-  font-size: 14px;
-  color: var(--muted);
-}
-
-button.link.expiry {
-  color: var(--muted);
-  text-decoration: underline dotted;
-}
-
 .notice {
   border-bottom: 1px solid var(--border);
   padding: 8px 16px;

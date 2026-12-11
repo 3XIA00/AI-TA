@@ -1,6 +1,6 @@
 // Integration tests for the room server: a real HTTP + WebSocket server on a random port,
 // real `ws` clients, and the real Postgres in DEV_BRANCH — the Neon `dev` branch
-// (ADR-0004 QST-TEST-DB = B). Every room a test creates is deleted afterwards.
+// (Agent Rooms ADR-0004 QST-TEST-DB = B). Every room a test creates is deleted afterwards.
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
@@ -9,7 +9,7 @@ import type { ClientEvent, CreateRoomResponse, ServerEvent } from "../shared/pro
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
 
-/** Stands in for https://3xia00.github.io, the GitHub Pages site (ADR-0007). */
+/** Stands in for https://3xia00.github.io, the GitHub Pages site (Agent Rooms ADR-0007). */
 const PAGES_ORIGIN = "https://pages.example";
 
 let pool: pg.Pool;
@@ -135,7 +135,7 @@ describe("room server", () => {
   });
 
   it("keeps rooms private: a message in one room never reaches another room", async () => {
-    // Phase 1 gives each friend their own 1:1 room with the agent (ADR-0003); a leak
+    // Phase 1 gives each friend their own 1:1 room with the agent (Agent Rooms ADR-0003); a leak
     // between rooms would show one friend another friend's private conversation.
     const [roomA, roomB] = [await createRoom(), await createRoom()];
     const alice = await join(roomA, "Alice");
@@ -166,15 +166,17 @@ describe("room server", () => {
     client.close();
   });
 
-  it("tells a visitor with a wrong or expired link that the room is gone", async () => {
+  it("tells a visitor with a wrong link that the conversation doesn't exist", async () => {
     const client = await TestClient.connect();
     client.send({ type: "join", roomId: "no-such-room", displayName: "Lost" });
-    expect((await client.next("error")).error).toBe("This room has expired or doesn't exist.");
+    expect((await client.next("error")).error).toBe(
+      "This conversation doesn't exist. Check the link, or start a new one.",
+    );
     client.close();
   });
 });
 
-describe("resuming an identity (ADR-0008)", () => {
+describe("resuming an identity (Agent Rooms ADR-0008)", () => {
   it("continues as the same participant when a page rejoins with its id, without adding a row", async () => {
     const roomId = await createRoom();
     const first = await TestClient.connect();
@@ -208,7 +210,7 @@ describe("resuming an identity (ADR-0008)", () => {
   });
 });
 
-describe("cross-origin use (ADR-0007: page on GitHub Pages, server on Render)", () => {
+describe("cross-origin use (Agent Rooms ADR-0007: page on GitHub Pages, server on Render)", () => {
   it("lets the Pages site create a room and read the answer", async () => {
     const res = await fetch(`http://${baseUrl}/api/rooms`, {
       method: "POST",

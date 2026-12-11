@@ -1,9 +1,10 @@
 // The one definition of what a room, a participant, and a message look like, and of every
 // message the browser and the room server exchange over the WebSocket. Both src/server and
 // src/client import this file, so a change to a shape here is a compile error everywhere it
-// breaks (ADR-0002 QST-CAN-WE-USE-TYPESCRIPT--J).
+// breaks (Agent Rooms ADR-0002 QST-CAN-WE-USE-TYPESCRIPT--J).
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 
-/** Humans and agents are the same kind of thing in a room (ADR-0003 Consequences). */
+/** People and the in-server agent are the same kind of thing in a room (Agent Rooms ADR-0003). */
 export type ParticipantKind = "human" | "agent";
 
 export interface Participant {
@@ -32,38 +33,25 @@ export const MAX_DISPLAY_NAME_LENGTH = 40;
 
 export type ClientEvent =
   /**
-   * `participantId` resumes an earlier identity in this room (ADR-0008): after a reconnect,
-   * or when a visitor chooses "Continue as …". Unknown or foreign ids fall back to a new
-   * participant named `displayName`.
+   * `participantId` resumes an earlier identity in this room (Agent Rooms ADR-0008): after a
+   * reconnect, or when a visitor chooses "Continue as …". Unknown or foreign ids fall back to
+   * a new participant named `displayName`.
    */
   | { type: "join"; roomId: string; displayName: string; participantId?: string }
-  | { type: "send"; body: string }
-  /** Mark this room "never expires", or undo it (ADR-0010). */
-  | { type: "setKeep"; keep: boolean };
+  | { type: "send"; body: string };
 
 // ---- server → browser -------------------------------------------------------------------
-
-/** A room's expiry state as the page shows it (ADR-0010). */
-export interface RoomExpiry {
-  /** The site-wide setting: rooms expire after this many idle days; null = never. */
-  expiryDays: number | null;
-  /** Did someone in this room choose "never expires"? */
-  keepForever: boolean;
-}
 
 export type ServerEvent =
   | {
       type: "joined";
       participant: Participant;
       history: ChatMessage[];
-      expiry: RoomExpiry;
-      /** Is the server's demo agent answering right now? (ADR-0009) */
+      /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
       demoAgent: boolean;
     }
   | { type: "message"; message: ChatMessage }
-  /** Someone in the room changed its "never expires" choice, or the owner changed expiry. */
-  | { type: "expiry"; expiry: RoomExpiry }
-  /** The owner switched the demo agent on or off (pushed to every open room). */
+  /** The owner switched the in-server agent on or off (pushed to every open room). */
   | { type: "status"; demoAgent: boolean }
   | { type: "error"; error: string };
 
@@ -76,25 +64,17 @@ export interface CreateRoomResponse {
 
 /** Response of `GET /api/status` (public). */
 export interface StatusResponse {
-  /** Is the server's demo agent answering right now? (ADR-0009) */
+  /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
   demoAgent: boolean;
 }
 
-/** Response of `GET/POST /api/admin/settings` (owner only, ADR-0009). */
+/** Response of `GET/POST /api/admin/settings` (owner only, Agent Rooms ADR-0009). */
 export interface AdminSettingsResponse {
   demoAgent: boolean;
-  leaveOnRealAgent: boolean;
-  /** False when the server has no demo agent configured (no OPENROUTER_KEY). */
+  /** False when the server has no model key configured (no OPENROUTER_KEY). */
   demoAvailable: boolean;
   repliesToday: number;
   perDay: number;
   perRoomPerHour: number;
-  /** ADR-0010: delete rooms after this many idle days; null = never. */
-  roomExpiryDays: number | null;
   roomCount: number;
-}
-
-/** Response of `POST /api/admin/cleanup` (ADR-0010 "Clean up now"). */
-export interface CleanupResponse {
-  deleted: number;
 }

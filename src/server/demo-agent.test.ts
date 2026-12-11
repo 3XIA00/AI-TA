@@ -1,6 +1,7 @@
-// Integration tests for the demo agent and the owner's switches (ADR-0009): a real room
+// Integration tests for the demo agent and the owner's switches (Agent Rooms ADR-0009): a real room
 // server on the Neon dev branch, a friend in a real WebSocket, and a stand-in model that
-// honors the GenerateReply contract ("echo: <last line it was shown>"), as in harness.test.ts.
+// honors the GenerateReply contract ("echo: <last line it was shown>").
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import type pg from "pg";
@@ -12,7 +13,6 @@ import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
 
 const ADMIN = `admin-${randomUUID()}`;
-const REAL_AGENT = `RealAgent-${randomUUID().slice(0, 8)}`;
 
 let pool: pg.Pool;
 const servers: RoomServer[] = [];
@@ -142,47 +142,20 @@ describe("demo agent and owner switches", () => {
     expect(restarted.app.settings.get().demoAgent).toBe(true);
   });
 
-  it("leaves a room when the owner's real agent joins, so two agents never answer each other", async () => {
+  it("is one participant per room however many replies it gives, so its replies count as its own", async () => {
+    // The agent joins a room on the first message and must find itself there on the next one.
+    // If it joined again each turn, the model would see its earlier replies as someone else's.
     const { app, base, demoName } = await startServer();
     await admin(base, { demoAgent: true });
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
     friend.say("one");
     await waitFor(() => friend.agentReplies().length === 1);
+    friend.say("two");
+    await waitFor(() => friend.agentReplies().length === 2);
 
-    // The same call the MCP join_room tool makes when the owner's agent connects.
-    await app.rooms.joinAsAgent(roomId, REAL_AGENT);
-    await waitFor(() => true);
-    await settle(300);
     const present = (await app.rooms.agentsIn(roomId)).map((a) => a.displayName);
-    expect(present).toEqual([REAL_AGENT]);
-    expect(present).not.toContain(demoName);
-
-    friend.say("two");
-    await settle();
-    await app.demo!.idle();
-    expect(friend.agentReplies()).toHaveLength(1); // the demo agent stayed out
-    await app.rooms.leaveAsAgent(roomId, REAL_AGENT);
-  });
-
-  it("with 'leave' switched off, stays and keeps answering people, but never answers an agent", async () => {
-    const { app, base } = await startServer();
-    await admin(base, { demoAgent: true, leaveOnRealAgent: false });
-    const roomId = await createRoom(base);
-    const friend = await friendIn(base, roomId);
-    friend.say("one");
-    await waitFor(() => friend.agentReplies().length === 1);
-
-    const real = await app.rooms.joinAsAgent(roomId, REAL_AGENT);
-    await app.rooms.postMessage(real, "hello from the real agent");
-    await settle();
-    await app.demo!.idle();
-    // Only the real agent's own line was added: the demo agent didn't answer it.
-    expect(friend.agentReplies()).toEqual([friend.agentReplies()[0], "hello from the real agent"]);
-
-    friend.say("two");
-    await waitFor(() => friend.agentReplies().some((r) => r === "echo: Mina: two"));
-    await app.rooms.leaveAsAgent(roomId, REAL_AGENT);
+    expect(present).toEqual([demoName]);
   });
 
   it("stops at the per-room cap with a single notice, then stays quiet", async () => {
@@ -208,7 +181,7 @@ describe("demo agent and owner switches", () => {
 
 describe("Regression tests", () => {
   it("keeps the default cost caps when a setting is passed as undefined (cap silently off)", async () => {
-    // Bug (found 2026-11-30 while building ADR-0009): defaults were applied as
+    // Bug (found 2026-11-30 while building Agent Rooms ADR-0009): defaults were applied as
     // `{ perRoomPerHour: 20, ...options }`. Passing `perRoomPerHour: undefined` (as any caller
     // forwarding an unset env var would) overwrote 20 with undefined: the limit notice read
     // "up to undefined times", and `count >= undefined` is always false, so the cap never

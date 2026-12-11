@@ -27,7 +27,14 @@ Not copied: Agent Rooms' ADR dashboard tool (`src/tools/adr-home/`), its deploym
 
 ## Removed or replaced after the copy
 
-Recorded in the milestone ADRs (ADR-0007 onward) as it happens.
+Recorded in the milestone ADRs as it happens.
+
+- **Milestone 1** (ADR-0007): removed the outside-agent endpoint and the stand-alone agent
+  program (`src/server/mcp.ts`, `src/agent/harness.ts`, `src/agent/index.ts` and their tests),
+  room expiry (`src/server/expiry.test.ts` and the code behind it), and two dependencies;
+  renamed Agent Rooms to AI-TA; replaced `src/agent/persona.md` with a placeholder. Comments
+  that cite Agent Rooms' own decision records now say "Agent Rooms ADR-00NN"; those records
+  live in the Agent Rooms repository, not here.
 
 ## Template files changed in this repository
 
@@ -36,5 +43,10 @@ Apache-2.0 asks that changes to licensed files be stated.
 - `.gitignore` — added rules for secrets, build output and local tool state.
 - `docs/inbox/agent-sessions.json` — the crew registry, with this project's seat.
 - `.vscode/settings.json` — `adrManager.humanName` set.
+- `CLAUDE.md`, `docs/inbox/ONBOARDING.md` — the template's placeholders filled in with this
+  project's name, people, goal and verification gate.
+- `justfile` — the `gate` recipe also runs `npm run check`.
+- `TEMPLATE-OUTPUT-GRANT.md` — deleted, as the template requires of projects made from it.
 
-`.gitattributes`, `.tool-versions` and `.node-version` are new files, not template files.
+`.gitattributes`, `.tool-versions`, `.node-version`, `kintsugi.lock` and
+`docs/TECHNICAL-DEBT.md` are new files, not template files.

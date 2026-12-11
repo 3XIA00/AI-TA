@@ -1,11 +1,13 @@
-// The demo agent (ADR-0009): a server-hosted agent so a visitor can try the site with zero
-// setup. It reuses the harness's model pieces (src/agent/) but lives inside the room server,
-// listening to the server-wide message event (a third subscriber, next to WebSockets and MCP).
+// The in-server agent (Agent Rooms ADR-0009, where it was the "demo agent"): it lives inside
+// the room server, listening to the server-wide message event next to the WebSocket layer, and
+// uses the model pieces in src/agent/. In M2 it becomes the TA; the names here are still
+// Agent Rooms' so this milestone's diff stays readable.
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md): with no outside agents, the
+// "leave when a real agent joins" rule is gone (ADR-0007 of this repository).
 //
 // Rules:
 //   - Only while the owner's switch is on (SettingsStore.demoAgent).
-//   - Serves rooms with no real (MCP) agent: it joins on the first human message there.
-//   - When a real agent joins, the demo agent leaves (switchable: leaveOnRealAgent).
+//   - It joins a room on the first human message there.
 //   - Never replies to agents (its own echo included), only to humans.
 //   - Caps: N replies per room per hour, M per day overall; one notice when a cap is hit.
 //   - Its first reply in a room tells visitors the per-room limit, once per room.
@@ -19,7 +21,7 @@ export interface DemoAgentOptions {
   name: string;
   systemPrompt: string;
   generateReply: GenerateReply;
-  /** ADR-0009 QST-DEMO-CAPS = A */
+  /** Agent Rooms ADR-0009 QST-DEMO-CAPS = A */
   perRoomPerHour?: number;
   perDay?: number;
   historySize?: number;
@@ -69,9 +71,6 @@ export class DemoAgent {
       this.#rooms.onAnyMessage((m) => {
         if (m.kind === "human" && this.#settings.get().demoAgent) this.#requestTurn(m.roomId);
       }),
-      this.#rooms.onAgentJoined((agent) => {
-        if (agent.displayName !== this.name) void this.#yieldTo(agent).catch(this.#logError);
-      }),
     );
   }
 
@@ -112,7 +111,6 @@ export class DemoAgent {
   async #turn(roomId: string): Promise<void> {
     if (!this.#settings.get().demoAgent) return;
     const me = await this.#presence(roomId);
-    if (!me) return;
 
     const history = await this.#rooms.history(roomId, this.#o.historySize);
     const last = history.at(-1);
@@ -131,9 +129,8 @@ export class DemoAgent {
       this.#o.log(`demo agent: model call failed (${why}); not replying in ${roomId}`);
       return;
     }
-    // Re-check after the (slow) model call: the owner may have switched it off, or a real
-    // agent may have joined, in the meantime.
-    if (!this.#settings.get().demoAgent || !(await this.#presence(roomId))) return;
+    // Re-check after the (slow) model call: the owner may have switched it off in the meantime.
+    if (!this.#settings.get().demoAgent) return;
 
     const firstInRoom = !history.some((m: ChatMessage) => m.participantId === me.id);
     const text = firstInRoom
@@ -142,31 +139,10 @@ export class DemoAgent {
     await this.#rooms.postMessage(me, text);
   }
 
-  /**
-   * My participant in this room, joining it if no real agent is there. Returns null if I
-   * shouldn't serve this room (a real agent is present).
-   */
-  async #presence(roomId: string): Promise<Participant | null> {
-    const agents = await this.#rooms.agentsIn(roomId);
-    const me = agents.find((a) => a.displayName === this.name) ?? null;
-    const others = agents.filter((a) => a.displayName !== this.name);
-    if (others.length > 0) {
-      if (this.#settings.get().leaveOnRealAgent) {
-        if (me) await this.#rooms.markLeft(me.id);
-        return null;
-      }
-      return me; // switch off: stay where I am, but don't move into a real agent's room
-    }
+  /** My participant in this room, joining it on first use. */
+  async #presence(roomId: string): Promise<Participant> {
+    const me = (await this.#rooms.agentsIn(roomId)).find((a) => a.displayName === this.name);
     return me ?? (await this.#rooms.addAgentToRoom(roomId, this.name));
-  }
-
-  async #yieldTo(agent: Participant): Promise<void> {
-    if (!this.#settings.get().leaveOnRealAgent) return;
-    const me = (await this.#rooms.agentsIn(agent.roomId)).find((a) => a.displayName === this.name);
-    if (me) {
-      await this.#rooms.markLeft(me.id);
-      this.#o.log(`demo agent: left room ${agent.roomId} for ${agent.displayName}`);
-    }
   }
 
   async #withinLimits(roomId: string, me: Participant): Promise<boolean> {

@@ -1,21 +1,15 @@
-// The owner's settings (ADR-0009 switches, ADR-0010 room expiry), stored in Postgres so a
-// change is instant and survives restarts. Read once at startup and cached; every update
-// writes through.
+// The owner's settings (Agent Rooms ADR-0009 switch), stored in Postgres so a change is
+// instant and survives restarts. Read once at startup and cached; every update writes through.
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import type pg from "pg";
 
 export interface OwnerSettings {
-  /** Is the demo agent answering? Default off: a fresh deploy never spends money by surprise. */
+  /** Is the in-server agent answering? Default off: a fresh deploy never spends money by surprise. */
   demoAgent: boolean;
-  /** Does the demo agent leave a room when a real (MCP) agent joins it? Default on. */
-  leaveOnRealAgent: boolean;
-  /** Delete rooms after this many days without messages; null = never (ADR-0010). */
-  roomExpiryDays: number | null;
 }
 
 export const DEFAULT_SETTINGS: OwnerSettings = {
   demoAgent: false,
-  leaveOnRealAgent: true,
-  roomExpiryDays: 30, // ADR-0010 QST-EXPIRY-DEFAULT = B
 };
 
 export class SettingsStore {
@@ -33,8 +27,7 @@ export class SettingsStore {
   /** `scope` separates independent servers sharing one database (tests use their own). */
   constructor(pool: pg.Pool, scope = "default") {
     this.#pool = pool;
-    // The key keeps its ADR-0009 name so settings saved before ADR-0010 still load.
-    this.#key = `${scope}:demo`;
+    this.#key = `${scope}:owner`;
   }
 
   async load(): Promise<OwnerSettings> {

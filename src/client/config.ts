@@ -1,4 +1,4 @@
-// Where the room server lives (ADR-0007).
+// Where the room server lives (Agent Rooms ADR-0007).
 //
 // Development: VITE_SERVER_URL is unset, so URLs are relative to the page, and Vite's proxy
 // forwards /api and /ws to the local server (same origin).

@@ -1,4 +1,5 @@
-// Remembering who you are in a room, in this browser (ADR-0008 QST-RESUME-SCOPE = B).
+// Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
+// Remembering who you are in a room, in this browser (Agent Rooms ADR-0008 QST-RESUME-SCOPE = B).
 // Per room, so being "Mina" in one room says nothing about another. Storage can be blocked
 // (private windows, disabled site data), so every access is guarded and the page works
 // without it: you're just asked for a name again.
@@ -15,9 +16,7 @@ export interface RememberedIdentity {
 export const KEPT_PER_ROOM = 10;
 export const BUTTONS_PER_ROOM = 3;
 
-const listKey = (roomId: string) => `agentRooms.identities.${roomId}`;
-/** Where one identity per room was kept until QST-ROOM-IDENTITIES; still read, so nobody is forgotten. */
-const oldKey = (roomId: string) => `agentRooms.identity.${roomId}`;
+const listKey = (roomId: string) => `aiTa.identities.${roomId}`;
 
 function isIdentity(v: unknown): v is RememberedIdentity {
   const o = v as Partial<RememberedIdentity> | null;
@@ -28,23 +27,18 @@ function isIdentity(v: unknown): v is RememberedIdentity {
 export function loadIdentities(roomId: string): RememberedIdentity[] {
   try {
     const raw = localStorage.getItem(listKey(roomId));
-    if (raw) {
-      const list = JSON.parse(raw) as unknown;
-      return Array.isArray(list)
-        ? list.filter(isIdentity).map(({ participantId, displayName }) => ({ participantId, displayName }))
-        : [];
-    }
-    const old = localStorage.getItem(oldKey(roomId));
-    const v = old ? (JSON.parse(old) as unknown) : null;
-    return isIdentity(v) ? [{ participantId: v.participantId, displayName: v.displayName }] : [];
+    const list = raw ? (JSON.parse(raw) as unknown) : null;
+    return Array.isArray(list)
+      ? list.filter(isIdentity).map(({ participantId, displayName }) => ({ participantId, displayName }))
+      : [];
   } catch {
     return [];
   }
 }
 
-// The last name used in any room (ADR-0008 QST-NAME-PREFILL = A, refined): offered as a
+// The last name used in any room (Agent Rooms ADR-0008 QST-NAME-PREFILL = A, refined): offered as a
 // button. It never resumes anyone by itself, since participants belong to one room.
-const LAST_NAME_KEY = "agentRooms.lastName";
+const LAST_NAME_KEY = "aiTa.lastName";
 
 /** Remember joining the room as this identity: it moves to the front of the room's list. */
 export function saveIdentity(roomId: string, identity: RememberedIdentity): void {
