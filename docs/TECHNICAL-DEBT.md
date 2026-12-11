@@ -41,8 +41,8 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Location**: `src/server/app.test.ts`, `src/server/demo-agent.test.ts`, `src/client/App.test.tsx` (each `beforeAll`); `src/server/db.ts`.
 - **Impact**: The Fifth Directive (gate green before every commit) cannot be followed wherever the secret is absent. On 2026-12-11 this held back the milestone 1 code.
 - **Workaround**: Put `DEV_BRANCH` in `.env`.
-- **Fix**: Open as a question: ADR-0007 `QST-TEST-DB`.
-- **Priority**: High until the question is answered.
+- **Fix**: None planned. **Closed 2026-12-11 as an accepted limitation**: 3XIA00 chose to keep testing against Neon (ADR-0007 `QST-TEST-DB` = A). The cost is small while one machine runs the gate.
+- **Priority**: Low. Comes back in M5: GitHub's automated checks need `DEV_BRANCH` as a repository secret, or run the typecheck only.
 
 ## TD-5: Conversations are kept forever
 

@@ -10,7 +10,7 @@ Technical Story: ADR-0006, milestone M1 ("The base"). Source: Agent Rooms at com
 
 ## TL;DR
 
-The copied Agent Rooms code is now a one-to-one conversation room with no outside agents and no room expiry, renamed to AI-TA. The typecheck passes and the page builds. **25 of the 28 tests need a Postgres database and have not run since the adaptation**, so milestone 1 is not done and the adapted code is not committed yet. One question is open below: where the tests' database should live.
+The copied Agent Rooms code is now a one-to-one conversation room with no outside agents and no room expiry, renamed to AI-TA. The typecheck passes and the page builds. **25 of the 28 tests need a Postgres database and have not run since the adaptation**, so milestone 1 is not done and the adapted code is not committed yet. The question of where the tests' database lives is answered: the Neon `dev` branch (QST-TEST-DB = A). What remains is `DEV_BRANCH` in `.env`, then a green `just gate`.
 
 ## Context and Problem Statement
 
@@ -95,7 +95,7 @@ Because of the Fifth Directive, the adapted code stays uncommitted until `just g
 ## Open question
 
 ### QST-TEST-DB: Where should the tests' database live?
-- Status: unanswered
+- Status: answered
 - Why asking: Agent Rooms ran its tests against the Neon `dev` branch, and AI-TA inherited that. Today it stopped me: 25 of 28 tests could not run, because the database address is in `.env` and was not in place, and this seat is (rightly) not allowed to read that file. The same will happen to any second seat, to a fresh clone, and to GitHub's automated checks in M5 unless the secret is handed to each of them. The tests also use the free plan's compute hours and need the network.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -108,10 +108,20 @@ Options:
 
 **C — local-by-default.** *Rationale*: The gate is the rule that every commit must pass (Fifth Directive). A gate that only runs where a secret has been placed fails for reasons that have nothing to do with the code, and a gate that fails for outside reasons teaches people to commit around it. A local Postgres removes that, and keeping the Neon path means the real service is still checked before a deploy. *Confidence*: medium. I prepared a script that does B for one run (`scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs`) but it has not been run, so I have not seen these tests pass on a local Postgres. The package currently ships Postgres 19 beta while Neon runs an earlier release; the schema here uses nothing version-specific, but that is a claim, not a result. *If wrong*: the local database behaves differently from Neon in some way that matters (connection limits, the pause after idle time) and a bug passes locally. Running with `DEV_BRANCH` set before each deploy is the guard against that; if it proves too easy to forget, A is the honest fallback.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+A. I think we can directly use the neon, Is there a serious cost that we have to test with local first?
 
 ---
+
+## Decision on QST-TEST-DB
+
+**A: the tests use the Neon `dev` branch**, as inherited from Agent Rooms. (Recorded by Colloquy 5.2, 2026-12-11.)
+
+NOT: Reply to the question in the answer. No, there is no serious cost. A test run uses a few seconds of Neon's free compute, far inside the monthly allowance, and it checks against the same Postgres the deployed server will use, which a local copy would not. What A costs is convenience: every machine that runs the gate needs `DEV_BRANCH` in its `.env`. That is one machine today. It comes back once, in M5: GitHub's automated checks will need the address stored as a repository secret, or will run only the typecheck. Option C stays available if that ever becomes a burden.
+
+NOT: Consequences taken on 2026-12-11. `docs/TECHNICAL-DEBT.md` TD-4 is closed as an accepted limitation. The one-run local-Postgres script (`scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs`) was never run and is no longer needed; it is untracked and will not be committed. It and the Postgres package installed for it (`~/.cache/ai-ta-local-pg`, about 100 MB, outside the repository) are still on disk: deleting them was not permitted in the session that made them, so that is left to 3XIA00.
+
+NOT: First real run of `just gate` found a bug in the recipe written for this milestone: it sourced `.claude/agent.env` under `set -eu`, and that file reads an unset variable and sources an `asdf.sh` that this machine's asdf does not have, so the gate stopped before any test. Fixed in the recipe, with the reason in a comment there. There is no test harness for `justfile` recipes; the check is the gate itself reaching the tests, which it now does.
 
 ## Links
 
