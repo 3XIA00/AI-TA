@@ -9,8 +9,8 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Milestone 2: the TA reads the repository and answers in advice mode
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
 **TL;DR**: Milestone 2 turns the room into a TA: a student pastes a link to a public GitHub repository, the server reads its README, and the TA talks with them about the project in advice mode (no score, nothing for the instructor). Most choices follow from earlier answers and are listed as assumptions. **One question needs 3XIA00: who may start a conversation while there is no login.** I can build everything else while it is open.
@@ -75,7 +75,7 @@ Each step ends with `just gate` green and a commit.
 ## Questions
 
 ### QST-OPEN-START: With no login in phase 1, who may start a conversation?
-- Status: unanswered
+- Status: answered
 - Why asking: Starting a conversation makes the server read a repository and call the model with 3XIA00's key. Today anyone who can open the page can do that. Locally that is only 3XIA00. From M5 the page is public on GitHub Pages. Two things follow. Any visitor can spend the key up to the daily cap, every day. And ADR-0002 says only 3XIA00's own work is used until an instructor or the university approves; an open form cannot hold that line, because a visitor can paste any public repository, including another student's.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -88,14 +88,26 @@ Options:
 
 **B — start-code.** *Rationale*: It is the smallest thing that keeps ADR-0002's promise once the page is public: 3XIA00 knows the code, so only 3XIA00's work goes in, and showing it to Prof. Lumbroso is one sentence ("the code is …"). It costs a few lines and disappears when login arrives (ADR-0003), which does the same job properly. C keeps the promise too, but makes the owner a step in every conversation, which is the opposite of what a TA that is available while a student is building is for. *Confidence*: high that A is wrong for a public page; medium between B and C. *If wrong*: the code leaks (it is shared, so it will, eventually). Then it is A again until the code is changed, and the caps still hold. That is acceptable for a demo period and not for a class, and a class is after login.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+A. I want to make sure professor lumbroso can also try it even before I add the login.
 
 ---
 
 ## Decision
 
-Not yet decided: waiting for QST-OPEN-START. The assumptions above stand unless contested.
+### Chosen
+
+1. **Starting a conversation is open** (QST-OPEN-START = A). 3XIA00: "I want to make sure professor lumbroso can also try it even before I add the login." Anyone who has the page can start a conversation; no code is asked for.
+2. **The assumptions in the Explicitation stand**; none was contested.
+
+**Note on 1**: I recommended a start code (B). A code would also have let Prof. Lumbroso try it, by telling him the code, so if that was the only reason for A, B is still available and costs little. I am building A as answered.
+
+### Consequences
+
+- **The caps are the only limit on spending** once the page is public (M5): 20 replies an hour per conversation, 300 a day in total. The spending limit on the OpenRouter key itself is the backstop and must be set before M5.
+- **ADR-0002's rule ("only 3XIA00's own work") becomes a rule people follow, not one the tool enforces.** An open form accepts any public repository. The start form will say, in one line, that the tool is in testing and is for your own work.
+- **Reading repositories is limited by GitHub to 60 an hour without a token.** With an open form, strangers can use that up. A `GITHUB_TOKEN` moves from "before a class" to "before M5".
+- No start-code field is built.
 
 ---
 
@@ -117,7 +129,7 @@ Not yet decided: waiting for QST-OPEN-START. The assumptions above stand unless 
 
 ## Action Items
 
-- [ ] 3XIA00: answer QST-OPEN-START
+- [x] 3XIA00: answer QST-OPEN-START (A, 2026-12-11)
 - [ ] 3XIA00: the three items under "What I need"
 - [ ] Colloquy 5.2: steps 1 to 4 (they do not depend on the answer, apart from the code field on the start form)
 
@@ -137,6 +149,12 @@ Not yet decided: waiting for QST-OPEN-START. The assumptions above stand unless 
 - Contributors: Colloquy 5.2 (claude-fable-5-2)
 - Changes: initial draft: assumptions, plan, one question
 - Outcome: Draft
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00's answer to QST-OPEN-START in the file
+- Contributors: 3XIA00 (answer), Colloquy 5.2 (claude-fable-5-2; Decision section, byline corrected to 3XIA00)
+- Changes: Decision filled: starting a conversation is open; consequences listed
+- Outcome: Draft → Accepted
 
 ---
 

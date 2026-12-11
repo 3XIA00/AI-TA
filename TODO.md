@@ -6,8 +6,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## Waiting on 3XIA00
 
-- [ ] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation?
-- [ ] Try milestone 1 by hand: `npm run dev`, open <http://localhost:5173>, start a conversation, send a message, reload the page. (Last open item of M1.)
+- [x] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation? (A: open, 2026-12-11)
+- [ ] Try milestone 1 by hand: run `npm run dev` in a WSL terminal and leave it running, then open <http://localhost:5173>, start a conversation, send a message, reload the page. (Last open item of M1.)
 - [ ] Put `ADMIN_TOKEN` in `.env` (any long password), to use the owner page at `#/admin`.
 - [ ] Check that the OpenRouter key has a spending limit set at OpenRouter (ADR-0003).
 - [ ] Name one public repository of your own for the first real TA conversation (M2, step 5).
@@ -33,7 +33,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders
 - [ ] Step 4: "Re-read my repository"
 - [ ] Step 5: one real conversation with the real model on 3XIA00's own repository
-- [ ] Start code on the start form, if QST-OPEN-START is answered B
+- [ ] One line on the start form: the tool is in testing and is for your own work (QST-OPEN-START = A: the form is open, so this rule is not enforced by the tool)
 
 ## Milestone 3: review mode and the report (ADR-0006)
 
@@ -55,6 +55,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 - [ ] Page on GitHub Pages, server on Render, database on Neon's main branch
 - [ ] Automated checks on GitHub: `DEV_BRANCH` as a repository secret, or typecheck only (TD-4)
+- [ ] A `GITHUB_TOKEN` on the server and a spending limit on the OpenRouter key, both before the page is public (the start form is open: ADR-0008)
 - [ ] Link-preview tags and image for the page
 - [ ] A demo script for Prof. Lumbroso
 - [ ] Milestone record (ADR) when it starts
