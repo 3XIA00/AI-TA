@@ -26,7 +26,7 @@
 //
 // Used once, on 2026-12-11 (after a --dry run). Outcome, recorded in ADR-0011:
 //   - All 15 calls answered. Every drawing was well-formed SVG, used only the allowed
-//     elements and the page's colours; 2 lines of text out of about 250 were estimated to
+//     elements and the page's colours; 2 lines of text out of about 270 were estimated to
 //     leave the frame. So models can follow the page's drawing rules outside Claude's app.
 //   - Cost: 0.35 dollars as reported by OpenRouter; 0.45 by list prices. The difference is
 //     the six OpenAI calls, for which OpenRouter reported a cost of 0 (not explained).
