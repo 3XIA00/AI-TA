@@ -50,7 +50,7 @@ Earlier, in ADR-0010 (QST-MODEL-TRIAL), 3XIA00 had placed this after phase 1, to
 ## Questions
 
 ### QST-WHOSE-CHOICE: In a room with several people, whose choice of model applies?
-- Status: unanswered
+- Status: answered
 - Why asking: In phase 1 a class has one room, and everyone with the link is in it together. So "a user chooses a model" needs a rule for a room with two or more people. It decides where the choice is stored and what the picker in the room means. I built option A so that the work could go on; changing to B or C is a small change (about forty lines and their tests), and nothing is pushed.
 - Need: pick a letter (or override — any shape answers)
 
@@ -63,13 +63,13 @@ Options:
 
 **A — each person's own.** *Rationale*: 3XIA00's words were "for user: choose a specific model for answer", which reads as each user choosing for their own answers. In phase 1 everyone in a class shares one room (ADR-0010), so with B one learner switching to a cheap model changes the lesson of the learner next to them, and with a dear model spends the shared daily limit for everyone's answers, not only their own. A also stays the same when private rooms arrive after phase 1: a room with one person has one choice. *Confidence*: 0.7 — because the reasoning is from the plan and the wording, not from use: no two people have yet shared a room on the deployed page. *If wrong*: if 3XIA00 wants a class to compare answers of one model together, or finds that answers by different models in one conversation confuse learners, this flips to B.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by ⟦HUMAN-NAME⟧)
+I think A for now. Once we deployed login, we can have a structure like: professor(class owner) provides api key and controls available models, system prompts, course resources etc. students(emails in white list) can login and bind the class token to the account and create a room(which belongs to the class). The creator of the room(lets say student A) is the owner who can choose the model for this whole room. If A want to have a group study with B and C(they must also be in the class white list), A can share the room like with them. B and C can talk to everyone including the TA in the room but they cannot change the model.
 
 ---
 
 ### QST-UNTRIED-MODELS: Five of the ten models have never been read as a TA. Offer them anyway?
-- Status: unanswered
+- Status: answered
 - Why asking: The server knows prices for ten models, so the owner page lists ten. Only five taught in the model trial (ADR-0011): Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6.1 Terra, GPT-6.2 Sol and Gemini 4 Hydrogen. The other five (Claude Opus 5.5, GPT-6 Luna, GPT-6.3 Astra, Gemini 4 Neon, Gemini 4 Carbon) exist at OpenRouter at the listed prices, which I checked today without cost, but nobody has read an answer or a drawing from them under the TA's instructions. Whether they follow the drawing rules is unknown.
 - Need: pick a letter (or override — any shape answers)
 
@@ -82,8 +82,8 @@ Options:
 
 **A — list all ten, marked.** *Rationale*: The owner is 3XIA00, who can tick an untried model, open a room and read its answer; that is the same check as C, at the cost of the answers actually asked for. The page already handles a bad drawing: one that is broken or cut off is replaced by a note, never shown half-built (ADR-0013). *Confidence*: 0.65 — because I have not seen any of the five answer; the page's safety is tested, the teaching quality is not. *If wrong*: if 3XIA00 plans to offer the list to learners before trying each ticked model, this flips to C, so that learners do not find out first.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by ⟦HUMAN-NAME⟧)
+C lets try first. I grant you max 5 dollar for this test
 
 ---
 
