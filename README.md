@@ -18,10 +18,10 @@ Phase 1 is eight steps, without login, on the author's own model key behind a st
 | L2 | A class with resources, and a room that holds several people | **Mostly built**: pasted text and GitHub repositories. Links to other public pages are still to do. |
 | L3 | The TA teaches from the class with the full method | Built on 2026-12-11: the full method, and a rule for when the TA answers in a shared room. One real conversation so far, on Claude Sonnet 5.5: a single question was taught well; three questions at once were squeezed into one reply, which led to a rule for answering in parts (ADR-0012), not yet tried. |
 | L4 | Diagrams in the conversation | Not started |
-| L5 | First real lessons with a real model; the model is chosen | Not started. No paid model call has been made by this project. |
+| L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | Not started. The model was chosen after a trial (ADR-0011). |
 | L6 | Diagrams paged through one change at a time | Not started |
 | L7 | Memory: what each learner was taught, got wrong, and last recalled | Not started |
-| L8 | Deployed on GitHub Pages, Render and Neon | Not started |
+| L8 | What is left of deployment: checks on GitHub, link preview | Not started |
 
 After phase 1, in order: login with each class on its creator's model key, PDF upload, private rooms and study groups, slides and images, internet search. The work list is in [TODO.md](TODO.md).
 

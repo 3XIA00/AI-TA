@@ -56,9 +56,15 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] The TA writes a drawing (SVG) in a marked block; the page cleans it with an allow-list and shows it, in light and dark
 - [ ] Tests that a drawing cannot run code, load anything from outside, or break the page
 
-### L5: first real lessons
+### L5: deployed, and the first real lessons there (deployment moved here from L8 on 2026-12-11, ADR-0010 Iteration 4)
 - [x] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed (2026-12-11: five models, 15 calls, under 0.50 dollars; ADR-0011)
-- [ ] Three real lessons by 3XIA00 on a class made from their own notes; the model chosen in a record
+- [ ] A workflow that builds the page and publishes it on GitHub Pages, with the Render address built in; a `render.yaml` for the server
+- [ ] A short plain statement on the page of what is stored, who can read it and how to have it deleted (ADR-0009)
+- [ ] Drop the unused columns and table from before classes, if the production database has them (TD-6)
+- [ ] 3XIA00: say yes to the first push of this repository's history to GitHub (public); switch on GitHub Pages; create the web service on Render and enter `OPENROUTER_KEY`, `DATABASE_URL` (Neon's main branch), `ADMIN_TOKEN`, `START_CODE`, `ALLOWED_ORIGINS`
+- [ ] Before the address is given to anyone: `START_CODE` and `ADMIN_TOKEN` are set, and the daily limit in dollars is set on the owner page
+- [ ] A class created on the public address by 3XIA00 and opened by one other person
+- [ ] Three real lessons by 3XIA00 on the deployed page, on a class made from their own notes (the model was chosen in ADR-0011)
 
 ### L6: step-through diagrams
 - [ ] One drawing with parts marked by step; Back, Next and arrow keys from the page; opens on step 1
@@ -67,10 +73,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Per learner per class: ideas explained, mistakes, when each idea was last recalled; given to the TA
 - [ ] The class page says what is due for review
 
-### L8: deployed
-- [ ] Page on GitHub Pages, server on Render, database on Neon's main branch
-- [ ] `START_CODE` set on the deployed server and a spending limit on the key, both before the page is public
-- [ ] A short plain statement on the page of what is stored, who can read it and how to have it deleted (ADR-0009)
+### L8: what is left of deployment
 - [ ] Automated checks on GitHub: `DEV_BRANCH` as a repository secret, or typecheck only (TD-4)
 - [ ] Link-preview tags and image for the page
 

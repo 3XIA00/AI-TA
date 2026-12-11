@@ -9,7 +9,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Build plan for the learning TA, phase 1
 
 - **Date**: 2026-12-11
-- **Iteration**: 3
+- **Iteration**: 4
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
@@ -51,10 +51,10 @@ When it is done, this works on a public address:
 | **L2** | **A class and its room.** Create a class (name, pasted-text resources) behind the start code; a class link; a room that holds several people. The repository-link form from ADR-0008 goes away: a GitHub repository becomes one kind of resource. Then link resources (a public page, a public repository). | Tests: a class is created with a pasted note; two people open its link and see each other's messages; a class with no resources works; an oversized resource and an unreadable link are refused with a reason. |
 | **L3** | **The TA teaches from the class.** Its instructions are a short part about this page plus the translated skill. It is given the class's resources as quoted material, within a size budget. It follows the rule from QST-WHO-TA-ANSWERS. | Tests with a stand-in model: the resources reach the model inside the guard markers from ADR-0008; a class over the budget is refused at creation, not silently cut; the answering rule holds with one person and with two. |
 | **L4** | **Static diagrams.** The TA writes a drawing (SVG) in a marked block. The page cleans it with an allow-list (drawing elements only) and shows it in the conversation, readable in light and dark. A broken drawing falls back to a plain note. | Tests: a drawing with a script, an event handler, a link out, an outside image, embedded HTML and a style that loads a file is shown with all of those removed; a correct drawing is shown; a broken one does not break the page. |
-| **L5** | **First real lessons.** The real model, on a real class made from 3XIA00's own notes. Choose the model from what the diagrams look like and what a reply costs. | 3XIA00 has had three lessons on a real topic and says whether the diagrams teach. The cost of a reply is written down. The model is chosen in a record. |
+| **L5** | **Deployed, and the first real lessons on the deployed page.** (Changed on 2026-12-11, Iteration 4: deployment was L8.) The page on GitHub Pages, the server on Render, the database on Neon's main branch, with the start code, the owner's password and the daily limit in dollars set, and a plain statement of what is stored. Then the real model, on a real class made from 3XIA00's own notes, on the public address. The model was chosen in ADR-0011. | A class created on the public address by 3XIA00 and opened by one other person. 3XIA00 has had three lessons on a real topic there and says whether the diagrams teach. |
 | **L6** | **Step-through diagrams.** One drawing whose parts are marked with the step they appear on; the page provides Back and Next and the arrow keys. | Tests: parts appear on their step and not before; it opens on step 1 and never plays by itself; the same cleaning as L4 applies. |
 | **L7** | **Memory.** For each learner in a class: ideas explained, mistakes, when each idea was last recalled. The TA is given this learner's record. The class page says what is due for review. | Tests: a mistake made in one visit is in what the TA is told in the next; an idea recalled today is not offered again tomorrow, and is offered again after its interval. |
-| **L8** | **Deployed.** GitHub Pages, Render, Neon, with the start code and a spending limit on the key. | A class created on the public address by 3XIA00, opened by one other person. |
+| **L8** | **What is left of deployment.** (Deployment itself moved to L5.) Automated checks on GitHub, link-preview tags and image, and a last look at the deployed page after L6 and L7 have reached it. | The checks run on every push. A link to the page shows a title and an image when pasted into a chat. |
 
 L5 comes as early as it can. Whether a model outside Claude's app draws well enough to teach is the one thing in this plan nobody knows, so a cheap version of it (QST-MODEL-TRIAL) can run even before L2.
 
@@ -199,6 +199,16 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
   - **Taken from Agent Rooms**: the TA waits for a quiet moment before it answers (3 seconds without a new message, at most 15 after the first one waiting); the full model may answer `[no reply]`; each turn remembers which messages it has dealt with. The last one fixed a bug that was also here: a message sent while the TA was writing never got an answer.
   - **Kept from Decision 1**: in a room where more than one person has written, a small model is asked first. In Agent Rooms the one full call decides, which is right there: its prompt is small. Here every full call carries the method and the class's resources, so hearing "no" from the full model would cost 2 to 5 cents with the model 3XIA00 chose in ADR-0011, against a few hundredths of a cent for the small question.
   - **Changed from Decision 1**: "one person: the TA always replies" now has one exception, the `[no reply]` for a message that is clearly unfinished ("part 1 of 2"). Past the small model's own limit (60 questions an hour in a room), the TA says so once and answers only when named. "One person in the room" is read as: one person has written among the last 50 messages.
+- Outcome: Accepted (unchanged)
+
+### Iteration 4 (2026-12-11)
+- Trigger: 3XIA00: "I want to make a bit change on the plan. I want to deploy to render at L5. Is this doable?"
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Deployment moves from L8 to L5, after static diagrams and before step-through diagrams and memory. It is doable: the code was written for this hosting from the start (the page takes the server's address at build time, the server runs with `npm start`, the database is created by the server when it starts). My reading, for 3XIA00 to correct: the three real lessons stay in L5 and happen on the deployed page; L8 keeps what is left (checks on GitHub, link preview).
+  - What it gains: every later step reaches the public page by a push, and the real lessons are had on the real thing, where another person can join.
+  - What it costs: from L5 on, a mistake is public when it is pushed. The gate before every commit matters more, and a change to the database must be safe for rows that already exist.
+  - What must be true before the address is given to anyone: `START_CODE` and `ADMIN_TOKEN` set on Render; the daily limit in dollars set (the key cannot carry one, ADR-0011); a plain statement on the page of what is stored and who can read it (ADR-0009).
+  - What needs 3XIA00 and cannot be done by me: creating the service on Render and entering its secrets; switching on GitHub Pages; saying yes to the first push of this repository's history to GitHub, which is public.
 - Outcome: Accepted (unchanged)
 
 ---
