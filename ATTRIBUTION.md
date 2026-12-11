@@ -1,0 +1,40 @@
+# Attribution: where this repository's contents come from
+
+This file says which parts are original to AI-TA and which came from elsewhere, so nobody
+has to guess. It is kept current as the project grows.
+
+## Three sources
+
+| Source | What it supplied | Licence / owner |
+|---|---|---|
+| **ADRs4AI human-AI collaboration template** | The way of working: decision records (`docs/adr/templates/`, `docs/METHODOLOGY.md`), the crew and inbox layer (`docs/inbox/`), Claude Code skills (`.claude/skills/`), helper scripts (`scripts/`), the `justfile`, repo metadata (`LICENSE`, `NOTICE`, `CITATION.cff`, `.zenodo.json`, `kintsugi.yaml`). No application code. | Jérémie Lumbroso and the ADRs4AI crews, Apache-2.0. Source: <https://github.com/ADRs4AI/human-ai-collaboration-template-A> |
+| **Agent Rooms** (`my-first-ai-harness`) | The starting point of the application code: room server, chat page, shared message types, the in-server agent and its model call, tests, and build configuration. Copied at commit `c59c435` on 2026-12-11 and adapted from there (ADR-0004, QST-REUSE = A). | 3XIA00, who built it with Claude (Anthropic) as an AI pair programmer. Source: <https://github.com/3XIA00/my-first-ai-harness> |
+| **This repository** | Everything about being an AI teaching assistant: the design record in `docs/adr/0001` onward, and every change made to the copied code after the commit that introduced it. | 3XIA00, with Claude (Anthropic) in Claude Code under the seat name "Colloquy 5.2". Commits Claude contributed to carry a `Co-Authored-By: Claude …` trailer. |
+
+## Copied from Agent Rooms at `c59c435`
+
+Brought in unmodified by one commit ("copy Agent Rooms base"), so `git log` shows every later
+change as a change of this project:
+
+- `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`
+- `src/shared/` — the message types the page and server share
+- `src/server/` — room server, database, settings, in-server agent, tests
+- `src/agent/` — model call, conversation building, persona, tests
+- `src/client/` — the chat page and owner page, tests
+
+Not copied: Agent Rooms' ADR dashboard tool (`src/tools/adr-home/`), its deployment workflow
+(`.github/`), its preview image, and its own design record.
+
+## Removed or replaced after the copy
+
+Recorded in the milestone ADRs (ADR-0007 onward) as it happens.
+
+## Template files changed in this repository
+
+Apache-2.0 asks that changes to licensed files be stated.
+
+- `.gitignore` — added rules for secrets, build output and local tool state.
+- `docs/inbox/agent-sessions.json` — the crew registry, with this project's seat.
+- `.vscode/settings.json` — `adrManager.humanName` set.
+
+`.gitattributes`, `.tool-versions` and `.node-version` are new files, not template files.
