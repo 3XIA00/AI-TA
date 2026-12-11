@@ -90,7 +90,7 @@ NOT: no open questions — 3XIA00 decided each point in conversation on 2026-12-
 ## Validation
 
 * [x] Colloquy 5.2: ask the same three questions again and read the answers (2026-12-11, see "What the real model did with the rule")
-* [ ] 3XIA00: read the second transcript, or try it in a room. Is one idea per reply, with the next offered, what you meant by splitting?
+* [x] 3XIA00: read the second transcript, or try it in a room. Is one idea per reply, with the next offered, what you meant by splitting? (2026-12-11, on the report of the check: "it fits my expectation".)
 * [ ] 3XIA00: the rule's wording in `SKILL.md` is how you would say it; carry it into the original skill if so.
 
 ## Links
