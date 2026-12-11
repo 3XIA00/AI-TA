@@ -1,0 +1,3 @@
+I am planning to make an AI-TA harness that after students have submitted their project/homework, they can talk to the TA and prove that they understand their work and get feedback from TA. This project idea is generated because my professor lumbroso talked to me about how to give fair grades to every student while not giving high pressure so that students can have full passion and not afraid of making mistakes. So I think maybe an AI TA that talks with students, evaluate their work and ideas based on their effort and creativity and give them feedback.
+
+-- Yuzhou Shen(use 3XIA00 for ADRs citations)
