@@ -249,7 +249,7 @@ If the script was successfully used, append as comments how, and what the outcom
 An AI teaching assistant that helps people learn and review: anyone can create a class, optionally give it resources, and the TA teaches from them the way 3XIA00's `vibe-learn` skill does (build a model in the learner's head, draw it, work a small example, quiz on request). **The purpose changed on 2026-12-11 (ADR-0009)**: the project began as a TA that talks with a student about submitted work and suggests a score to the instructor; that grading design is dropped, and ADR-0001, ADR-0002 and ADR-0005 are kept only as history. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
 
 ### Current focus:
-ADR-0009's open questions decide the new build order; until 3XIA00 answers them, no code changes and the rest of milestone 2 is paused. Built so far, for the old purpose and mostly carrying over: the adapted Agent Rooms base (ADR-0007), and a TA that reads a repository's README and answers without a score, behind a start code (ADR-0008, steps 1 to 3). The old plan (ADR-0006) is replaced by a new build-plan record once the answers are in. The work list is `TODO.md`; `README.md` states the current status. Keep both current in the same commit as the change that affects them.
+Phase 1 of the learning TA (ADR-0010): eight steps, L1 to L8, without login, on 3XIA00's key behind the start code. L1 (the `vibe-learn` skill in English) and L2 (a class with resources and a shared room) come first. Built before the change and mostly carrying over: the adapted Agent Rooms base (ADR-0007), and a TA that reads a repository's README and answers without a score, behind a start code (ADR-0008, steps 1 to 3). No call to the paid model is made without 3XIA00's answer to ADR-0010 QST-MODEL-TRIAL. The work list is `TODO.md`; `README.md` states the current status. Keep both current in the same commit as the change that affects them.
 
 ### Key decisions made:
 - **AI-TA is a learning TA, not a grading TA; the grading design is dropped** — see `docs/adr/0009-*.md`. The entries below marked (superseded) are history only.
@@ -258,7 +258,8 @@ ADR-0009's open questions decide the new build order; until 3XIA00 answers them,
 - Hosting on free plans (GitHub Pages, Render, Neon); no login in phase 1 — see `docs/adr/0003-*.md`
 - Rooms adapted from Agent Rooms (the one-to-one rule and the report are superseded by ADR-0009) — see `docs/adr/0004-*.md`
 - (superseded) Instructor settings: advice and review modes, editable instructions, student notice — see `docs/adr/0005-*.md`
-- Phase 1 build plan, milestones M1–M5 (M3 and M4 superseded by ADR-0009; a new plan follows its answers) — see `docs/adr/0006-*.md`
+- **The plan: phase 1 of the learning TA, steps L1–L8; after it, login and class-owner keys, PDF upload, private rooms** — see `docs/adr/0010-*.md`
+- (superseded by ADR-0010) The old phase 1 build plan, milestones M1–M5 — see `docs/adr/0006-*.md`
 - Milestone 1, what was kept and removed from Agent Rooms — see `docs/adr/0007-*.md`
 - Milestone 2: the start code, reading a repository, and the briefing that keeps a student's material apart from the TA's instructions — see `docs/adr/0008-*.md`
 
