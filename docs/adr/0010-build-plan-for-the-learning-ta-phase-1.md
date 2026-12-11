@@ -167,7 +167,8 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
 - [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
 - [x] Colloquy 5.2: L2, a class and its room (2026-12-11: pasted text and GitHub repositories; public pages and changing a class later are still open, see TODO.md)
 - [x] Colloquy 5.2: L3, the full method and when the TA answers (2026-12-11; see Iteration 3)
-- [ ] Colloquy 5.2: L4 onward
+- [x] Colloquy 5.2: L4, drawings in the conversation (2026-12-11; [ADR-0013](0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md))
+- [ ] Colloquy 5.2: L5 onward
 
 ---
 

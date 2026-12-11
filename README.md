@@ -17,7 +17,7 @@ Phase 1 is eight steps, without login, on the author's own model key behind a st
 | L1 | The `vibe-learn` method in English ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)) | **Done**; the author still has to read the translation |
 | L2 | A class with resources, and a room that holds several people | **Mostly built**: pasted text and GitHub repositories. Links to other public pages are still to do. |
 | L3 | The TA teaches from the class with the full method | Built on 2026-12-11: the full method, and a rule for when the TA answers in a shared room. One real conversation so far, on Claude Sonnet 5.5: a single question was taught well; three questions at once were squeezed into one reply, which led to a rule for answering in parts (ADR-0012), not yet tried. |
-| L4 | Diagrams in the conversation | Not started |
+| L4 | Diagrams in the conversation | Done (2026-12-11, ADR-0013): the TA draws, and the page shows the drawing after cleaning it |
 | L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | Not started. The model was chosen after a trial (ADR-0011). |
 | L6 | Diagrams paged through one change at a time | Not started |
 | L7 | Memory: what each learner was taught, got wrong, and last recalled | Not started |
@@ -30,6 +30,7 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 - Create a class: a name and, optionally, resources. A resource is text you paste, or a link to a public GitHub repository, whose README the server reads once. A class can hold 60,000 characters of resources in all; more is refused with the sizes shown. A private, missing or empty repository is refused with a reason.
 - Open the class's link, type a name, and talk in its room with everyone else who has the link. Messages arrive live. The room shows what the TA teaches from (titles and sizes, not the text).
 - The TA is given its instructions and the class's resources, and answers in the room. The instructions are a part about this page ([`src/agent/page-instructions.md`](src/agent/page-instructions.md)) followed by the whole `vibe-learn` method ([`src/agent/vibe-learn/`](src/agent/vibe-learn/)). Text in a resource that tries to give the TA orders is passed to it as material, not as instructions.
+- The TA draws. Where a thing has a shape (a structure, something that moves, a before and an after), it writes a small drawing, and the page shows it in the conversation, readable in light and dark. The page does not trust the drawing: it builds it again from a short list of drawing elements, so a script, a link, an image or a style cannot survive ([`src/client/drawing.ts`](src/client/drawing.ts)). The TA's text is shown as Markdown (bold, lists, tables, code), and an image address in it is never loaded. What a person types is shown exactly as typed.
 - The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
@@ -38,8 +39,8 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 
 **What does not exist yet**
 
-- Proof that the TA teaches well: one real conversation has been read, and the rest is tested with a stand-in model.
-- Pictures. The TA writes plain text with terms in bold, and the page shows that.
+- Proof that the TA teaches well: one real conversation and some thirty answers to test questions have been read, and the rest is tested with a stand-in model.
+- Pictures that are paged through one change at a time (step L6). A drawing is one still picture.
 - Adding or changing a class's resources after it is created.
 - Memory across visits, login, and any deployment.
 
@@ -106,6 +107,7 @@ Every decision is written down before it is built, as a numbered record in [`doc
 - [ADR-0010](docs/adr/0010-build-plan-for-the-learning-ta-phase-1.md): the plan for phase 1
 - [ADR-0011](docs/adr/0011-the-tas-default-model-from-the-first-model-trial.md): the model trial, the default model (Claude Sonnet 5.5) and the daily limit in dollars
 - [ADR-0012](docs/adr/0012-several-questions-at-once-the-ta-answers-in-parts-at-the-learners-pace.md): several questions at once are answered in parts, at the learner's pace; the page shows bold
+- [ADR-0013](docs/adr/0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md): the TA's drawings, how the page makes them safe to show, and Markdown in the TA's text
 - [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
 - [ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md): the base, adapted from Agent Rooms
 - [ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md): the start code, reading a repository, and keeping other people's text apart from the TA's instructions

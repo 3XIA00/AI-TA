@@ -5,7 +5,8 @@
 //   #/r/<id>    → pick a name, then talk in that room with the others and the TA
 //   #/admin     → the owner's page
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { hasDrawing, TaMessage } from "./TaMessage.tsx";
 import type {
   ChatMessage,
   ClientEvent,
@@ -357,27 +358,6 @@ function ClassResources({ resources }: { resources: ResourceInfo[] }) {
 
 const RETRY_MAX_MS = 30_000;
 
-/**
- * The TA's text with `**a term**` shown in bold (ADR-0012): the teaching method puts each new
- * term in bold, and the model writes that as Markdown. Only this one mark is understood, and
- * only within a line. The pieces become text and <strong> elements, never HTML, so nothing a
- * model writes can turn into markup. A person's message is shown exactly as typed.
- */
-function withBold(text: string): ReactNode[] {
-  return text.split(/\*\*(\S(?:[^\n]*?\S)?)\*\*/g).map((piece, i) => (i % 2 === 1 ? <strong key={i}>{piece}</strong> : piece));
-}
-
-/**
- * The TA's text as the page shows it (ADR-0012): what stands between two lines of ``` is an
- * example laid out in lines, shown in fixed-width type with its spaces kept so that columns
- * line up; the rest is text with bold. A block that is opened and never closed (an answer cut
- * short) is shown as typed. As in `withBold`, nothing becomes HTML.
- */
-function taText(text: string): ReactNode[] {
-  return text
-    .split(/(?:^|\n)```[^\n]*\n([\s\S]*?)\n```(?:\n|$)/)
-    .map((piece, i) => (i % 2 === 1 ? <pre key={i}>{piece}</pre> : <Fragment key={i}>{withBold(piece)}</Fragment>));
-}
 
 /** How many different people have written in what this page has of the room. */
 function peopleWriting(messages: ChatMessage[]): number {
@@ -526,12 +506,16 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
       )}
       <ol className="messages">
         {messages.map((m) => (
-          <li key={m.id} className={m.participantId === me?.id ? "mine" : m.kind}>
+          <li
+            key={m.id}
+            className={m.participantId === me?.id ? "mine" : m.kind === "agent" && hasDrawing(m.body) ? "agent wide" : m.kind}
+          >
             <span className="who">
               {m.displayName}
               {m.kind === "agent" && " 🤖"}
             </span>
-            <span className="body">{m.kind === "agent" ? taText(m.body) : m.body}</span>
+            {/* The TA's message is Markdown with drawings (TaMessage); a person's is shown as typed. */}
+            {m.kind === "agent" ? <TaMessage text={m.body} /> : <span className="body">{m.body}</span>}
           </li>
         ))}
         {/* Scroll anchor. An <li>, not a <div>: an <ol> may only contain <li> elements. */}

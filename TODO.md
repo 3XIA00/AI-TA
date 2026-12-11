@@ -13,6 +13,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Say whether 2 US dollars a day is the right spending limit for the TA (2026-12-11: 5, in `.env`; the limit is now also a setting on the owner page, which is where to change it once the server is on Render).
 - [x] Have one real conversation with the TA (2026-12-11: done; it led to ADR-0012).
 - [ ] Compare the owner page's "spent today" with OpenRouter's dashboard, now that the TA has made real calls.
+- [ ] Look at the TA's drawings: open `scripts/ephemeral/out/2026-12-11-drawing-check/preview-light.html` (and `preview-dark.html`), or restart `npm run dev` and ask for a picture in a room. Do they teach? (ADR-0013)
+- [ ] Links in the TA's text can be clicked (they open in a new tab). Keep that, or show them as plain text? (ADR-0013, the point I am least sure of)
 - [x] Is one idea per reply, with the next one offered, what you meant by splitting? (2026-12-11: yes, "it fits my expectation"; ADR-0012. Checked with the real model for 0.48 of the 2 dollars allowed.)
 - [ ] If the new rule in `src/agent/vibe-learn/SKILL.md` reads the way you would say it, carry it into your original skill (the Chinese wording I suggested is in my message of 2026-12-11).
 - [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
@@ -53,8 +55,10 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Several questions at once are answered in parts, at the learner's pace: a rule in the skill; the page shows `**bold**` in the TA's messages; the "wording may differ" remark once per room (2026-12-11, ADR-0012; not yet tried with the real model)
 
 ### L4: static diagrams
-- [ ] The TA writes a drawing (SVG) in a marked block; the page cleans it with an allow-list and shows it, in light and dark
-- [ ] Tests that a drawing cannot run code, load anything from outside, or break the page
+- [x] The TA writes a drawing (SVG) in a marked block; the page cleans it with an allow-list and shows it, in light and dark (2026-12-11, ADR-0013; the TA's text is now Markdown as well)
+- [x] Tests that a drawing cannot run code, load anything from outside, or break the page (2026-12-11)
+- [x] Live check, allowed up to 1 US dollar: eight real answers, four with a drawing, looked at in light and dark (2026-12-11: 0.28 dollars; ADR-0013)
+- [ ] Not checked: a drawing with Chinese text in it, and a phone-width screen
 
 ### L5: deployed, and the first real lessons there (deployment moved here from L8 on 2026-12-11, ADR-0010 Iteration 4)
 - [x] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed (2026-12-11: five models, 15 calls, under 0.50 dollars; ADR-0011)

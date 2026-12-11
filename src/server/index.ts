@@ -51,12 +51,13 @@ const ta = openRouterKey
       dollarsPerDay: Number.isFinite(dailyDollars) && dailyDollars > 0 ? dailyDollars : undefined,
       // What is different about this page, then the vibe-learn method (ADR-0010, step L3).
       instructions: await loadInstructions(agentName),
-      // Room for a full explanation with a worked example. Step L4 (drawings) will need more.
       generateReply: openRouterReplier({
         apiKey: openRouterKey,
         model: process.env.AGENT_MODEL || undefined,
         effort: "medium", // as in the model trial (ADR-0011)
-        maxTokens: 3000,
+        // Room for the thinking, the text and one drawing. The trial's largest whole drawing
+        // was about 6,400 characters (ADR-0013); at 3,000 tokens a drawing would be cut off.
+        maxTokens: 8000,
         timeoutMs: 120_000,
         onUsage: (usage) => ledger.record("reply", usage),
       }),

@@ -170,13 +170,41 @@ describe("chat page", () => {
     const answer = "Fill the **table** from the left:\n\n```\nn:    0  1  2\nfib:  0  1  1\n```\n\nEach slot is filled once.";
     await act(async () => void (await app.rooms.postMessage(tutor, answer)));
 
-    await waitFor(() => expect(document.querySelector(".messages pre")?.textContent).toBe("n:    0  1  2\nfib:  0  1  1"), {
+    // (The Markdown step ends the block with a line break, which a browser does not show.)
+    await waitFor(() => expect(document.querySelector(".messages pre")?.textContent?.trimEnd()).toBe("n:    0  1  2\nfib:  0  1  1"), {
       timeout: 10_000,
     });
     const whole = document.querySelector(".messages pre")!.parentElement!.textContent!;
     expect(whole).not.toContain("```");
     expect(whole).toContain("Fill the table from the left:");
     expect(whole).toContain("Each slot is filled once.");
+  });
+
+  it("shows a drawing the TA sends in the conversation, and a person's own SVG text as text (ADR-0013)", async () => {
+    // The whole way: the TA's message is stored by the server, sent over the socket and shown
+    // by the page as a drawing. The same text typed by a person is not a drawing: only the
+    // TA's messages are read as Markdown and drawings.
+    const roomId = await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+
+    const drawing =
+      'The stack:\n\n```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><title>One call</title>' +
+      '<rect x="5" y="5" width="120" height="40" fill="var(--panel)" stroke="var(--line)"/>' +
+      '<text x="15" y="30" fill="var(--ink)" font-size="14">fact(3)</text></svg>\n```';
+    fireEvent.change(screen.getByPlaceholderText("Write a message"), { target: { value: drawing } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    const tutor = await app.rooms.addAgentToRoom(roomId, "Tutor");
+    await act(async () => void (await app.rooms.postMessage(tutor, drawing)));
+
+    await waitFor(() => expect(document.querySelectorAll(".messages svg")).toHaveLength(1), { timeout: 10_000 });
+    const svg = document.querySelector(".messages li.agent svg")!;
+    expect(svg.getAttribute("aria-label")).toBe("One call");
+    expect(svg.querySelector("text")!.textContent).toBe("fact(3)");
+    expect(document.querySelector(".messages li.mine")!.textContent).toContain("<rect x=");
+    expect(document.querySelector(".messages li.mine svg")).toBeNull();
   });
 
   it("says how to be sure of an answer from the TA once a second person writes (ADR-0010, step L3)", async () => {

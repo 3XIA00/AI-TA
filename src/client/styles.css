@@ -7,6 +7,9 @@
   --mine: #f3e3d8;
   --agent: #e7eef5;
   --border: #e2ddd6;
+  --line-strong: #a89f93;
+  --bad: #b3261e;
+  --good: #1b7a3d;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -22,6 +25,9 @@
     --mine: #3a2b22;
     --agent: #22303c;
     --border: #3a3631;
+    --line-strong: #6e675e;
+    --bad: #f2877f;
+    --good: #6fcf8e;
   }
 }
 
@@ -102,13 +108,120 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* The TA's message: Markdown, so its paragraphs, lists and tables are elements of their own
+   (TaMessage.tsx). A line break the TA typed is kept by the Markdown step, not by CSS. */
+.body.ta {
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.body.ta > :first-child {
+  margin-top: 0;
+}
+
+.body.ta > :last-child {
+  margin-bottom: 0;
+}
+
+.body.ta p,
+.body.ta ul,
+.body.ta ol,
+.body.ta blockquote {
+  margin: 8px 0;
+}
+
+.body.ta ul,
+.body.ta ol {
+  padding-left: 22px;
+}
+
+.body.ta li {
+  /* The room's own list of messages styles its <li>; a list inside a message starts clean. */
+  display: list-item;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.body.ta .heading {
+  font-weight: 600;
+}
+
+.body.ta blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.body.ta code {
+  font: 0.92em ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+}
+
 /* An example the TA laid out in lines: fixed-width, so its columns line up. A line too long
    for the bubble scrolls sideways instead of wrapping, which would break the columns. */
-.body pre {
-  margin: 4px 0;
+.body.ta pre {
+  margin: 8px 0;
   font: 14px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   white-space: pre;
   overflow-x: auto;
+}
+
+.body.ta pre code {
+  font: inherit;
+}
+
+.table-scroll {
+  margin: 8px 0;
+  overflow-x: auto;
+}
+
+.body.ta table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.body.ta th,
+.body.ta td {
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* A message with a drawing uses the whole width of the conversation. */
+.messages li.agent.wide {
+  max-width: 100%;
+  align-self: stretch;
+}
+
+/* A drawing by the TA (drawing.ts). The drawing names its colours by job, and these are their
+   values: they follow the page's own colours, so the drawing is readable in light and dark. */
+.drawing {
+  --ink: var(--text);
+  --line: var(--line-strong);
+  --wrong: var(--bad);
+  --right: var(--good);
+  margin: 10px 0;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  /* What a drawing leaves unsaid is ink, not black. */
+  fill: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.drawing-note {
+  color: var(--muted);
+  font-style: italic;
 }
 
 .row {
