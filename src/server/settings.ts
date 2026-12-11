@@ -2,6 +2,7 @@
 // instant and survives restarts. Read once at startup and cached; every update writes through.
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import type pg from "pg";
+import type { ModelOffer } from "../shared/models.ts";
 
 export interface OwnerSettings {
   /** Is the in-server agent answering? Default off: a fresh deploy never spends money by surprise. */
@@ -13,12 +14,35 @@ export interface OwnerSettings {
    * be changed on a deployed server without a restart.
    */
   dollarsPerDay: number | null;
+  /**
+   * The models a person in a room may choose among (ADR-0015), by id, from
+   * src/shared/models.ts. Null until the owner saves a list: only the default answers.
+   */
+  allowedModels: string[] | null;
+  /**
+   * The model that answers a person who has not chosen one. Null until the owner chooses:
+   * the model this server started with (AGENT_MODEL, or the default in src/agent/llm.ts).
+   */
+  defaultModel: string | null;
 }
 
 export const DEFAULT_SETTINGS: OwnerSettings = {
   taOn: false,
   dollarsPerDay: null,
+  allowedModels: null,
+  defaultModel: null,
 };
+
+/**
+ * What applies right now (ADR-0015): the models offered in a room and the one that answers
+ * by default. `startModel` is the model this server started with. The default is always
+ * among the offered ones, whatever is stored.
+ */
+export function modelOffer(settings: OwnerSettings, startModel: string): ModelOffer {
+  const defaultModel = settings.defaultModel ?? startModel;
+  const offered = settings.allowedModels ?? [];
+  return { offered: offered.includes(defaultModel) ? [...offered] : [defaultModel, ...offered], defaultModel };
+}
 
 /** The most the owner page accepts as a daily limit: a guard against a slip of the keyboard. */
 export const MAX_DOLLARS_PER_DAY = 100;

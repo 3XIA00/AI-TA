@@ -77,3 +77,13 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Workaround**: Use a class alone, or switch the TA off on the owner page.
 - **Fix**: The rule chosen in ADR-0010 QST-WHO-TA-ANSWERS, built in step L3.
 - **Priority**: Medium; it waits on 3XIA00's answer.
+
+## TD-8: Every model is called with the same settings
+
+- **Found**: 2026-12-11, Colloquy 5.2, ADR-0015 (model choice).
+- **Issue**: A person can now choose among several models, but the call is the same for all of them: 8,000 tokens to write, medium effort, 120 seconds. These were set for Claude Sonnet 5.5. In the model trial (ADR-0011) Gemini 4 Hydrogen wrote 6,000 to 8,500 tokens a reply and took 37 to 54 seconds, so some of its answers will be cut off at 8,000. Five of the ten models on the list were never tried at all.
+- **Location**: `src/server/index.ts` (the `openRouterReplier` for replies), `src/shared/models.ts` (the list has no settings per model).
+- **Impact**: A cut-off answer loses its drawing: the page shows a note in its place (ADR-0013), and the call is still paid for.
+- **Workaround**: The owner does not tick a model that is cut off often.
+- **Fix**: Settings per model in `src/shared/models.ts` (room to write, effort), chosen after reading each model's answers.
+- **Priority**: Low until the owner offers a model other than the default; then Medium.

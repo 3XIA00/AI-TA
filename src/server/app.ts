@@ -8,7 +8,7 @@
 //   GET  /api/health          → { ok: true }
 //   GET  /api/status          → { taOn, startCodeRequired }
 //   GET  /api/admin/settings  → switch + today's usage   (Bearer ADMIN_TOKEN)
-//   POST /api/admin/settings  ← { taOn? }           (Bearer ADMIN_TOKEN)
+//   POST /api/admin/settings  ← { taOn?, dollarsPerDay?, allowedModels?, defaultModel? }   (Bearer ADMIN_TOKEN)
 // WebSocket at /ws — see src/shared/protocol.ts for the messages.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -23,11 +23,13 @@ import type {
   ServerEvent,
   StatusResponse,
 } from "../shared/protocol.ts";
+import { DEFAULT_MODEL } from "../agent/llm.ts";
+import { isKnownModel, type ModelOffer } from "../shared/models.ts";
 import { ClassRequestError, prepareClass } from "./classes.ts";
 import { TeachingAssistant, type TaOptions } from "./ta.ts";
 import { githubReader, type ReadRepository } from "./github.ts";
 import { RoomError, RoomService } from "./rooms.ts";
-import { MAX_DOLLARS_PER_DAY, SettingsStore, type OwnerSettings } from "./settings.ts";
+import { MAX_DOLLARS_PER_DAY, modelOffer, SettingsStore, type OwnerSettings } from "./settings.ts";
 
 export interface RoomServer {
   server: Server;
@@ -66,6 +68,8 @@ interface Context {
   rooms: RoomService;
   settings: SettingsStore;
   ta: TeachingAssistant | undefined;
+  /** The models offered in a room right now, and the default (ADR-0015). */
+  models: () => ModelOffer;
   allowed: Set<string>;
   adminToken: string | undefined;
   startCode: string | undefined;
@@ -77,10 +81,13 @@ export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {})
   const settings = new SettingsStore(pool, options.settingsScope);
   const ta = options.ta ? new TeachingAssistant(rooms, settings, options.ta) : undefined;
   ta?.start();
+  // Without a TA nothing answers, but the owner page still shows and saves the list.
+  const models = () => ta?.models ?? modelOffer(settings.get(), DEFAULT_MODEL);
   const ctx: Context = {
     rooms,
     settings,
     ta,
+    models,
     allowed: new Set(options.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS),
     adminToken: options.adminToken,
     startCode: options.startCode?.trim() || undefined,
@@ -102,7 +109,7 @@ export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {})
     path: "/ws",
     verifyClient: ({ origin }: { origin?: string }) => !origin || allowed.has(origin),
   });
-  wss.on("connection", (socket) => handleSocket(rooms, settings, Boolean(ta), socket));
+  wss.on("connection", (socket) => handleSocket(rooms, settings, Boolean(ta), models, socket));
 
   return {
     server,
@@ -220,6 +227,12 @@ async function handleAdmin(ctx: Context, req: IncomingMessage, res: ServerRespon
     } catch (err) {
       return sendJson(res, 400, { error: (err as Error).message });
     }
+    // The default must be one of the models offered, as the two would stand after this
+    // change (ADR-0015). Refused here, so that what is stored always makes sense together.
+    const next = { ...ctx.settings.get(), ...patch };
+    if (next.allowedModels && !next.allowedModels.includes(next.defaultModel ?? ctx.models().defaultModel)) {
+      return sendJson(res, 400, { error: "The default model must be one of the models people can choose." });
+    }
     await ctx.settings.update(patch);
   } else if (req.method !== "GET") {
     return sendJson(res, 405, { error: "Use GET or POST." });
@@ -232,6 +245,8 @@ async function handleAdmin(ctx: Context, req: IncomingMessage, res: ServerRespon
     perRoomPerHour: ctx.ta?.limits.perRoomPerHour ?? 0,
     spentToday: (await ctx.ta?.spentToday()) ?? null,
     dollarsPerDay: ctx.ta?.limits.dollarsPerDay ?? 0,
+    allowedModels: ctx.models().offered,
+    defaultModel: ctx.models().defaultModel,
     roomCount: await ctx.rooms.countRooms(),
   };
   sendJson(res, 200, body);
@@ -257,6 +272,21 @@ function parseSettingsPatch(text: string): Partial<OwnerSettings> {
     }
     // To the cent: the page shows two decimals, and what it shows should be what applies.
     patch.dollarsPerDay = Math.round(dollars * 100) / 100;
+  }
+  // Model choice (ADR-0015). Only models on the server's own list, because that list is
+  // where a call's price comes from: a model the server cannot price is not offered.
+  if ("allowedModels" in d) {
+    const list = d.allowedModels;
+    if (!Array.isArray(list) || list.length === 0 || !list.every((m) => typeof m === "string" && isKnownModel(m))) {
+      throw new Error("Choose at least one model, from the models on the list.");
+    }
+    patch.allowedModels = [...new Set(list as string[])];
+  }
+  if ("defaultModel" in d) {
+    if (typeof d.defaultModel !== "string" || !isKnownModel(d.defaultModel)) {
+      throw new Error("The default model must be one of the models on the list.");
+    }
+    patch.defaultModel = d.defaultModel;
   }
   return patch;
 }
@@ -295,6 +325,7 @@ function handleSocket(
   rooms: RoomService,
   settings: SettingsStore,
   taAvailable: boolean,
+  models: () => ModelOffer,
   socket: WebSocket,
 ) {
   let participant: Participant | null = null;
@@ -343,14 +374,16 @@ function handleSocket(
           else buffered.push(message);
         });
         // The owner's switch reaches open rooms live (the "resting" note). Before this, the
-        // page checked once on load and went stale (regression test in App.test.tsx).
+        // page checked once on load and went stale (regression test in App.test.tsx). The
+        // models the owner offers travel the same way (ADR-0015).
         unsubscribeSettings = settings.onChange(() => {
-          if (live) send({ type: "status", taOn: taOn() });
+          if (live) send({ type: "status", taOn: taOn(), models: models() });
         });
         const room = await rooms.roomInfo(joined.roomId);
         const history = await rooms.history(joined.roomId);
+        const chosenModel = await rooms.chosenModel(joined.id);
         participant = joined;
-        send({ type: "joined", participant: joined, room, history, taOn: taOn() });
+        send({ type: "joined", participant: joined, room, history, taOn: taOn(), models: models(), chosenModel });
         const seen = new Set(history.map((m) => m.id));
         for (const message of buffered) {
           if (!seen.has(message.id)) send({ type: "message", message });
@@ -361,6 +394,15 @@ function handleSocket(
       case "send": {
         if (!participant) throw new RoomError("Join a room before sending messages.");
         await rooms.postMessage(participant, event.body, event.attachment);
+        return;
+      }
+      case "choose-model": {
+        if (!participant) throw new RoomError("Join a room before choosing a model.");
+        // Only what the owner offers right now; the page shows the same list, but anyone can
+        // send the server anything.
+        if (!models().offered.includes(event.model)) throw new RoomError("That model isn't offered here.");
+        await rooms.chooseModel(participant.id, event.model);
+        send({ type: "model", chosenModel: event.model });
         return;
       }
     }
@@ -392,5 +434,6 @@ function parseClientEvent(text: string): ClientEvent {
       return { type: "send", body: e.body, attachment: { name: a.name, text: a.text } };
     }
   }
+  if (e?.type === "choose-model" && typeof e.model === "string") return { type: "choose-model", model: e.model };
   throw new RoomError("Unknown or malformed message.");
 }

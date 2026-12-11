@@ -7,6 +7,7 @@
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { hasDrawing, TaMessage } from "./TaMessage.tsx";
+import { modelName, type ModelOffer } from "../shared/models.ts";
 import type {
   Attachment,
   ChatMessage,
@@ -459,6 +460,10 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   const [taOn, setTaOn] = useState<boolean | null>(null);
   // The class this room belongs to (ADR-0010); arrives with `joined`.
   const [room, setRoom] = useState<RoomInfo | null>(null);
+  // Model choice (ADR-0015): what the owner offers arrives with `joined` and is updated live
+  // by `status`; this person's own choice is kept on the server with their place in the room.
+  const [models, setModels] = useState<ModelOffer | null>(null);
+  const [chosenModel, setChosenModel] = useState<string | null>(null);
 
   // The live connection (Agent Rooms ADR-0008). If it drops (server restart or sleep, frozen background
   // tab, laptop sleep, network change), reconnect on our own with backoff, and right away
@@ -519,11 +524,17 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           setMessages(event.history); // replaces the list: anything missed while away appears
           setRoom(event.room);
           setTaOn(event.taOn);
+          setModels(event.models);
+          setChosenModel(event.chosenModel);
           setConnected(true);
           setStatus("");
           break;
         case "status":
           setTaOn(event.taOn);
+          setModels(event.models);
+          break;
+        case "model":
+          setChosenModel(event.chosenModel);
           break;
         case "message":
           setMessages((prev) => [...prev, event.message]);
@@ -624,6 +635,27 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
       <header>
         <strong>{room?.class ? room.class.name : "Conversation"}</strong>
         <span className="header-actions">
+          {/* Shown only when there is something to choose: the owner offers two models or more. */}
+          {models && models.offered.length > 1 && taOn !== false && (
+            <select
+              className="model-pick"
+              aria-label="Model that answers you"
+              title="The model that writes the TA's answers to your messages. Each person in the room chooses their own."
+              // A choice the owner no longer offers counts as no choice, here as on the server.
+              value={chosenModel && models.offered.includes(chosenModel) ? chosenModel : models.defaultModel}
+              disabled={!connected}
+              onChange={(e) =>
+                socketRef.current?.send(JSON.stringify({ type: "choose-model", model: e.target.value } satisfies ClientEvent))
+              }
+            >
+              {models.offered.map((id) => (
+                <option key={id} value={id}>
+                  {modelName(id)}
+                  {id === models.defaultModel ? " (default)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             className="link"
             onClick={() => navigator.clipboard?.writeText(location.href)}
@@ -646,6 +678,8 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
             <span className="who">
               {m.displayName}
               {m.kind === "agent" && " 🤖"}
+              {/* Which model wrote this answer (ADR-0015). Its notes about limits have none. */}
+              {m.model && ` · ${modelName(m.model)}`}
             </span>
             {/* The TA's message is Markdown with drawings (TaMessage); a person's is shown as typed. */}
             {m.kind === "agent" ? <TaMessage text={m.body} /> : m.body && <span className="body">{m.body}</span>}

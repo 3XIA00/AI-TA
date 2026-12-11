@@ -12,7 +12,8 @@
 //                              e.g. https://3xia00.github.io (default http://localhost:5173)
 //   OPENROUTER_KEY             enables the in-server agent; unset = rooms have people only
 //   AGENT_NAME                 the in-server agent's display name (default "TA")
-//   AGENT_MODEL                the model it calls (default in src/agent/llm.ts)
+//   AGENT_MODEL                the model that answers until the owner chooses a default on
+//                              the owner page (default in src/agent/llm.ts; ADR-0015)
 //   AGENT_DECISION_MODEL       the small model asked, in a room with several people, whether
 //                              the TA should answer (default in src/agent/llm.ts; ADR-0010)
 //   DAILY_DOLLARS              the TA stops for the day once its model calls have cost this
@@ -47,6 +48,8 @@ const dailyDollars = Number(process.env.DAILY_DOLLARS);
 const ta = openRouterKey
   ? {
       name: agentName,
+      // The model that answers until the owner chooses a default on the owner page (ADR-0015).
+      model: process.env.AGENT_MODEL || undefined,
       spentToday: () => ledger.today(),
       dollarsPerDay: Number.isFinite(dailyDollars) && dailyDollars > 0 ? dailyDollars : undefined,
       // What is different about this page, then the vibe-learn method (ADR-0010, step L3).
@@ -85,7 +88,7 @@ app.server.listen(port, () => {
   console.log(`pages allowed from: ${allowedOrigins.join(", ")}`);
   console.log(
     ta
-      ? `in-server agent "${agentName}" available (model ${process.env.AGENT_MODEL || DEFAULT_MODEL}; stops at $${app.ta!.limits.dollarsPerDay} a day); switch is ${app.settings.get().taOn ? "ON" : "OFF"}`
+      ? `in-server agent "${agentName}" available (default model ${app.ta!.models.defaultModel}, ${app.ta!.models.offered.length} offered; stops at $${app.ta!.limits.dollarsPerDay} a day); switch is ${app.settings.get().taOn ? "ON" : "OFF"}`
       : "in-server agent disabled (set OPENROUTER_KEY)",
   );
   console.log(process.env.ADMIN_TOKEN ? "owner page enabled" : "owner page disabled (set ADMIN_TOKEN)");

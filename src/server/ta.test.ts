@@ -123,26 +123,39 @@ async function createRoom(
   return roomId;
 }
 
-async function friendIn(base: string, roomId: string, displayName = "Mina") {
+/** `comeBackAs`: the id of a participant of this room, to return as that person. */
+async function friendIn(base: string, roomId: string, displayName = "Mina", comeBackAs?: string) {
   const socket = new WebSocket(`${base.replace("http", "ws")}/ws`);
   sockets.push(socket);
   const messages: ChatMessage[] = [];
-  let joined = false;
+  const events: ServerEvent[] = [];
+  let joined: Extract<ServerEvent, { type: "joined" }> | undefined;
   socket.on("message", (raw) => {
     const e = JSON.parse(raw.toString()) as ServerEvent;
-    if (e.type === "joined") joined = true;
+    events.push(e);
+    if (e.type === "joined") joined = e;
     if (e.type === "message") messages.push(e.message);
   });
   await new Promise<void>((resolve, reject) => {
     socket.once("open", () => resolve());
     socket.once("error", reject);
   });
-  socket.send(JSON.stringify({ type: "join", roomId, displayName }));
-  await waitFor(() => joined);
+  socket.send(JSON.stringify({ type: "join", roomId, displayName, participantId: comeBackAs }));
+  await waitFor(() => joined !== undefined);
   return {
+    joined: joined!,
     say: (body: string) => socket.send(JSON.stringify({ type: "send", body })),
     sendFile: (body: string, name: string, text: string) =>
       socket.send(JSON.stringify({ type: "send", body, attachment: { name, text } })),
+    /** Choose the model for the answers to this person's messages, and wait for the server's word. */
+    choose: async (model: string) => {
+      const before = events.length;
+      socket.send(JSON.stringify({ type: "choose-model", model }));
+      await waitFor(() => events.slice(before).some((e) => e.type === "model" || e.type === "error"));
+      return events.slice(before).find((e) => e.type === "model" || e.type === "error")!;
+    },
+    events: () => events,
+    agentMessages: () => messages.filter((m) => m.kind === "agent"),
     agentReplies: () => messages.filter((m) => m.kind === "agent").map((m) => m.body),
   };
 }
@@ -535,6 +548,105 @@ describe("attached files and the reading budget (ADR-0014)", () => {
     await waitFor(() => friend.agentReplies().length === 2);
     expect(shown[1]).toContain("NEW");
     expect(shown[1]).not.toContain("OLD"); // fell outside the budget
+  });
+});
+
+describe("which model answers (ADR-0015)", () => {
+  const SONNET = "anthropic/claude-sonnet-5.5"; // the server's model until the owner chooses
+  const HAIKU = "anthropic/claude-haiku-5.5";
+  const SOL = "openai/gpt-6.2-sol";
+  /** A stand-in for OpenRouter that says which model it was asked for. */
+  const namesItsModel: GenerateReply = async (_system, _conversation, options) => `written by ${options?.model}`;
+  const settingsOf = async (base: string) =>
+    (await (await fetch(`${base}/api/admin/settings`, { headers: { Authorization: `Bearer ${ADMIN}` } })).json()) as {
+      allowedModels: string[];
+      defaultModel: string;
+    };
+
+  it("offers nothing to choose until the owner offers more, and signs each answer with its model", async () => {
+    // What a deployed server does on the day this code arrives: nothing changes for anyone.
+    const { base } = await startServer({ generateReply: namesItsModel });
+    await admin(base, { taOn: true });
+    const mina = await friendIn(base, await createRoom(base));
+    expect(mina.joined.models).toEqual({ offered: [SONNET], defaultModel: SONNET });
+    expect(mina.joined.chosenModel).toBeNull();
+
+    // The page shows no picker, but anyone can send the server anything.
+    expect(await mina.choose(HAIKU)).toEqual({ type: "error", error: "That model isn't offered here." });
+
+    mina.say("what is a base case?");
+    await waitFor(() => mina.agentReplies().length === 1);
+    expect(mina.agentReplies()[0]).toContain(`written by ${SONNET}`);
+    expect(mina.agentMessages()[0]!.model).toBe(SONNET);
+  });
+
+  it("lets each person in a room choose the model that answers their own messages", async () => {
+    // A class has one room for everyone, so one person's choice must not change who answers
+    // the person next to them.
+    const { base } = await startServer({ generateReply: namesItsModel });
+    await admin(base, { taOn: true, allowedModels: [SONNET, HAIKU], defaultModel: SONNET });
+    const roomId = await createRoom(base);
+    const mina = await friendIn(base, roomId, "Mina");
+    const sam = await friendIn(base, roomId, "Sam");
+    expect(mina.joined.models).toEqual({ offered: [SONNET, HAIKU], defaultModel: SONNET });
+    expect(await mina.choose(HAIKU)).toEqual({ type: "model", chosenModel: HAIKU });
+
+    mina.say("what is a base case?");
+    await waitFor(() => mina.agentReplies().length === 1);
+    expect(mina.agentMessages()[0]!.model).toBe(HAIKU);
+    expect(mina.agentReplies()[0]).toContain(`written by ${HAIKU}`);
+
+    sam.say("and what is the recursive case?");
+    await waitFor(() => sam.agentReplies().length === 2);
+    expect(sam.agentMessages()[1]!.model).toBe(SONNET); // Sam never chose: the owner's default
+  });
+
+  it("keeps a person's choice when they come back to the room", async () => {
+    const { base } = await startServer({ generateReply: namesItsModel });
+    await admin(base, { taOn: true, allowedModels: [SONNET, HAIKU], defaultModel: SONNET });
+    const roomId = await createRoom(base);
+    const mina = await friendIn(base, roomId, "Mina");
+    await mina.choose(HAIKU);
+
+    const back = await friendIn(base, roomId, "Mina", mina.joined.participant.id);
+    expect(back.joined.participant.id).toBe(mina.joined.participant.id);
+    expect(back.joined.chosenModel).toBe(HAIKU);
+  });
+
+  it("tells open rooms when the owner changes the list, and stops using a model that is no longer offered", async () => {
+    const { base } = await startServer({ generateReply: namesItsModel });
+    await admin(base, { taOn: true, allowedModels: [SONNET, HAIKU], defaultModel: SONNET });
+    const mina = await friendIn(base, await createRoom(base));
+    await mina.choose(HAIKU);
+
+    await admin(base, { allowedModels: [SONNET, SOL], defaultModel: SOL });
+    await waitFor(() => mina.events().at(-1)?.type === "status");
+    expect(mina.events().at(-1)).toEqual({ type: "status", taOn: true, models: { offered: [SONNET, SOL], defaultModel: SOL } });
+
+    // Mina's choice, Haiku, is gone from the list: her answer comes from the new default.
+    mina.say("what is a base case?");
+    await waitFor(() => mina.agentReplies().length === 1);
+    expect(mina.agentMessages()[0]!.model).toBe(SOL);
+  });
+
+  it("refuses a list the server cannot price, an empty one, and a default that is not on the list", async () => {
+    // The daily limit counts each call by its model's price, so only models on the server's
+    // own list may be offered (src/shared/models.ts).
+    const { base } = await startServer({ generateReply: namesItsModel });
+    const tries: Array<[object, string]> = [
+      [{ allowedModels: [SONNET, "someone/brand-new-model"] }, "Choose at least one model, from the models on the list."],
+      [{ allowedModels: [] }, "Choose at least one model, from the models on the list."],
+      [{ defaultModel: "someone/brand-new-model" }, "The default model must be one of the models on the list."],
+      [{ allowedModels: [HAIKU, SOL], defaultModel: SONNET }, "The default model must be one of the models people can choose."],
+      // The server's own model stays the default when none is named, so it must be offered too.
+      [{ allowedModels: [HAIKU] }, "The default model must be one of the models people can choose."],
+    ];
+    for (const [patch, error] of tries) {
+      const res = await admin(base, patch);
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toBe(error);
+    }
+    expect(await settingsOf(base)).toMatchObject({ allowedModels: [SONNET], defaultModel: SONNET });
   });
 });
 

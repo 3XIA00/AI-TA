@@ -406,6 +406,49 @@ button.continue + button.continue {
   align-items: center;
 }
 
+/* Model choice (ADR-0015): a small picker in the room's header, and the owner's table. */
+.model-pick {
+  font: inherit;
+  font-size: 13px;
+  max-width: 14em;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.models {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.models table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.models th,
+.models td {
+  padding: 4px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.models th {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+/* The page's inputs stretch to fill a row; a tick box and a radio button must not. */
+.models input {
+  flex: none;
+  width: auto;
+}
+
 .notice {
   border-bottom: 1px solid var(--border);
   padding: 8px 16px;

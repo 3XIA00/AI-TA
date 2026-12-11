@@ -206,8 +206,33 @@ export class RoomService {
     return row ? { id: participantId, roomId, kind: "human", displayName: row.display_name } : null;
   }
 
-  /** Store a message and notify every subscriber of its room. */
-  async postMessage(participant: Participant, body: string, attachment?: Attachment): Promise<ChatMessage> {
+  /**
+   * The model a person chose for the answers to their own messages in their room (ADR-0015).
+   * Whether it is still offered is checked when it is used, not here.
+   */
+  async chooseModel(participantId: string, model: string): Promise<void> {
+    await this.#pool.query("UPDATE participants SET model = $2 WHERE id = $1", [participantId, model]);
+  }
+
+  /** The model that participant chose; null if they never chose. */
+  async chosenModel(participantId: string): Promise<string | null> {
+    const { rows } = await this.#pool.query<{ model: string | null }>(
+      "SELECT model FROM participants WHERE id = $1",
+      [participantId],
+    );
+    return rows[0]?.model ?? null;
+  }
+
+  /**
+   * Store a message and notify every subscriber of its room. `model`: for an answer of the
+   * TA, the model that wrote it (ADR-0015).
+   */
+  async postMessage(
+    participant: Participant,
+    body: string,
+    attachment?: Attachment,
+    model?: string,
+  ): Promise<ChatMessage> {
     const text = body.trim();
     if (!text && !attachment) throw new RoomError("Messages can't be empty.");
     if (attachment) checkAttachment(attachment);
@@ -217,10 +242,10 @@ export class RoomService {
       throw new RoomError(`Messages can be at most ${limit.toLocaleString("en-US")} characters.`);
     }
     const { rows } = await this.#pool.query<{ id: string; created_at: Date }>(
-      `INSERT INTO messages (room_id, participant_id, body, attachment_name, attachment_text)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO messages (room_id, participant_id, body, attachment_name, attachment_text, model)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id, created_at`,
-      [participant.roomId, participant.id, text, attachment?.name.trim() ?? null, attachment?.text ?? null],
+      [participant.roomId, participant.id, text, attachment?.name.trim() ?? null, attachment?.text ?? null, model ?? null],
     );
     const row = rows[0]!;
     const message: ChatMessage = {
@@ -231,6 +256,7 @@ export class RoomService {
       kind: participant.kind,
       body: text,
       ...(attachment && { attachment: { name: attachment.name.trim(), text: attachment.text } }),
+      ...(model && { model }),
       createdAt: row.created_at.toISOString(),
     };
     this.#events.emit(`message:${participant.roomId}`, message);
@@ -251,11 +277,12 @@ export class RoomService {
       body: string;
       attachment_name: string | null;
       attachment_text: string | null;
+      model: string | null;
       created_at: Date;
     }>(
       `SELECT * FROM (
          SELECT m.id, m.participant_id, p.display_name, p.kind, m.body,
-                m.attachment_name, m.attachment_text, m.created_at
+                m.attachment_name, m.attachment_text, m.model, m.created_at
          FROM messages m JOIN participants p ON p.id = m.participant_id
          WHERE m.room_id = $1 AND ($3::bigint IS NULL OR m.id > $3::bigint)
          ORDER BY m.id DESC
@@ -271,6 +298,7 @@ export class RoomService {
       kind: r.kind,
       body: r.body,
       ...(r.attachment_name !== null && { attachment: { name: r.attachment_name, text: r.attachment_text ?? "" } }),
+      ...(r.model !== null && { model: r.model }),
       createdAt: r.created_at.toISOString(),
     }));
   }

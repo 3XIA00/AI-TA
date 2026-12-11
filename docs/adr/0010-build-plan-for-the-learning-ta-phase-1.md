@@ -9,7 +9,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Build plan for the learning TA, phase 1
 
 - **Date**: 2026-12-11
-- **Iteration**: 5
+- **Iteration**: 6
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
@@ -223,6 +223,14 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
   - Doubt: the workflow and `render.yaml` have not run. The workflow is adapted from Agent Rooms', which 3XIA00 uses; `render.yaml` is written from Render's documented format and is new here.
   - Doubt: from now on a push to `main` publishes the page, and Render deploys the server, with nobody looking in between. The gate before every commit is the only check.
   - Later the same day: 3XIA00 deployed (the page is at `https://3xia00.github.io/AI-TA/`, the server on Render answers), and chose to write the start code into `FEEDBACK-REQUESTED.md` so that Prof. Lumbroso can try the site from that page ("I want to include the start code in the feedback-requested file"; then "start code is added, you may push now"). I said what it means before the push: the repository is public, so the start code is from then on known to whoever reads that file, and it stays in the git history. It is 3XIA00's code and 3XIA00's decision, and the one deliberate exception to "no secrets are committed". What still limits use: the TA's switch and the daily limit in dollars on the owner page. Changing `START_CODE` on Render ends the published code's use.
+- Outcome: Accepted (unchanged)
+
+### Iteration 6 (2026-12-11)
+- Trigger: 3XIA00, after the attach-file change (ADR-0014) was deployed: "For the next step, I would like to allow admin and users to swich models. For admin: choose the pickable models, for user: choose a specific model for answer."
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: two things were added to phase 1 that the plan did not hold.
+  - Attaching a text file to a message, copied from Agent Rooms at 3XIA00's request (ADR-0014).
+  - Model choice. The plan had it after phase 1, with login, where "the key's owner" would be a class's creator. It comes now, with the one key the project has: the owner of the owner page chooses the list for the whole site (ADR-0015, two questions open). When classes get their own keys, the list will have to move from the site to the class.
 - Outcome: Accepted (unchanged)
 
 ---

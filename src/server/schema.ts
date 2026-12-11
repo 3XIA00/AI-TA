@@ -65,6 +65,13 @@ CREATE INDEX IF NOT EXISTS messages_room_id_id ON messages (room_id, id);
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS attachment_name text;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS attachment_text text;
 
+-- Model choice (ADR-0015). messages.model: for an answer of the TA, the model that wrote it.
+-- participants.model: the model a person chose for the answers to their own messages in this
+-- room. Both allow NULL, so rows that already exist are untouched: NULL means "not recorded"
+-- and "never chose".
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS model text;
+ALTER TABLE participants ADD COLUMN IF NOT EXISTS model text;
+
 -- The owner's settings (Agent Rooms ADR-0009). Stored here so a change is instant and
 -- survives restarts.
 CREATE TABLE IF NOT EXISTS settings (

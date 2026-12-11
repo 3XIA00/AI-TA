@@ -4,6 +4,8 @@
 // breaks (Agent Rooms ADR-0002 QST-CAN-WE-USE-TYPESCRIPT--J).
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 
+import type { ModelOffer } from "./models.ts";
+
 /** People and the in-server agent are the same kind of thing in a room (Agent Rooms ADR-0003). */
 export type ParticipantKind = "human" | "agent";
 
@@ -25,6 +27,8 @@ export interface ChatMessage {
   body: string;
   /** A .txt or .md file sent with the message (ADR-0014); absent on most messages. */
   attachment?: Attachment;
+  /** For an answer of the TA: the id of the model that wrote it (ADR-0015). */
+  model?: string;
   /** ISO-8601 timestamp, set by the server. */
   createdAt: string;
 }
@@ -98,7 +102,12 @@ export type ClientEvent =
    * a new participant named `displayName`.
    */
   | { type: "join"; roomId: string; displayName: string; participantId?: string }
-  | { type: "send"; body: string; attachment?: Attachment };
+  | { type: "send"; body: string; attachment?: Attachment }
+  /**
+   * Choose the model that writes the TA's answers to this person's messages in this room
+   * (ADR-0015). It must be one the owner offers. The choice is kept with the participant.
+   */
+  | { type: "choose-model"; model: string };
 
 // ---- server → browser -------------------------------------------------------------------
 
@@ -110,10 +119,19 @@ export type ServerEvent =
       history: ChatMessage[];
       /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
       taOn: boolean;
+      /** The models a person here may choose, and the default (ADR-0015). */
+      models: ModelOffer;
+      /** The model this person chose earlier in this room; null if they never chose. */
+      chosenModel: string | null;
     }
   | { type: "message"; message: ChatMessage }
-  /** The owner switched the in-server agent on or off (pushed to every open room). */
-  | { type: "status"; taOn: boolean }
+  /**
+   * The owner changed a setting: the TA switched on or off, or the models offered (pushed to
+   * every open room).
+   */
+  | { type: "status"; taOn: boolean; models: ModelOffer }
+  /** This person's choice of model was stored (the answer to `choose-model`). */
+  | { type: "model"; chosenModel: string }
   | { type: "error"; error: string };
 
 // ---- HTTP -------------------------------------------------------------------------------
@@ -160,5 +178,9 @@ export interface AdminSettingsResponse {
   spentToday: number | null;
   /** The TA stops for the day when `spentToday` reaches this (ADR-0011). */
   dollarsPerDay: number;
+  /** The models a person in a room may choose among, by id (ADR-0015). Never empty. */
+  allowedModels: string[];
+  /** The model that answers a person who has not chosen. Always one of `allowedModels`. */
+  defaultModel: string;
   roomCount: number;
 }

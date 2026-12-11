@@ -23,7 +23,7 @@ Phase 1 is eight steps, without login, behind a start code, on a model key that 
 | L7 | Memory: what each learner was taught, got wrong, and last recalled | Not started |
 | L8 | What is left of deployment: checks on GitHub, link preview | Not started |
 
-After phase 1, in order: login with each class on its creator's model key (and a choice of model within a list the class's owner allows), PDF upload, private rooms and study groups, slides and images, internet search. The work list is in [TODO.md](TODO.md).
+After phase 1, in order: login with each class on its creator's model key, PDF upload, private rooms and study groups, slides and images, internet search. The work list is in [TODO.md](TODO.md).
 
 **What works today**
 
@@ -34,6 +34,7 @@ After phase 1, in order: login with each class on its creator's model key (and a
 - When a learner asks several things at once, the TA teaches one idea in full, with its terms and one worked example, and offers the next; the learner says when to go on.
 - The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
+- Choose the model. On the owner page the owner ticks which of ten models may be used and which one is the default, with each model's price shown. When two or more are offered, each person in a room picks the model that writes the answers to their own messages, and every answer names the model that wrote it. Until the owner offers more, one model answers and there is nothing to choose. Whose choice applies in a shared room is still an open question ([ADR-0015](docs/adr/0015-model-choice-the-owner-offers-models-each-person-in-a-room-chooses-one.md)). Five of the ten models have not been tried as a TA.
 - Send long context as a file: attach a `.txt` or `.md` file of up to 100,000 characters to a message, or type as usual (4,000 characters, several lines, Enter sends). Text too long to type becomes a file in one click. The file is shown closed in the room, and the TA reads it with the message. The TA reads the newest part of a room that fits about 30,000 tokens, so a long room or a large file does not make every later answer cost more ([ADR-0014](docs/adr/0014-attach-a-text-file-to-a-message-and-the-ta-reads-the-room-by-size.md)).
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
 - An owner page at `#/admin`, behind a password, with a switch that turns the TA on or off and the daily limit in dollars, which the owner can change there without restarting the server. The TA is off by default, so a fresh server never spends money by surprise.
@@ -80,7 +81,7 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 | `START_CODE` | on the deployed server | The code a person must type to create a class. Without it anyone who can reach the server can create one: fine on your own machine, not on the internet. |
 | `GITHUB_TOKEN` | before many people use this | Raises GitHub's limit on reading repositories from 60 requests an hour to 5,000. It needs no permissions; public repositories are readable without it. |
 | `AGENT_NAME` | no | The TA's display name. Default `TA`. |
-| `AGENT_MODEL` | no | The model that teaches. Default `anthropic/claude-sonnet-5.5`, chosen after the model trial (ADR-0011). |
+| `AGENT_MODEL` | no | The model that teaches until the owner chooses a default on the owner page (ADR-0015). Default `anthropic/claude-sonnet-5.5`, chosen after the model trial (ADR-0011). |
 | `DAILY_DOLLARS` | no | The TA stops for the day once its model calls have cost this many US dollars. Default 2. This is the starting value: a limit saved on the owner page replaces it and is kept in the database. |
 | `AGENT_DECISION_MODEL` | no | The small model asked, in a room with several people, whether the TA should answer. Default `anthropic/claude-haiku-5.5`. |
 | `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
@@ -136,6 +137,7 @@ Every decision is written down before it is built, as a numbered record in [`doc
 - [ADR-0012](docs/adr/0012-several-questions-at-once-the-ta-answers-in-parts-at-the-learners-pace.md): several questions at once are answered in parts, at the learner's pace; the page shows bold
 - [ADR-0013](docs/adr/0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md): the TA's drawings, how the page makes them safe to show, and Markdown in the TA's text
 - [ADR-0014](docs/adr/0014-attach-a-text-file-to-a-message-and-the-ta-reads-the-room-by-size.md): attaching a text file to a message, and the TA reading the room by size
+- [ADR-0015](docs/adr/0015-model-choice-the-owner-offers-models-each-person-in-a-room-chooses-one.md): the owner offers models, each person in a room chooses one (two questions open)
 - [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
 - [ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md): the base, adapted from Agent Rooms
 - [ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md): the start code, reading a repository, and keeping other people's text apart from the TA's instructions

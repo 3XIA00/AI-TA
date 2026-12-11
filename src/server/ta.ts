@@ -26,19 +26,28 @@
 //     their own afterwards.
 //   - When the full model's call fails, it posts one plain note, so nobody waits for an
 //     answer that is not coming.
+//   - Which model writes an answer (ADR-0015): the one chosen by the person whose message is
+//     the newest of those being answered, if the owner still offers it; otherwise the
+//     owner's default. The answer is stored with the model that wrote it.
 import type { ChatMessage, Participant } from "../shared/protocol.ts";
 import { buildBriefing } from "../agent/briefing.ts";
 import { buildConversation, isNoReply, READING_BUDGET_TOKENS } from "../agent/conversation.ts";
-import { LlmError, type GenerateReply, type LlmErrorKind } from "../agent/llm.ts";
+import { DEFAULT_MODEL, LlmError, type GenerateReply, type LlmErrorKind } from "../agent/llm.ts";
 import { decisionPrompt, decisionTranscript, namesAssistant, saysSilent } from "../agent/reply-decision.ts";
+import type { ModelOffer } from "../shared/models.ts";
 import type { RoomService } from "./rooms.ts";
-import type { SettingsStore } from "./settings.ts";
+import { modelOffer, type SettingsStore } from "./settings.ts";
 
 export interface TaOptions {
   name: string;
   /** The TA's instructions (src/agent/instructions.ts). The class's materials are added on each turn. */
   instructions: string;
   generateReply: GenerateReply;
+  /**
+   * The model that answers until the owner chooses a default on the owner page (ADR-0015).
+   * Unset: the default in src/agent/llm.ts.
+   */
+  model?: string;
   /**
    * The small model that is asked, in a room with several people, whether the TA should
    * answer. Unset: the TA answers every message, as it did before step L3.
@@ -105,6 +114,7 @@ export class TeachingAssistant {
     // always false). Caught by ta.test.ts.
     this.#o = {
       ...options,
+      model: options.model ?? DEFAULT_MODEL,
       perRoomPerHour: options.perRoomPerHour ?? 20,
       perDay: options.perDay ?? 300,
       dollarsPerDay: options.dollarsPerDay ?? 2,
@@ -128,6 +138,21 @@ export class TeachingAssistant {
   /** The owner page's value once the owner has set one; until then the one this server started with. */
   #dollarsPerDay(): number {
     return this.#settings.get().dollarsPerDay ?? this.#o.dollarsPerDay;
+  }
+
+  /** The models a person in a room may choose right now, and the default (ADR-0015). */
+  get models(): ModelOffer {
+    return modelOffer(this.#settings.get(), this.#o.model);
+  }
+
+  /**
+   * The model for an answer to these messages: the choice of whoever wrote the newest of
+   * them. A choice the owner no longer offers counts as no choice.
+   */
+  async #modelFor(waiting: ChatMessage[]): Promise<string> {
+    const { offered, defaultModel } = this.models;
+    const chosen = await this.#rooms.chosenModel(waiting.at(-1)!.participantId);
+    return chosen && offered.includes(chosen) ? chosen : defaultModel;
   }
 
   /** US dollars spent on model calls today, or null when this server does not count them. */
@@ -229,12 +254,13 @@ export class TeachingAssistant {
     // The instructions plus the class's materials (ADR-0010, step L2). Built on every turn,
     // so a change to the class's resources is used from the next reply on.
     const briefing = buildBriefing(this.#o.instructions, await this.#rooms.classMaterial(roomId));
+    const model = await this.#modelFor(history.filter(waiting));
     let reply: string;
     try {
-      reply = await this.#o.generateReply(briefing, conversation);
+      reply = await this.#o.generateReply(briefing, conversation, { model });
     } catch (err) {
       const kind = err instanceof LlmError ? err.kind : undefined;
-      this.#o.log(`TA: model call failed (${kind ?? "error"}: ${(err as Error).message}); not replying in ${roomId}`);
+      this.#o.log(`TA: call to ${model} failed (${kind ?? "error"}: ${(err as Error).message}); not replying in ${roomId}`);
       // Not marked as handled: the next message brings a turn that answers this one too.
       if (kind && NEEDS_THE_OWNER.includes(kind)) {
         await this.#noticeOnce(roomId, "broken", me, HOUR,
@@ -257,7 +283,7 @@ export class TeachingAssistant {
     const text = firstInRoom
       ? `${reply}\n\n(A note on limits: I can reply up to ${this.#o.perRoomPerHour} times an hour in this conversation.)`
       : reply;
-    await this.#rooms.postMessage(me, text);
+    await this.#rooms.postMessage(me, text, undefined, model);
   }
 
   /**

@@ -49,13 +49,23 @@ export interface LlmConfig {
   onUsage?: (usage: CallUsage) => void | Promise<void>;
 }
 
+/** What may differ from one call to the next. */
+export interface ReplyOptions {
+  /** The model for this call (ADR-0015: a person in a room may choose it). Unset: the config's. */
+  model?: string;
+}
+
 /** Signature the harness depends on: conversation in, reply text out, may throw LlmError. */
-export type GenerateReply = (system: string, conversation: ConversationTurn[]) => Promise<string>;
+export type GenerateReply = (
+  system: string,
+  conversation: ConversationTurn[],
+  options?: ReplyOptions,
+) => Promise<string>;
 
 export function openRouterReplier(config: LlmConfig): GenerateReply {
-  return async (system, conversation) => {
+  return async (system, conversation, options) => {
     const body = {
-      model: config.model ?? DEFAULT_MODEL,
+      model: options?.model ?? config.model ?? DEFAULT_MODEL,
       messages: [{ role: "system", content: system }, ...conversation],
       max_tokens: config.maxTokens ?? 1000,
       reasoning_effort: config.effort ?? "low",

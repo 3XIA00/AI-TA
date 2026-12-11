@@ -25,6 +25,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` and restart `npm run dev`.
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
 - [x] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose. (2026-12-11: it stays; 3XIA00 asked for it to be brought up to date, and it now asks the same three questions about the learning TA.)
+- [ ] **Answer the two questions in ADR-0015** (model choice): in a shared room, whose choice applies (built: each person's own); and whether to list the five models never tried as a TA (built: listed, marked). Then say whether to push.
+- [ ] After the push: on the deployed owner page, tick the models to offer. Until then one model answers and nobody sees a picker.
 - [ ] Attach a file in a room and ask the TA about it. Is 30,000 tokens of reading per reply the right ceiling? (ADR-0014; Agent Rooms uses 60,000 on a model twenty times cheaper.)
 - [ ] Read the rewritten [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) before it goes to Prof. Lumbroso: it speaks in your name, and I wrote its opening from what you said when the purpose changed (ADR-0009).
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
@@ -90,8 +92,10 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## After phase 1, in this order (ADR-0010)
 
 - [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class)
-- [ ] The key's owner chooses which models learners may use and which is the default: a box on the owner's page, starting from the models in ADR-0011's trial (3XIA00, ADR-0010 QST-MODEL-TRIAL)
-- [ ] A learner chooses a model from that list in the room. To decide first: in a room with several people, whose choice applies (each person's own messages, or one choice for the room)?
+- [x] The owner chooses which models may be used and which is the default, on the owner page (2026-12-11, ADR-0015: brought forward into phase 1 by 3XIA00, with the one key the project has; built, not pushed yet)
+- [x] A person chooses a model from that list in the room, for the answers to their own messages; each answer names its model (2026-12-11, ADR-0015; "each person's own" is my recommendation and is open as QST-WHOSE-CHOICE)
+- [ ] Not done for model choice: no real model was called, and the picker and the owner's table have not been looked at in a browser
+- [ ] Every model gets the same 8,000 tokens to write; Gemini 4 Hydrogen wrote up to 8,500 in the trial, so its answers can be cut off (TD-8)
 - [ ] PDF upload
 - [ ] Private rooms and study groups
 - [ ] Slides, images and scanned pages

@@ -7,23 +7,22 @@
 //     token counts times list price.
 //   - A model that is not in the list below is priced like the dearest one that is.
 // The limit may then stop the TA a little early. It will not stop it late.
+import { MODELS } from "../shared/models.ts";
 
-/** US dollars per million tokens (input, output), from OpenRouter's public model list on 2026-12-11. */
-export const LIST_PRICES: Record<string, readonly [number, number]> = {
-  "anthropic/claude-haiku-5.5": [0.1, 0.5],
-  "anthropic/claude-sonnet-5.5": [2, 10],
-  "anthropic/claude-opus-5.5": [4, 20],
-  "openai/gpt-6-luna": [0.1, 0.5],
-  "openai/gpt-6.1-terra": [1, 5],
-  "openai/gpt-6.2-sol": [2, 10],
-  "openai/gpt-6.3-astra": [8, 40],
-  "google/gemini-4-hydrogen": [1.5, 7.5],
-  "google/gemini-4-neon": [3, 15],
-  "google/gemini-4-carbon": [4, 20],
-};
+/**
+ * US dollars per million tokens (input, output), from OpenRouter's public model list on
+ * 2026-12-11. The models and their prices are written once, in src/shared/models.ts, which
+ * is also the list the owner chooses from (ADR-0015).
+ */
+export const LIST_PRICES: Record<string, readonly [number, number]> = Object.fromEntries(
+  MODELS.map((m) => [m.id, [m.inputPrice, m.outputPrice] as const]),
+);
 
 /** For a model the list does not know: the dearest price on it. */
-export const UNKNOWN_MODEL_PRICE: readonly [number, number] = [8, 40];
+export const UNKNOWN_MODEL_PRICE: readonly [number, number] = [
+  Math.max(...MODELS.map((m) => m.inputPrice)),
+  Math.max(...MODELS.map((m) => m.outputPrice)),
+];
 
 export interface CallUsage {
   model: string;

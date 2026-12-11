@@ -4,6 +4,7 @@
 // every request, so without it the page can read and change nothing.
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import { useEffect, useState, type FormEvent } from "react";
+import { MODELS } from "../shared/models.ts";
 import type { AdminSettingsResponse } from "../shared/protocol.ts";
 import { apiUrl } from "./config.ts";
 
@@ -31,10 +32,14 @@ export function Admin() {
   const [settings, setSettings] = useState<AdminSettingsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Says that the list of models was stored: unlike the switch and the limit, a saved list
+  // looks the same as before the click.
+  const [saved, setSaved] = useState(false);
 
   async function call(method: "GET" | "POST", patch?: Partial<AdminSettingsResponse>) {
     setBusy(true);
     setError(null);
+    setSaved(false);
     try {
       const res = await fetch(apiUrl("/api/admin/settings"), {
         method,
@@ -53,6 +58,7 @@ export function Admin() {
       }
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
       setSettings(body);
+      setSaved(Boolean(patch?.allowedModels));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -100,6 +106,13 @@ export function Admin() {
               </p>
             </>
           )}
+          <ModelList
+            allowed={settings.allowedModels}
+            defaultModel={settings.defaultModel}
+            disabled={busy}
+            onSave={(allowedModels, defaultModel) => call("POST", { allowedModels, defaultModel })}
+          />
+          {saved && <p className="status">Saved. Open rooms show the new list at once.</p>}
         </>
       )}
       {error && <p className="error">{error}</p>}
@@ -176,6 +189,92 @@ function DailyLimit(props: { dollars: number; disabled: boolean; onSave: (dollar
           Save
         </button>
       </span>
+    </form>
+  );
+}
+
+/**
+ * Which models the people in a room may choose, and which one answers a person who has not
+ * chosen (ADR-0015). The list is the server's own (src/shared/models.ts): each model is there
+ * with its price, because the daily limit counts by it.
+ */
+function ModelList(props: {
+  allowed: string[];
+  defaultModel: string;
+  disabled: boolean;
+  onSave: (allowed: string[], defaultModel: string) => void;
+}) {
+  const [allowed, setAllowed] = useState(props.allowed);
+  const [defaultModel, setDefaultModel] = useState(props.defaultModel);
+  // Show what the server holds whenever it answers.
+  useEffect(() => {
+    setAllowed(props.allowed);
+    setDefaultModel(props.defaultModel);
+  }, [props.allowed, props.defaultModel]);
+
+  const ticked = (id: string) => allowed.includes(id);
+  const toggle = (id: string) => setAllowed(ticked(id) ? allowed.filter((m) => m !== id) : [...allowed, id]);
+  // Sent in the list's order, whatever order they were ticked in.
+  const chosen = MODELS.filter((m) => ticked(m.id)).map((m) => m.id);
+  const changed = defaultModel !== props.defaultModel || chosen.join() !== MODELS.filter((m) => props.allowed.includes(m.id)).map((m) => m.id).join();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    props.onSave(chosen, defaultModel);
+  }
+  return (
+    <form onSubmit={submit} className="models">
+      <strong>Models</strong>
+      <div className="hint">
+        People in a room choose among the ticked models. The default answers anyone who has not chosen. Prices are
+        in US dollars for a million tokens, reading / writing; the daily limit counts every model by its price.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Offered</th>
+            <th>Model</th>
+            <th>Price</th>
+            <th>Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MODELS.map((m) => (
+            <tr key={m.id}>
+              <td>
+                {/* The default is always offered, so its box cannot be unticked. */}
+                <input
+                  type="checkbox"
+                  aria-label={`Offer ${m.name}`}
+                  checked={ticked(m.id)}
+                  disabled={m.id === defaultModel}
+                  onChange={() => toggle(m.id)}
+                />
+              </td>
+              <td>
+                {m.name}
+                {!m.tried && <span className="hint"> (not tried as a TA yet)</span>}
+              </td>
+              <td>
+                ${m.inputPrice} / ${m.outputPrice}
+              </td>
+              <td>
+                <input
+                  type="radio"
+                  name="default-model"
+                  aria-label={`${m.name} is the default`}
+                  checked={m.id === defaultModel}
+                  disabled={!ticked(m.id)}
+                  onChange={() => setDefaultModel(m.id)}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="submit" disabled={props.disabled || !changed}>
+        Save models
+      </button>
     </form>
   );
 }

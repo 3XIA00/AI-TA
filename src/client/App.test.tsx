@@ -340,7 +340,74 @@ describe("the message box and attached files (ADR-0014)", () => {
   });
 });
 
+const SONNET = "anthropic/claude-sonnet-5.5"; // the server's model until the owner chooses another
+const HAIKU = "anthropic/claude-haiku-5.5";
+/** Put the owner's settings back as a new server has them, for the tests that follow. */
+const resetOwnerSettings = async () =>
+  void (await app.settings.update({ taOn: false, allowedModels: null, defaultModel: null }));
+
+describe("choosing a model in a room (ADR-0015)", () => {
+  afterEach(resetOwnerSettings);
+
+  it("shows the choice only once the owner offers two models, and names the model under the answer it wrote", async () => {
+    await app.settings.update({ taOn: true });
+    const roomId = await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    const box = await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+    // One model: nothing to choose, so nothing is shown.
+    expect(screen.queryByLabelText("Model that answers you")).toBeNull();
+
+    // The owner offers a second model while the room is open.
+    await act(async () => void (await app.settings.update({ allowedModels: [SONNET, HAIKU], defaultModel: SONNET })));
+    const picker = (await screen.findByLabelText("Model that answers you", {}, { timeout: 10_000 })) as HTMLSelectElement;
+    expect(picker.value).toBe(SONNET);
+    expect([...picker.options].map((o) => o.textContent)).toEqual(["Claude Sonnet 5.5 (default)", "Claude Haiku 5.5"]);
+
+    fireEvent.change(picker, { target: { value: HAIKU } });
+    // The page shows the choice once the server has stored it with this person.
+    await waitFor(() => expect(picker.value).toBe(HAIKU), { timeout: 10_000 });
+    const { rows } = await pool.query("SELECT model FROM participants WHERE room_id = $1 AND kind = 'human'", [roomId]);
+    expect(rows).toEqual([{ model: HAIKU }]);
+
+    fireEvent.change(box, { target: { value: "what is a base case?" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    await waitFor(
+      () => expect(document.querySelector(".messages li.agent .who")?.textContent).toContain("· Claude Haiku 5.5"),
+      { timeout: 10_000 },
+    );
+  });
+});
+
 describe("owner page", () => {
+  it("lets the owner tick a second model and make it the default; rooms are then offered both (ADR-0015)", async () => {
+    localStorage.clear(); // no password remembered from another test
+    try {
+      jsdom.reconfigure({ url: `http://localhost:${port}/#/admin` });
+      render(<App />);
+      fireEvent.change(screen.getByLabelText("Admin password"), { target: { value: ADMIN } });
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Unlock" })));
+
+      // As the server starts: its own model, offered alone and the default.
+      const sonnet = (await screen.findByLabelText("Offer Claude Sonnet 5.5", {}, { timeout: 10_000 })) as HTMLInputElement;
+      expect(sonnet.checked).toBe(true);
+      expect(sonnet.disabled).toBe(true); // the default cannot be taken off the list
+      const haikuDefault = screen.getByLabelText("Claude Haiku 5.5 is the default") as HTMLInputElement;
+      expect(haikuDefault.disabled).toBe(true); // not offered yet, so it cannot be the default
+
+      fireEvent.click(screen.getByLabelText("Offer Claude Haiku 5.5"));
+      fireEvent.click(haikuDefault);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save models" })));
+
+      expect(await screen.findByText(/^Saved\./, {}, { timeout: 10_000 })).toBeTruthy();
+      expect(app.ta!.models).toEqual({ offered: [HAIKU, SONNET], defaultModel: HAIKU });
+    } finally {
+      await resetOwnerSettings();
+      localStorage.clear(); // the page remembers the password; the next test types it again
+    }
+  });
+
   it("lets the owner change the daily limit in dollars and shows the limit that now applies (ADR-0011)", async () => {
     // On a deployed server this page is the only place the owner can change the limit.
     jsdom.reconfigure({ url: `http://localhost:${port}/#/admin` });
