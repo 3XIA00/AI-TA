@@ -67,4 +67,18 @@ CREATE TABLE IF NOT EXISTS settings (
   value       jsonb NOT NULL,
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- What each model call cost (ADR-0011), for the daily limit in dollars. Kept here so the
+-- count survives a restart. Counts only: nothing that was said, and not which room.
+CREATE TABLE IF NOT EXISTS model_calls (
+  id                 bigserial PRIMARY KEY,
+  at                 timestamptz NOT NULL DEFAULT now(),
+  ta_name            text NOT NULL,
+  purpose            text NOT NULL CHECK (purpose IN ('reply', 'decision')),
+  model              text NOT NULL,
+  prompt_tokens      integer NOT NULL,
+  completion_tokens  integer NOT NULL,
+  cost_usd           numeric(12, 6) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS model_calls_by_time ON model_calls (ta_name, at);
 `;

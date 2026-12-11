@@ -34,7 +34,7 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
 - An owner page at `#/admin`, behind a password, with one switch that turns the TA on or off. It is off by default, so a fresh server never spends money by surprise.
-- Limits on cost: 20 TA replies an hour in one room, 300 a day in total.
+- Limits on cost: 20 TA replies an hour in one room, 300 a day in total, and 2 US dollars a day in total. The server counts what each model call cost and keeps the count in the database; the owner page shows what was spent today. This count is the only spending limit there is, because the key the project runs on cannot carry one.
 
 **What does not exist yet**
 
@@ -74,7 +74,8 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 | `START_CODE` | on the deployed server | The code a person must type to create a class. Without it anyone who can reach the server can create one: fine on your own machine, not on the internet. |
 | `GITHUB_TOKEN` | before many people use this | Raises GitHub's limit on reading repositories from 60 requests an hour to 5,000. It needs no permissions; public repositories are readable without it. |
 | `AGENT_NAME` | no | The TA's display name. Default `TA`. |
-| `AGENT_MODEL` | no | The model to call. Default `anthropic/claude-haiku-5.5`. |
+| `AGENT_MODEL` | no | The model that teaches. Default `anthropic/claude-sonnet-5.5`, chosen after the model trial (ADR-0011). |
+| `DAILY_DOLLARS` | no | The TA stops for the day once its model calls have cost this many US dollars. Default 2. |
 | `AGENT_DECISION_MODEL` | no | The small model asked, in a room with several people, whether the TA should answer. Default `anthropic/claude-haiku-5.5`. |
 | `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
 | `PORT` / `SERVER_PORT` | no | The server's port. Default `3001`. |
@@ -103,6 +104,7 @@ Every decision is written down before it is built, as a numbered record in [`doc
 
 - [ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md): the change of purpose, from a grading TA to a learning TA
 - [ADR-0010](docs/adr/0010-build-plan-for-the-learning-ta-phase-1.md): the plan for phase 1
+- [ADR-0011](docs/adr/0011-the-tas-default-model-from-the-first-model-trial.md): the model trial, the default model (Claude Sonnet 5.5) and the daily limit in dollars
 - [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
 - [ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md): the base, adapted from Agent Rooms
 - [ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md): the start code, reading a repository, and keeping other people's text apart from the TA's instructions

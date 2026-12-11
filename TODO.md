@@ -9,7 +9,9 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## Waiting on 3XIA00
 
 - [x] Answer the two questions in **ADR-0010** (2026-12-11: in a shared room the model decides whether the TA replies; the model trial may spend up to 5 US dollars)
-- [ ] **Choose the TA's default model**: open `scripts/ephemeral/out/2026-12-11-model-trial/index.html` in a browser, look at the pictures five models drew, and answer the one question in **ADR-0011**.
+- [x] **Choose the TA's default model** (2026-12-11: Claude Sonnet 5.5, ADR-0011).
+- [ ] Say whether 2 US dollars a day is the right spending limit for the TA (ADR-0011, Decision 3). Change it with `DAILY_DOLLARS` in `.env`.
+- [ ] Have one real conversation with the TA (it needs `ADMIN_TOKEN`, below) and compare the owner page's "spent today" with OpenRouter's dashboard. No real call has been made by the TA itself yet.
 - [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
 - [x] Say whether there is a deadline for something to show (2026-12-11: none today).
 - [ ] Check one reading in ADR-0009's Decision: I took your answer on resources to mean phase 1 has pasted text and links only, and PDF upload comes after.
@@ -42,7 +44,8 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] In a shared room a small model decides whether the TA replies; alone, the TA always replies; a message that names the TA always gets a reply; the page says how (2026-12-11; closes TD-7)
 - [x] The TA waits for a quiet moment, may decline with `[no reply]`, and no longer loses a message sent while it was writing (2026-12-11; from 3XIA00's work in Agent Rooms, its ADR-0013)
 - [x] When the model call fails, one plain note instead of silence; a different note when trying again will not help (2026-12-11)
-- [ ] A limit in dollars a day, counted by the server from what each call cost, before a model stronger than Haiku is the default (ADR-0011)
+- [x] A limit in dollars a day (default 2, `DAILY_DOLLARS`), counted by the server from what each call cost and kept in the database; the owner page shows it (2026-12-11, ADR-0011)
+- [x] The default model is Claude Sonnet 5.5, 3XIA00's choice after the trial; Haiku 5.5 makes the small decision (2026-12-11, ADR-0011)
 - [ ] One real conversation with the full method, read by 3XIA00: does it teach the way the skill does in Claude's app?
 
 ### L4: static diagrams

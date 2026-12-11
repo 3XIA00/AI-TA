@@ -230,6 +230,8 @@ async function handleAdmin(ctx: Context, req: IncomingMessage, res: ServerRespon
     repliesToday: (await ctx.ta?.repliesToday()) ?? 0,
     perDay: ctx.ta?.limits.perDay ?? 0,
     perRoomPerHour: ctx.ta?.limits.perRoomPerHour ?? 0,
+    spentToday: (await ctx.ta?.spentToday()) ?? null,
+    dollarsPerDay: ctx.ta?.limits.dollarsPerDay ?? 0,
     roomCount: await ctx.rooms.countRooms(),
   };
   sendJson(res, 200, body);

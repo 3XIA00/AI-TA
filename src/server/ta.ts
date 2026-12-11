@@ -8,7 +8,9 @@
 //   - Only while the owner's switch is on (SettingsStore.taOn).
 //   - It joins a room on the first human message there.
 //   - Never replies to agents (its own echo included), only to humans.
-//   - Caps: N replies per room per hour, M per day overall; one notice when a cap is hit.
+//   - Caps: N replies per room per hour, M per day overall, and D dollars per day overall
+//     (ADR-0011: the key cannot carry a limit, so this one is the only cap on spending);
+//     one notice when a cap is hit.
 //   - Its first reply in a room tells people the hourly limit, once.
 //   - When it answers (ADR-0010 step L3; the waiting and the "[no reply]" are taken from
 //     Agent Rooms at 40ede5e, its ADR-0013):
@@ -45,6 +47,13 @@ export interface TaOptions {
   /** Agent Rooms ADR-0009 QST-DEMO-CAPS = A */
   perRoomPerHour?: number;
   perDay?: number;
+  /**
+   * US dollars the model calls have cost today (src/server/spending.ts). Unset: only the
+   * limits on the number of replies apply, as before ADR-0011.
+   */
+  spentToday?: () => Promise<number>;
+  /** The TA stops for the day once `spentToday` reaches this. */
+  dollarsPerDay?: number;
   /** Questions to the small model per room per hour. Past it, only a message that names the TA is answered. */
   decisionsPerRoomPerHour?: number;
   historySize?: number;
@@ -75,7 +84,7 @@ const NEEDS_THE_OWNER: LlmErrorKind[] = ["bad-key", "out-of-credit", "bad-reques
 export class TeachingAssistant {
   readonly #rooms: RoomService;
   readonly #settings: SettingsStore;
-  readonly #o: Required<Omit<TaOptions, "decideReply">> & Pick<TaOptions, "decideReply">;
+  readonly #o: Required<Omit<TaOptions, "decideReply" | "spentToday">> & Pick<TaOptions, "decideReply" | "spentToday">;
   readonly #turns = new Map<string, RoomTurnState>();
   /** "roomId:kind of notice" → when it was last posted (one per window). */
   readonly #noticeAt = new Map<string, number>();
@@ -92,6 +101,7 @@ export class TeachingAssistant {
       ...options,
       perRoomPerHour: options.perRoomPerHour ?? 20,
       perDay: options.perDay ?? 300,
+      dollarsPerDay: options.dollarsPerDay ?? 2,
       decisionsPerRoomPerHour: options.decisionsPerRoomPerHour ?? 60,
       historySize: options.historySize ?? 50,
       quietMs: options.quietMs ?? 3_000,
@@ -105,7 +115,12 @@ export class TeachingAssistant {
   }
 
   get limits() {
-    return { perRoomPerHour: this.#o.perRoomPerHour, perDay: this.#o.perDay };
+    return { perRoomPerHour: this.#o.perRoomPerHour, perDay: this.#o.perDay, dollarsPerDay: this.#o.dollarsPerDay };
+  }
+
+  /** US dollars spent on model calls today, or null when this server does not count them. */
+  async spentToday(): Promise<number | null> {
+    return this.#o.spentToday ? this.#o.spentToday() : null;
   }
 
   start(): void {
@@ -281,10 +296,13 @@ export class TeachingAssistant {
         `(I've reached my limit of ${this.#o.perRoomPerHour} replies an hour in this conversation. Your messages are saved; come back a bit later and we can continue.)`);
       return false;
     }
+    // The limit in dollars (ADR-0011) is checked before any model is asked, the small one
+    // included. One call can take the day's total a little past it; the next is refused.
+    const spent = await this.spentToday();
     const today = await this.#rooms.countAgentMessages(this.name, startOfUtcDay());
-    if (today >= this.#o.perDay) {
+    if (today >= this.#o.perDay || (spent !== null && spent >= this.#o.dollarsPerDay)) {
       await this.#noticeOnce(roomId, "day", me, 24 * HOUR,
-        "(I've used up today's replies across the whole site. Your messages are saved; come back tomorrow and we can continue.)");
+        "(I've reached today's limit across the whole site. Your messages are saved; come back tomorrow and we can continue.)");
       return false;
     }
     return true;

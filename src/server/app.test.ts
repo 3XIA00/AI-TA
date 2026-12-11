@@ -457,6 +457,7 @@ describe("Regression tests", () => {
       expect(rows.map((r) => r.table_name)).toEqual([
         "classes",
         "messages",
+        "model_calls",
         "participants",
         "resources",
         "rooms",

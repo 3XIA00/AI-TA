@@ -135,5 +135,9 @@ export interface AdminSettingsResponse {
   repliesToday: number;
   perDay: number;
   perRoomPerHour: number;
+  /** US dollars spent on model calls today (UTC), or null when this server does not count them. */
+  spentToday: number | null;
+  /** The TA stops for the day when `spentToday` reaches this (ADR-0011). */
+  dollarsPerDay: number;
   roomCount: number;
 }

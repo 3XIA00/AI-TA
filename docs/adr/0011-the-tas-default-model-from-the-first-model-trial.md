@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # The TA's default model, from the first model trial
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: Five models taught the same three things with the translated `vibe-learn` skill; all were factually right and all followed the page's drawing rules, for 0.35 to 0.45 US dollars in total. The plan's biggest unknown is answered at the mechanical level: models outside Claude's app can produce the diagrams. Which model becomes the default is 3XIA00's choice after looking at the pictures; I recommend Claude Sonnet 5.5, with GPT-6.2 Sol as the cheaper alternative.
+**TL;DR**: Five models taught the same three things with the translated `vibe-learn` skill; all were factually right and all followed the page's drawing rules, for 0.35 to 0.45 US dollars in total. The plan's biggest unknown is answered at the mechanical level: models outside Claude's app can produce the diagrams. **Decided by 3XIA00 on 2026-12-11: the default is Claude Sonnet 5.5.** Because the key cannot carry a spending limit, the server now counts what each call cost and stops the TA at 2 US dollars a day.
 
 ### Where the outputs are
 
@@ -112,7 +112,7 @@ The difference is the six calls to the two GPT models, for which OpenRouter repo
 ## Questions
 
 ### QST-DEFAULT-MODEL: Which model is the TA's default?
-- Status: unanswered
+- Status: answered
 - Why asking: The TA needs one model until class owners can offer a list (after login). The trial gives cost, speed and correctness; the pictures are for you to judge.
 - Need: pick a letter after looking at `scripts/ephemeral/out/2026-12-11-model-trial/index.html` (or override — an answer in any shape is complete)
 
@@ -128,14 +128,25 @@ Options:
 
 **B — claude-sonnet-5.5.** *Rationale*: Sonnet's answers did the thing the method exists for: they found what the learner had wrong and built the example around it (a search that actually moves `lo`; the learner's own fix shown failing; the bars-over-addresses picture). Having looked at the pictures, Sol's are a little tidier and Sonnet's teach more, and both are clear. The difference is worth 2 to 3 cents a reply to me. Sonnet's one fault, the unrequested quiz question, is a matter of instructions and can be corrected there. Sol is the strong alternative: half the cost, faster, and it never broke a rule. *Confidence*: medium. One run per case, and I am a Claude model. *If wrong*: if the pictures look alike to you in what they teach, or cost on a key you cannot limit matters more than depth, this flips to A, and Sonnet becomes one of the models a class owner may offer. If Sonnet's plainer look bothers you, also A.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+B. I think sol and sonnect 5.5 are very close. Considering I personally prefer claude a bit, lets set default to sonnect 5.5.
 
 ---
 
 ## Decision
 
-Not yet decided. Waiting for 3XIA00 to look at the pictures and answer.
+**1. The TA's default model is `anthropic/claude-sonnet-5.5`** (QST-DEFAULT-MODEL = B). 3XIA00 found Sol and Sonnet 5.5 very close and chose Sonnet. It is `DEFAULT_MODEL` in `src/agent/llm.ts`; `AGENT_MODEL` in the environment still overrides it. Replies are asked for at medium effort, as in the trial.
+
+**2. The small model that decides whether to reply in a shared room is `anthropic/claude-haiku-5.5`** (the assumption above, not contested). `AGENT_DECISION_MODEL` overrides it.
+
+**3. The server stops the TA at 2 US dollars a day.** This is my choice of number, for 3XIA00 to change: `DAILY_DOLLARS` in the environment.
+
+- Why a limit in dollars: the key is the professor's and cannot carry a limit at OpenRouter, so nothing else caps spending. The limits on the number of replies (20 an hour in a room, 300 a day) were set for a model that costs a hundredth of this one, and stay as they are.
+- Why 2: at 5 to 9 cents a reply it is 20 to 40 replies a day, enough for one person trying lessons, and a week of forgetting about it costs 14 dollars and not the key.
+- How it is counted: every answered call is written to the database with its tokens and cost (`model_calls`; no text, no room). The count is in the database because a free Render server restarts whenever it has been idle, and a count in memory would start again from zero. The cost counted is the higher of what OpenRouter reports and token counts times list price, and an unknown model is priced like the dearest known one (`src/agent/prices.ts`), so the limit can stop the TA a little early and not late. One call can take the day past the limit; the next is refused.
+- What people see: at the limit the TA says once in a room that it has reached today's limit. The owner page shows what was spent today and the limit.
+
+**4. Sol stays the first alternative.** When class owners can offer a list of models (after login, ADR-0010), the trial's table is the starting list.
 
 ---
 
@@ -150,9 +161,11 @@ Not yet decided. Waiting for 3XIA00 to look at the pictures and answer.
 
 ## Action Items
 
-- [ ] 3XIA00: open `scripts/ephemeral/out/2026-12-11-model-trial/index.html` in a browser, look at the pictures, answer QST-DEFAULT-MODEL
+- [x] 3XIA00: open `scripts/ephemeral/out/2026-12-11-model-trial/index.html` in a browser, look at the pictures, answer QST-DEFAULT-MODEL (2026-12-11)
 - [ ] 3XIA00: check the trial's cost on the OpenRouter dashboard
-- [ ] Colloquy 5.2: after the answer, set the default model and the limits in step L3
+- [x] Colloquy 5.2: after the answer, set the default model and the limits (2026-12-11: Sonnet 5.5, and 2 dollars a day counted by the server)
+- [ ] 3XIA00: say whether 2 dollars a day is the right limit
+- [ ] Colloquy 5.2: one real conversation with the TA on the chosen model has not happened yet. The path from OpenRouter's answer to the count in the database is tested only against the answers saved from the trial; the first real reply should be checked against the owner page's "spent today".
 
 ---
 
@@ -169,6 +182,12 @@ Not yet decided. Waiting for 3XIA00 to look at the pictures and answer.
 - Contributors: Colloquy 5.2 (claude-fable-5-2)
 - Changes: results, cost, doubts, one question
 - Outcome: Draft
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00 answered QST-DEFAULT-MODEL in the file (B), and said the key cannot carry a limit
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Decision written: Sonnet 5.5 as the default, Haiku 5.5 for the small decision, and a limit of 2 dollars a day counted by the server
+- Outcome: Accepted
 
 ---
 

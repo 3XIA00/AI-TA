@@ -87,6 +87,12 @@ export function Admin() {
             Replies today: {settings.repliesToday} / {settings.perDay} · per conversation: up to{" "}
             {settings.perRoomPerHour} an hour · conversations: {settings.roomCount}
           </p>
+          {settings.spentToday !== null && (
+            <p className="status">
+              Spent on the model today: ${settings.spentToday.toFixed(2)} of ${settings.dollarsPerDay.toFixed(2)}. At
+              the limit the TA stops until midnight UTC.
+            </p>
+          )}
         </>
       )}
       {error && <p className="error">{error}</p>}

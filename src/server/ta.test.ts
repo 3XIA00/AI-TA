@@ -12,6 +12,7 @@ import { LlmError, type GenerateReply } from "../agent/llm.ts";
 import type { ChatMessage, CreateClassResponse, NewResource, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
+import { SpendingLedger } from "./spending.ts";
 import { MATERIAL_WITH_ORDERS, STAND_IN_COMMIT, standInRepository } from "./testing.ts";
 
 const ADMIN = `admin-${randomUUID()}`;
@@ -20,6 +21,8 @@ let pool: pg.Pool;
 const servers: RoomServer[] = [];
 const sockets: WebSocket[] = [];
 const createdRooms: string[] = [];
+/** TA names whose spending rows a test wrote, to delete afterwards. */
+const ledgerNames: string[] = [];
 
 beforeAll(async () => {
   loadEnv();
@@ -41,6 +44,7 @@ afterAll(async () => {
     await pool.query("DELETE FROM classes WHERE id IN (SELECT class_id FROM rooms WHERE id = ANY($1))", [createdRooms]);
   }
   await pool.query("DELETE FROM settings WHERE key LIKE 'test-%'");
+  if (ledgerNames.length) await pool.query("DELETE FROM model_calls WHERE ta_name = ANY($1)", [ledgerNames]);
   await pool?.end();
 });
 
@@ -55,6 +59,8 @@ async function startServer(
     generateReply?: GenerateReply;
     decideReply?: GenerateReply;
     decisionsPerRoomPerHour?: number;
+    spentToday?: () => Promise<number>;
+    dollarsPerDay?: number;
     /** How long the TA waits for the room to go quiet. Short by default so tests are quick. */
     quietMs?: number;
   } = {},
@@ -68,6 +74,8 @@ async function startServer(
       generateReply: opts.generateReply ?? echo,
       decideReply: opts.decideReply,
       decisionsPerRoomPerHour: opts.decisionsPerRoomPerHour,
+      spentToday: opts.spentToday,
+      dollarsPerDay: opts.dollarsPerDay,
       quietMs: opts.quietMs ?? 20,
       perRoomPerHour: opts.perRoomPerHour,
       log: () => {},
@@ -467,6 +475,73 @@ describe("when the TA answers (ADR-0010, step L3)", () => {
     friend.say("why the longest prefix?");
     await waitFor(() => friend.agentReplies().length === 1);
     expect(friend.agentReplies()[0]).toContain("sending again won't help");
+  });
+});
+
+describe("the daily limit in dollars (ADR-0011)", () => {
+  // The key this project runs on cannot be given a limit at OpenRouter, so this count is the
+  // only thing between a busy day and an empty key.
+
+  /** A server whose stand-in model "costs" 6 cents a reply, with a limit of 10 cents a day. */
+  async function serverWithSpending(scope = `test-${randomUUID()}`) {
+    const taName = `TA-${scope.slice(-8)}`;
+    ledgerNames.push(taName);
+    const ledger = new SpendingLedger(pool, taName);
+    let calls = 0;
+    const generateReply: GenerateReply = async () => {
+      calls++;
+      // What a reply by the default model costs with a large class: 20,000 tokens in, 2,000 out.
+      await ledger.record("reply", {
+        model: "anthropic/claude-sonnet-5.5",
+        promptTokens: 20_000,
+        completionTokens: 2_000,
+        reportedCost: 0.06,
+      });
+      return "an answer";
+    };
+    const server = await startServer({ scope, generateReply, spentToday: () => ledger.today(), dollarsPerDay: 0.1 });
+    return { ...server, ledger, calls: () => calls };
+  }
+
+  it("stops for the day once the calls have cost the limit, says so once, and shows the owner the figures", async () => {
+    const { app, base, calls } = await serverWithSpending();
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    for (const [i, text] of ["a", "b"].entries()) {
+      friend.say(text);
+      await waitFor(() => friend.agentReplies().length === i + 1);
+    }
+    // 12 cents spent, past the 10 allowed: the next message is not sent to the model.
+    friend.say("c");
+    await waitFor(() => friend.agentReplies().length === 3);
+    expect(friend.agentReplies()[2]).toContain("reached today's limit");
+    friend.say("d");
+    await settle(300);
+    await app.ta!.idle();
+    expect(friend.agentReplies()).toHaveLength(3);
+    expect(calls()).toBe(2);
+
+    const res = await fetch(`${base}/api/admin/settings`, { headers: { Authorization: `Bearer ${ADMIN}` } });
+    expect(await res.json()).toMatchObject({ spentToday: 0.12, dollarsPerDay: 0.1 });
+  });
+
+  it("still holds after the server restarts, which a free Render server does whenever it has been idle", async () => {
+    const first = await serverWithSpending();
+    await admin(first.base, { taOn: true });
+    const roomId = await createRoom(first.base);
+    const friend = await friendIn(first.base, roomId);
+    for (const [i, text] of ["a", "b"].entries()) {
+      friend.say(text);
+      await waitFor(() => friend.agentReplies().length === i + 1);
+    }
+
+    const restarted = await serverWithSpending(first.scope);
+    const again = await friendIn(restarted.base, roomId);
+    again.say("c");
+    await waitFor(() => again.agentReplies().length === 1);
+    expect(again.agentReplies()[0]).toContain("reached today's limit");
+    expect(restarted.calls()).toBe(0); // the model was not asked: the count came from the database
   });
 });
 

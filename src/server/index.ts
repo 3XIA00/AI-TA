@@ -14,17 +14,20 @@
 //   AGENT_NAME                 the in-server agent's display name (default "TA")
 //   AGENT_MODEL                the model it calls (default in src/agent/llm.ts)
 //   AGENT_DECISION_MODEL       the small model asked, in a room with several people, whether
-//                              the TA should answer (default: the same default; ADR-0010)
+//                              the TA should answer (default in src/agent/llm.ts; ADR-0010)
+//   DAILY_DOLLARS              the TA stops for the day once its model calls have cost this
+//                              many US dollars (default 2; ADR-0011)
 //   ADMIN_TOKEN                password for the owner's page (#/admin); unset = disabled
 //   GITHUB_TOKEN               optional; raises GitHub's limit on reading repositories from
 //                              60 requests an hour to 5,000. Needs no permissions at all.
 //   START_CODE                 the code people must give to create a class
 //                              (ADR-0008); unset = anyone can start one
 import { loadInstructions } from "../agent/instructions.ts";
-import { openRouterReplier } from "../agent/llm.ts";
+import { DEFAULT_DECISION_MODEL, DEFAULT_MODEL, openRouterReplier } from "../agent/llm.ts";
 import { createRoomServer, DEFAULT_ALLOWED_ORIGINS } from "./app.ts";
 import { createPool, loadEnv, migrate } from "./db.ts";
 import { githubReader } from "./github.ts";
+import { SpendingLedger } from "./spending.ts";
 
 loadEnv();
 const port = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 3001);
@@ -37,24 +40,33 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 const openRouterKey = process.env.OPENROUTER_KEY;
 const agentName = process.env.AGENT_NAME || "TA";
+// The key cannot carry a spending limit at OpenRouter, so the server counts what each call
+// cost and stops the TA for the day at DAILY_DOLLARS (ADR-0011).
+const ledger = new SpendingLedger(pool, agentName);
+const dailyDollars = Number(process.env.DAILY_DOLLARS);
 const ta = openRouterKey
   ? {
       name: agentName,
+      spentToday: () => ledger.today(),
+      dollarsPerDay: Number.isFinite(dailyDollars) && dailyDollars > 0 ? dailyDollars : undefined,
       // What is different about this page, then the vibe-learn method (ADR-0010, step L3).
       instructions: await loadInstructions(agentName),
       // Room for a full explanation with a worked example. Step L4 (drawings) will need more.
       generateReply: openRouterReplier({
         apiKey: openRouterKey,
         model: process.env.AGENT_MODEL || undefined,
+        effort: "medium", // as in the model trial (ADR-0011)
         maxTokens: 3000,
         timeoutMs: 120_000,
+        onUsage: (usage) => ledger.record("reply", usage),
       }),
       // One word is wanted; the rest of the room is for a model that thinks before it answers.
       decideReply: openRouterReplier({
         apiKey: openRouterKey,
-        model: process.env.AGENT_DECISION_MODEL || undefined,
+        model: process.env.AGENT_DECISION_MODEL || DEFAULT_DECISION_MODEL,
         maxTokens: 300,
         timeoutMs: 20_000,
+        onUsage: (usage) => ledger.record("decision", usage),
       }),
     }
   : undefined;
@@ -72,7 +84,7 @@ app.server.listen(port, () => {
   console.log(`pages allowed from: ${allowedOrigins.join(", ")}`);
   console.log(
     ta
-      ? `in-server agent "${agentName}" available; switch is ${app.settings.get().taOn ? "ON" : "OFF"}`
+      ? `in-server agent "${agentName}" available (model ${process.env.AGENT_MODEL || DEFAULT_MODEL}; stops at $${app.ta!.limits.dollarsPerDay} a day); switch is ${app.settings.get().taOn ? "ON" : "OFF"}`
       : "in-server agent disabled (set OPENROUTER_KEY)",
   );
   console.log(process.env.ADMIN_TOKEN ? "owner page enabled" : "owner page disabled (set ADMIN_TOKEN)");

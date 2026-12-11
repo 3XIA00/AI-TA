@@ -4,9 +4,13 @@
 // and every failure it can produce is visible here. Each failure becomes an LlmError with a
 // `kind`, so the harness can explain it in one line instead of crashing.
 import type { ConversationTurn } from "./conversation.ts";
+import type { CallUsage } from "./prices.ts";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-export const DEFAULT_MODEL = "anthropic/claude-haiku-5.5";
+/** The model that teaches: chosen by 3XIA00 after the model trial (ADR-0011, QST-DEFAULT-MODEL = B). */
+export const DEFAULT_MODEL = "anthropic/claude-sonnet-5.5";
+/** The small model asked whether the TA should answer in a shared room (ADR-0010, ADR-0011). */
+export const DEFAULT_DECISION_MODEL = "anthropic/claude-haiku-5.5";
 
 export type LlmErrorKind =
   | "bad-key" // 401: OPENROUTER_KEY wrong or revoked
@@ -34,10 +38,15 @@ export class LlmError extends Error {
 export interface LlmConfig {
   apiKey: string;
   model?: string;
-  /** Haiku 5.5 at low effort (Agent Rooms ADR-0003 QST-AGENT-MODEL). */
+  /** Default "low" (Agent Rooms ADR-0003 QST-AGENT-MODEL). */
   effort?: "low" | "medium" | "high";
   maxTokens?: number;
   timeoutMs?: number;
+  /**
+   * Told what every answered call used, before the reply is handed back, so the server can
+   * count the cost (ADR-0011). A failure in it is the caller's to handle: it is awaited.
+   */
+  onUsage?: (usage: CallUsage) => void | Promise<void>;
 }
 
 /** Signature the harness depends on: conversation in, reply text out, may throw LlmError. */
@@ -75,7 +84,11 @@ export function openRouterReplier(config: LlmConfig): GenerateReply {
       throw new LlmError(kindFor(res.status), `OpenRouter ${res.status}: ${detail}`, res.status);
     }
 
-    let data: { choices?: Array<{ message?: { content?: string | null } }>; error?: { message?: string } };
+    let data: {
+      choices?: Array<{ message?: { content?: string | null } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+      error?: { message?: string };
+    };
     try {
       data = JSON.parse(text);
     } catch {
@@ -84,6 +97,15 @@ export function openRouterReplier(config: LlmConfig): GenerateReply {
     // OpenRouter can report an upstream failure inside a 200 response.
     if (data.error) throw new LlmError("provider-down", `OpenRouter: ${data.error.message ?? "unknown error"}`);
     const reply = data.choices?.[0]?.message?.content?.trim();
+    // Counted before the empty-reply check: a call that came back empty was still paid for.
+    // If the answer carries no token counts, they are estimated from the text, at 3
+    // characters a token, which is on the high side for English.
+    await config.onUsage?.({
+      model: body.model,
+      promptTokens: data.usage?.prompt_tokens ?? Math.ceil(JSON.stringify(body.messages).length / 3),
+      completionTokens: data.usage?.completion_tokens ?? Math.ceil((reply?.length ?? 0) / 3),
+      reportedCost: typeof data.usage?.cost === "number" ? data.usage.cost : null,
+    });
     if (!reply) throw new LlmError("empty-reply", "The model returned no text.");
     return reply;
   };
