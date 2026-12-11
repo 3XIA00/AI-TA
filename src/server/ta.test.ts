@@ -610,6 +610,24 @@ describe("Regression tests", () => {
     expect(friend.agentReplies()[1]).toBe("echo: Mina: two");
   });
 
+  it("posts an answer longer than a person's message may be (a long answer was dropped without a word)", async () => {
+    // Bug (found 2026-12-11 while starting step L4, before any learner met it): the limit of
+    // 4,000 characters on a message applied to the TA's own answers too. A longer one was
+    // refused when the TA tried to post it, the error went to the server's log, and the
+    // learner got nothing, although the model call had been paid for. An answer with a
+    // drawing is 4,000 to 8,000 characters, so every such answer would have been lost.
+    // Fixed by giving the TA's messages their own, larger limit.
+    const long = `${"A step of the worked example. ".repeat(200)}The end.`; // about 6,000 characters
+    const { base } = await startServer({ generateReply: async () => long });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.say("show me every step");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(friend.agentReplies()[0]).toContain("The end.");
+    expect(friend.agentReplies()[0]!.length).toBeGreaterThan(6_000);
+  });
+
   it("asks for the remark that the TA's wording may differ from the course's once in a room, not in every answer", () => {
     // Bug (seen by 3XIA00 in the TA's first real conversation, 2026-12-11, and again in the
     // live check for ADR-0012): in a class without resources every answer ended with "my

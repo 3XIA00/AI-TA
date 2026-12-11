@@ -57,6 +57,12 @@ export interface RoomInfo {
 }
 
 export const MAX_MESSAGE_LENGTH = 4000;
+/**
+ * The TA's own messages may be longer than a person's: an answer with a worked example and
+ * a drawing is several thousand characters (ADR-0013). Still bounded, so that one runaway
+ * answer cannot fill the database or the page.
+ */
+export const MAX_AGENT_MESSAGE_LENGTH = 60_000;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 export const MAX_CLASS_NAME_LENGTH = 80;
 export const MAX_RESOURCE_TITLE_LENGTH = 120;

@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type pg from "pg";
 import {
+  MAX_AGENT_MESSAGE_LENGTH,
   MAX_DISPLAY_NAME_LENGTH,
   MAX_MESSAGE_LENGTH,
   type ChatMessage,
@@ -186,8 +187,10 @@ export class RoomService {
   async postMessage(participant: Participant, body: string): Promise<ChatMessage> {
     const text = body.trim();
     if (!text) throw new RoomError("Messages can't be empty.");
-    if (text.length > MAX_MESSAGE_LENGTH) {
-      throw new RoomError(`Messages can be at most ${MAX_MESSAGE_LENGTH} characters.`);
+    // A person's message and the TA's have different limits (protocol.ts says why).
+    const limit = participant.kind === "agent" ? MAX_AGENT_MESSAGE_LENGTH : MAX_MESSAGE_LENGTH;
+    if (text.length > limit) {
+      throw new RoomError(`Messages can be at most ${limit.toLocaleString("en-US")} characters.`);
     }
     const { rows } = await this.#pool.query<{ id: string; created_at: Date }>(
       `INSERT INTO messages (room_id, participant_id, body) VALUES ($1, $2, $3)
