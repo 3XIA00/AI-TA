@@ -34,7 +34,19 @@ export function createPool(connectionString = databaseUrl()): pg.Pool {
   return new pg.Pool({ connectionString, max: 5 });
 }
 
-/** Apply the schema. Every statement is IF NOT EXISTS, so this is safe to repeat. */
+/**
+ * What migrate() runs. Sent as one string, Postgres runs it as one transaction.
+ *
+ * It starts by taking a lock that lasts until that transaction ends, so migrations started
+ * at the same moment run one after another. Without it, CREATE TABLE IF NOT EXISTS races
+ * with itself on an empty database: two sessions both see "no such table", both create it,
+ * and one dies with a duplicate-key error (regression test in app.test.ts). The number is
+ * arbitrary; it only has to be the same for every caller.
+ * (Exported so that test can run exactly this in a scratch schema.)
+ */
+export const MIGRATION_SQL = `SELECT pg_advisory_xact_lock(7000202612);\n${SCHEMA_SQL}`;
+
+/** Apply the schema. Every statement is IF NOT EXISTS, so this is safe to repeat, and safe to start twice at once. */
 export async function migrate(pool: pg.Pool): Promise<void> {
-  await pool.query(SCHEMA_SQL);
+  await pool.query(MIGRATION_SQL);
 }

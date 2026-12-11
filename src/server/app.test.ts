@@ -1,13 +1,14 @@
 // Integration tests for the room server: a real HTTP + WebSocket server on a random port,
 // real `ws` clients, and the real Postgres in DEV_BRANCH — the Neon `dev` branch
 // (Agent Rooms ADR-0004 QST-TEST-DB = B). Every room a test creates is deleted afterwards.
+import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import type pg from "pg";
 import type { ClientEvent, CreateRoomResponse, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
-import { createPool, loadEnv, migrate } from "./db.ts";
+import { createPool, loadEnv, migrate, MIGRATION_SQL } from "./db.ts";
 
 /** Stands in for https://3xia00.github.io, the GitHub Pages site (Agent Rooms ADR-0007). */
 const PAGES_ORIGIN = "https://pages.example";
@@ -250,5 +251,37 @@ describe("cross-origin use (Agent Rooms ADR-0007: page on GitHub Pages, server o
       fromElsewhere.once("open", () => resolve(101));
     });
     expect(status).toBe(401);
+  });
+});
+
+describe("Regression tests", () => {
+  it("creates the tables once when several processes start on an empty database at the same moment", async () => {
+    // Bug (found 2026-12-11, the first gate run on a brand-new Neon branch): three test files
+    // each called migrate() at once on a database with no tables, and one died with
+    //   duplicate key value violates unique constraint "pg_type_typname_nsp_index"
+    // CREATE TABLE IF NOT EXISTS is not safe against itself: two sessions can both see "no
+    // such table" and both create it. The same would hit two servers starting together on a
+    // fresh database. Fixed by taking a transaction-wide advisory lock first (db.ts), so
+    // concurrent migrations queue up and the later ones find the tables already there.
+    //
+    // The real tables exist by now, so this runs the same SQL in a scratch schema that starts
+    // empty. SET LOCAL lasts for the one transaction the string runs in, which also makes it
+    // work through a connection pooler.
+    const schema = `migrate_race_${randomUUID().replaceAll("-", "")}`;
+    await pool.query(`CREATE SCHEMA ${schema}`);
+    try {
+      const starters = Array.from({ length: 5 }, () =>
+        pool.query(`SET LOCAL search_path TO ${schema}; ${MIGRATION_SQL}`),
+      );
+      const outcomes = await Promise.allSettled(starters);
+      expect(outcomes.filter((o) => o.status === "rejected").map((o) => String(o.reason))).toEqual([]);
+      const { rows } = await pool.query<{ table_name: string }>(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY table_name",
+        [schema],
+      );
+      expect(rows.map((r) => r.table_name)).toEqual(["messages", "participants", "rooms", "settings"]);
+    } finally {
+      await pool.query(`DROP SCHEMA ${schema} CASCADE`);
+    }
   });
 });
