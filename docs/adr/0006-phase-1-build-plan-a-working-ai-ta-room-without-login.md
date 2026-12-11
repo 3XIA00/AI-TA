@@ -10,7 +10,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 
 - **Date**: 2026-12-11
 - **Iteration**: 2
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0010](0010-build-plan-for-the-learning-ta-phase-1.md) on 2026-12-11 (the purpose changed, ADR-0009; milestones 1 and 2 were built and carry over)
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
 **TL;DR**: Phase 1 is five milestones ending in something 3XIA00 can show Prof. Lumbroso: paste a repository link, talk with the TA in advice or review mode, get a report, and change the rubric and instructions on a settings page, with no accounts. The student sees the report's summary, can respond, and can choose to share the conversation; the TA reads the README, with the file list and decision records as switches the instructor turns on.

@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Change of purpose: from a grading TA to a learning TA built on vibe-learn
 
 - **Date**: 2026-12-11
-- **Iteration**: 3
-- **Status**: Draft
+- **Iteration**: 4
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: 3XIA00 wants to change what AI-TA is: not a TA that helps an instructor grade, but a TA that helps a student learn and review, teaching the way 3XIA00's own `vibe-learn` skill teaches (build a model in the learner's head, draw it, work a small example, quiz on request). Anyone can create a "class" and optionally give it resources. I think it is the better project and most of what is built carries over. Rooms may hold several people, and with login each class would run on its creator's model key. **Decided: the grading design is dropped completely; its records are kept as history and marked superseded.** Four questions still decide what gets built first; the hardest part is drawing, not teaching. **No code changes until they are answered. The rest of milestone 2 is paused.**
+**TL;DR**: 3XIA00 wants to change what AI-TA is: not a TA that helps an instructor grade, but a TA that helps a student learn and review, teaching the way 3XIA00's own `vibe-learn` skill teaches (build a model in the learner's head, draw it, work a small example, quiz on request). Anyone can create a "class" and optionally give it resources. I think it is the better project and most of what is built carries over. Rooms may hold several people, and with login each class would run on its creator's model key. **Decided: the grading design is dropped completely; its records are kept as history and marked superseded.** All five questions are answered: a class others can open, then memory; pasted text and links first; static then step-through diagrams; teaching before login. The plan is ADR-0010.
 
 ---
 
@@ -121,13 +121,13 @@ Options:
 
 **A and B, built in that order: A's shape first, then B.** *Rationale*: A is what you described ("everyone can create a class") and it is nearly what exists: a class is a room that holds materials and can have many conversations. B is what makes it worth using instead of Claude, including for you, and it is what the skill's own research section says matters most. B needs to know who a learner is across visits; without login that is the same browser-memory the page already uses, which is good enough to prove the idea. C alone I would argue against: it is the most work for the least difference from what you have today. *Confidence*: medium. This is about what you want, and you are the one who knows. *If wrong*: we build sharing and you find you only ever use it alone. Then little is lost, because a shared class with one learner is a personal study page.
 
-**ANS:** (by ⟦HUMAN-NAME⟧)
+**ANS:** (by 3XIA00, 2026-12-11)
 We build A and B just like you said. But we keep C as a future plan so that students can have a private room if they do not want to see others or they want to make a study group with their friends.
 
 ---
 
 ### QST-FIRST-RESOURCES: What can be put into a class at first?
-- Status: unanswered
+- Status: answered
 - Why asking: "Resources" ranges from a paragraph of pasted notes to a folder of lecture slides. Each kind is separate work, and the server has no disk of its own.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -142,13 +142,13 @@ Options:
 
 **A note that is not a question**: for materials made by someone else (a professor's slides), a class that others can open republishes them to those people. For a first version among classmates who already have the slides, I think that is fine and is yours to judge. It should be said on the page where resources are added.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+We follow A - B - C. So for phase 1(working project) only A, B and C for later phases
 
 ---
 
 ### QST-HOW-IT-DRAWS: How do the TA's pictures reach the learner?
-- Status: unanswered
+- Status: answered
 - Why asking: The skill's method depends on pictures. This is the part that does not exist at all yet, and the part with a safety side (second doubt above).
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -161,13 +161,13 @@ Options:
 
 **A, then B. C only after both work and only if you miss it.** *Rationale*: A and B never run anything the model wrote; they only display a drawing that has been cleaned, so the safety argument is short and testable. B gives the "teacher at the whiteboard" effect the skill cares most about, and it works by the page revealing parts of one drawing, which is exactly how the skill's own reference says to build it. C is the only option where model-written code runs in the learner's browser. It can be made safe with a locked frame, but it is the most work and the most to get wrong, for the one presentation form in the skill's table that is used least. *Confidence*: high on the order. Medium on whether a model reliably produces drawings that follow the skill's rules (text that fits, nothing overlapping) without Claude's app helping; that needs trying with a real model, early. *If wrong*: static diagrams turn out too weak to teach with. We will know within the first few real lessons, and B is already next.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+A, then B.C can be written down in the backlog of TODO(we will look at this once the project is mature)
 
 ---
 
 ### QST-BUILD-ORDER: Login and class-owner keys, or teaching with pictures: which is built first?
-- Status: unanswered
+- Status: answered
 - Why asking: Both are needed for the tool you describe, and each is days of work. Login and stored keys are what let other people's classes run on other people's money. Teaching with pictures is what makes a class worth opening. The order decides what you can show first, and which risk we meet first.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -180,16 +180,24 @@ Options:
 
 **A — teaching-first.** *Rationale*: Login is known work: you built it in `my-first-instrument` and ADR-0003 records how it has to be done here. Whether a model, outside Claude's app, can draw diagrams that follow the skill's rules well enough to teach is not known, and the whole project rests on it. I would rather find that out in the first days than after building accounts around it. A also keeps the start code doing its job, so nobody's key but yours is at risk while the uncertain part is tried. *Confidence*: medium-high. *If wrong*: you want classmates or a professor using their own key soon, and A delays that by the length of the teaching work. C is the middle path if identity matters early (for per-learner memory) but stored keys can wait.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by 3XIA00, 2026-12-11)
+A. core function is more important than add-ons like login
 
 ---
 
 ## Decision
 
-**Decided so far (2026-12-11):** AI-TA is a learning tool. The grading design is dropped completely (QST-OLD-PURPOSE = A). The grading records stay in the repository, unchanged apart from their status line, as the history of what the project was and what changed 3XIA00's mind: ADR-0001, ADR-0002 and ADR-0005 are marked superseded by this record. ADR-0004 and ADR-0006 are superseded in part and keep their status until the new build plan replaces them.
+Decided by 3XIA00 on 2026-12-11, all five questions answered.
 
-Still open: the other four questions. No code, and nothing in the README beyond a notice, changes until they are answered.
+1. **AI-TA is a learning tool. The grading design is dropped completely** (QST-OLD-PURPOSE = A). The grading records stay in the repository, unchanged apart from their status line, as the history of what the project was and what changed 3XIA00's mind: ADR-0001, ADR-0002 and ADR-0005 are marked superseded by this record. ADR-0004 and ADR-0006 are superseded in part; the new build plan (ADR-0010) replaces ADR-0006.
+2. **The page is for a class others can open, and for memory** (QST-WHAT-A-PAGE-ADDS = A and B, in that order). 3XIA00 keeps a third thing for later, in their own words: a private room for a student who does not want to see the others, and study groups among friends. So in the first phase a class has one shared room.
+3. **Resources: pasted text and links first; PDF upload, then slides and images, in later phases** (QST-FIRST-RESOURCES).
+4. **Pictures: static diagrams, then step-through diagrams. Interactive widgets go to the backlog** until the project is mature (QST-HOW-IT-DRAWS = A, then B).
+5. **Teaching is built before login** (QST-BUILD-ORDER = A): "core function is more important than add-ons like login". Until login exists, everything runs on 3XIA00's key behind the start code. Login and class-owner keys follow.
+
+**How I read one answer, to be corrected if wrong.** The answer to QST-FIRST-RESOURCES is "for phase 1(working project) only A, B and C for later phases". I read it as: phase 1 has A only; B and C come later. The other reading (phase 1 has A and B; only C is later) differs by one milestone, PDF upload. The plan puts PDF upload first among the later work, so the cost of a wrong reading is small.
+
+The assumptions listed above stand as written, since no answer contradicted them. The plan that follows from these answers is [ADR-0010](0010-build-plan-for-the-learning-ta-phase-1.md).
 
 ---
 
@@ -206,10 +214,11 @@ Still open: the other four questions. No code, and nothing in the README beyond 
 
 ## Action Items
 
-- [ ] 3XIA00: answer the four questions still open (QST-OLD-PURPOSE answered A)
-- [ ] 3XIA00: say whether there is a deadline today
+- [x] 3XIA00: answer the five questions (2026-12-11)
+- [ ] 3XIA00: say whether there is a deadline today (not answered; the plan assumes none)
 - [x] Colloquy 5.2: mark ADR-0001, ADR-0002 and ADR-0005 superseded (2026-12-11)
-- [ ] Colloquy 5.2: after the answers: rewrite the plan (a new build-plan record), update `README.md` and `TODO.md`, translate the skill with attribution
+- [x] Colloquy 5.2: write the new plan (ADR-0010) and update `README.md`, `TODO.md` and `CLAUDE.md` (2026-12-11)
+- [ ] Colloquy 5.2: translate the skill with attribution (first step of ADR-0010)
 - [x] Colloquy 5.2: pause the rest of milestone 2 (re-read button, the two switches) until this is decided
 
 ---
@@ -240,6 +249,12 @@ Still open: the other four questions. No code, and nothing in the README beyond 
 - Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
 - Changes: Decision section records the part that is decided; ADR-0001, ADR-0002 and ADR-0005 marked superseded (content untouched); follow-up added on telling learners what is stored
 - Outcome: Draft, four questions open
+
+### Iteration 4 (2026-12-11)
+- Trigger: 3XIA00 answered the remaining four questions in the file
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Decision written; my reading of the QST-FIRST-RESOURCES answer stated; action items updated; plan handed to ADR-0010
+- Outcome: Accepted
 
 ---
 

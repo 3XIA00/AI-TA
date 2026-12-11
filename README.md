@@ -1,6 +1,6 @@
 # AI-TA
 
-> **The purpose of this project changed on 2026-12-11.** It is becoming a TA that helps people learn and review, with pictures, in classes anyone can create. The grading design described below has been dropped. What gets built first is being decided in [ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md); until then the rest of this page describes what was built for the old purpose, most of which carries over.
+> **The purpose of this project changed on 2026-12-11.** It is becoming a TA that helps people learn and review, with pictures, in classes anyone can create. The grading design described below has been dropped. The decision is [ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md) and the new plan is [ADR-0010](docs/adr/0010-build-plan-for-the-learning-ta-phase-1.md). None of the new plan is built yet, so the rest of this page still describes what was built for the old purpose, most of which carries over. It is rewritten when the first step that changes the page lands.
 
 An AI teaching assistant that talks with a student about a project they have submitted.
 
