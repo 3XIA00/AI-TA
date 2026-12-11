@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Build plan for the learning TA, phase 1
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: Phase 1 is eight steps, L1 to L8, ending in a deployed page where someone creates a class from pasted notes and links, and the people in its room are taught by a TA that follows the `vibe-learn` method, draws diagrams, and remembers what each learner got wrong. No login in this phase: it runs on 3XIA00's key behind the start code. Two questions are open: when the TA speaks in a shared room, and whether I may spend a little on 3XIA00's key to find out which model draws well enough.
+**TL;DR**: Phase 1 is eight steps, L1 to L8, ending in a deployed page where someone creates a class from pasted notes and links, and the people in its room are taught by a TA that follows the `vibe-learn` method, draws diagrams, and remembers what each learner got wrong. No login in this phase: it runs on 3XIA00's key behind the start code. Decided: in a shared room a small model decides whether the TA replies, and a trial of up to 5 US dollars on 3XIA00's key chooses the default model.
 
 ---
 
@@ -60,7 +60,7 @@ L5 comes as early as it can. Whether a model outside Claude's app draws well eno
 
 ### After phase 1, in this order unless 3XIA00 changes it
 
-1. **Login and class-owner keys** (ADR-0009, follow-up message): sign-in through Neon Auth; a class runs on its creator's model key, encrypted, never shown again, with a spending limit per class.
+1. **Login and class-owner keys** (ADR-0009, follow-up message): sign-in through Neon Auth; a class runs on its creator's model key, encrypted, never shown again, with a spending limit per class. With it: the key's owner sets a default model and a list of models learners may choose from (3XIA00, answer to QST-MODEL-TRIAL).
 2. **PDF upload** (QST-FIRST-RESOURCES, option B).
 3. **Private rooms and study groups** (3XIA00's answer to QST-WHAT-A-PAGE-ADDS).
 4. **Slides, images and scanned pages** (QST-FIRST-RESOURCES, option C).
@@ -105,7 +105,7 @@ Options:
 
 **B — alone-or-addressed.** *Rationale*: Studying alone is the common case and must not need a prefix on every message. In a group, a TA that answers a joke between two classmates with a diagram is noise, and each reply costs money on one person's key; the limit of 20 replies an hour for a room (ADR-0008) would be used up in minutes. The existing code already knows who is in a room and gives the TA each message as "Name: text", so this is a small rule. *Confidence*: medium-high: the rule is simple, but "a reply to a question the TA asked" needs a plain definition, and I would start with "the TA's last message was to this person". *If wrong*: people in groups forget to address the TA and think it is broken. That flips to A with a visible "the TA is listening to everything" switch in the room, and the page should say how to address the TA either way.
 
-**ANS:** (by ⟦HUMAN-NAME⟧)
+**ANS:** (by 3XIA00, 2026-12-11)
 I think we should let model to decide reply or no-reply. Is this doable?
 
 ---
@@ -124,14 +124,28 @@ Options:
 
 **A — small-trial-now.** *Rationale*: This is the unknown the whole plan rests on (ADR-0009 QST-BUILD-ORDER, where teaching-first was chosen for this reason), and it can be answered in an afternoon for a small, bounded cost, before L2 to L4 are built around a guess. The trial reports real cost per reply, which I will not estimate from memory. *Confidence*: high that the trial is worth it; I hold no view yet on which model wins. *If wrong*: you would prefer no automatic spending at all, which is B, the same work with you starting it. Please set a spending limit on the key first in either case; that is the only real cap.
 
-**ANS:** (by ⟦HUMAN-NAME⟧)
+**ANS:** (by 3XIA00, 2026-12-11)
 A. The key has 50 dollars, you can use at most 5 for this test. I think claude sonnect 5 or sonnect 5.5, or gpt 6 sol might be the right ones. But you can run tests to find out. Note: this is a trial to set the default model, the api key owner should be able to allow students to choose from a selected range of models.
 
 ---
 
 ## Decision
 
-The plan above (L1 to L8, then the later list) is proposed. L1 and L2 start now. The two questions decide L3 and the first paid call.
+Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) stands, with two answers.
+
+**1. The model decides whether the TA replies** (QST-WHO-TA-ANSWERS, 3XIA00's own option, not A, B or C). 3XIA00 asked whether this is doable. It is. How I will build it in L3, and why:
+
+- **One person in the room: the TA always replies.** No decision is needed, so none is paid for.
+- **Several people in the room: a small, cheap model is asked first.** It is given the last few messages and who wrote them, and nothing else: not the class's resources. It answers one word, reply or stay silent. Only on "reply" is the full, expensive call made, with the resources and the method.
+- **Why two calls and not one.** The full call carries all of the class's resources (up to 60,000 characters) every time. Asking the full model "should you reply?" on every message of a group chat would pay for all of that just to hear "no". The small question costs a small fraction of that.
+- **A message that names the TA always gets a reply**, without asking. People must be able to count on that.
+- **When the small model fails or is unsure, the TA replies.** A TA that sometimes answers a remark not meant for it is a smaller fault than one that ignores a question.
+- **Limits.** Staying silent does not count against the room's 20 replies an hour. The small questions get their own limit, so a busy room cannot run up cost through them.
+- **What I cannot promise.** A model will sometimes judge wrong in both directions. The room will say so in one line ("the TA answers when it thinks a message is for it; start with its name to be sure").
+
+**2. The model trial is allowed, up to 5 US dollars** (QST-MODEL-TRIAL = A), on a key that holds 50. 3XIA00's candidates: Claude Sonnet 5 or 5.5, and "gpt 6 sol"; I may add others. The trial's purpose is to choose the default model.
+
+**A new requirement from that answer**, recorded here so it is not lost: "the api key owner should be able to allow students to choose from a selected range of models." So a class has a default model and a list of allowed models set by whoever pays, and a learner may choose within that list. It belongs with class-owner keys, after login. Until then there is one model, set by `AGENT_MODEL`.
 
 ---
 
@@ -147,11 +161,12 @@ The plan above (L1 to L8, then the later list) is proposed. L1 and L2 start now.
 
 ## Action Items
 
-- [ ] 3XIA00: answer the two questions
-- [ ] 3XIA00: set a spending limit on the OpenRouter key
+- [x] 3XIA00: answer the two questions (2026-12-11)
+- [ ] 3XIA00: set a spending limit on the OpenRouter key (the key holds 50 dollars; a limit set at OpenRouter is still the only real cap)
+- [ ] Colloquy 5.2: run the model trial within 5 dollars and report what each reply cost
 - [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
 - [x] Colloquy 5.2: L2, a class and its room (2026-12-11: pasted text and GitHub repositories; public pages and changing a class later are still open, see TODO.md)
-- [ ] Colloquy 5.2: L3 onward, after the answers
+- [ ] Colloquy 5.2: L3 onward
 
 ---
 
@@ -169,6 +184,12 @@ The plan above (L1 to L8, then the later list) is proposed. L1 and L2 start now.
 - Contributors: Colloquy 5.2 (claude-fable-5-2)
 - Changes: initial plan: eight steps, later order, assumptions, two questions
 - Outcome: Draft
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00 answered both questions in the file
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Decision written: the model decides whether the TA replies (how, and what it costs); the trial is allowed up to 5 dollars; a class's allowed list of models recorded as a later requirement
+- Outcome: Accepted
 
 ---
 

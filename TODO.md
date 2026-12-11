@@ -8,7 +8,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## Waiting on 3XIA00
 
-- [ ] Answer the two questions in **ADR-0010**: which messages the TA answers in a room with several people (QST-WHO-TA-ANSWERS), and whether I may spend up to about 2 US dollars on your key to compare how models draw (QST-MODEL-TRIAL).
+- [x] Answer the two questions in **ADR-0010** (2026-12-11: in a shared room the model decides whether the TA replies; the model trial may spend up to 5 US dollars)
 - [ ] Set a spending limit on the OpenRouter key at OpenRouter. It is the only real cap on cost (ADR-0003, ADR-0010).
 - [ ] Say whether there is a deadline for something to show (ADR-0009, not answered).
 - [ ] Check one reading in ADR-0009's Decision: I took your answer on resources to mean phase 1 has pasted text and links only, and PDF upload comes after.
@@ -38,7 +38,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ### L3: the TA teaches from the class
 - [ ] Instructions: a short part about this page, plus the translated skill; replaces `src/agent/advice-instructions.md`
 - [ ] The class's resources reach the model as quoted material, inside the guard markers
-- [ ] The answering rule for shared rooms (waits for QST-WHO-TA-ANSWERS)
+- [ ] In a shared room a small model decides whether the TA replies; alone, the TA always replies; a message that names the TA always gets a reply (ADR-0010, Decision; closes TD-7)
 - [ ] When the model call fails, the TA says nothing and the learner waits. Post one plain note instead ("I couldn't answer just now; try again in a moment").
 
 ### L4: static diagrams
@@ -46,7 +46,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Tests that a drawing cannot run code, load anything from outside, or break the page
 
 ### L5: first real lessons
-- [ ] Model trial (waits for QST-MODEL-TRIAL): the same three concepts taught by two or three models, pictures saved, cost per reply printed
+- [ ] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed
 - [ ] Three real lessons by 3XIA00 on a class made from their own notes; the model chosen in a record
 
 ### L6: step-through diagrams
@@ -65,7 +65,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## After phase 1, in this order (ADR-0010)
 
-- [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class)
+- [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class); the key's owner sets a default model and a list learners may choose from
 - [ ] PDF upload
 - [ ] Private rooms and study groups
 - [ ] Slides, images and scanned pages
