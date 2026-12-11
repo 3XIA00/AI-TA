@@ -4,7 +4,7 @@ An AI teaching assistant for learning and reviewing.
 
 Anyone can create a **class** and give it what they are studying from: pasted notes, a syllabus, a problem set, a public GitHub repository. Everyone with the class's link shares a room with a TA that teaches from those materials. The TA follows the `vibe-learn` method: the answer first, a model of the idea in the learner's head, the course's real terms, one small example worked by hand, and a quiz only when asked. It gives no grade.
 
-> **Status, 2026-12-11: early build.** A class can be created and its room works. The TA has only been tested with a stand-in model, it cannot draw pictures yet, and nothing is deployed.
+> **Status, 2026-12-11: early build.** A class can be created, its room works, and the TA teaches with text and drawings. It has been tried with the real model on test questions and one real conversation. The files for deploying it are in place; whether it is deployed yet is in the table below.
 
 > **The purpose changed on 2026-12-11.** The project began as a TA that talks with a student about submitted work and suggests a score to the instructor. That design was dropped ([ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md)). Its records are kept as history.
 
@@ -18,7 +18,7 @@ Phase 1 is eight steps, without login, on the author's own model key behind a st
 | L2 | A class with resources, and a room that holds several people | **Mostly built**: pasted text and GitHub repositories. Links to other public pages are still to do. |
 | L3 | The TA teaches from the class with the full method | Built on 2026-12-11: the full method, and a rule for when the TA answers in a shared room. One real conversation so far, on Claude Sonnet 5.5: a single question was taught well; three questions at once were squeezed into one reply, which led to a rule for answering in parts (ADR-0012), not yet tried. |
 | L4 | Diagrams in the conversation | Done (2026-12-11, ADR-0013): the TA draws, and the page shows the drawing after cleaning it |
-| L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | Not started. The model was chosen after a trial (ADR-0011). |
+| L5 | Deployed on GitHub Pages, Render and Neon, and the first real lessons there | Prepared (2026-12-11): the workflow, `render.yaml` and the statement of what is stored are in the repository. Not yet deployed: the steps under "Deploy it" are 3XIA00's. |
 | L6 | Diagrams paged through one change at a time | Not started |
 | L7 | Memory: what each learner was taught, got wrong, and last recalled | Not started |
 | L8 | What is left of deployment: checks on GitHub, link preview | Not started |
@@ -42,7 +42,8 @@ After phase 1, in order: login with each class on its creator's model key, PDF u
 - Proof that the TA teaches well: one real conversation and some thirty answers to test questions have been read, and the rest is tested with a stand-in model.
 - Pictures that are paged through one change at a time (step L6). A drawing is one still picture.
 - Adding or changing a class's resources after it is created.
-- Memory across visits, login, and any deployment.
+- Memory across visits, and login.
+- A way to delete a class from the page. The page says what is stored and whom to ask; the deleting is done by hand in the database.
 
 ## Run it locally
 
@@ -70,7 +71,7 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 |---|---|---|
 | `DEV_BRANCH` | locally, and for tests | The development database. Tests refuse to run without it, so they can never touch real data. |
 | `DATABASE_URL` | on the deployed server | The production database. Used only when `DEV_BRANCH` is not set. |
-| `OPENROUTER_KEY` | for the TA to answer | Key for [OpenRouter](https://openrouter.ai), which calls the model. Without it, rooms have people only. Use a key with a spending limit. |
+| `OPENROUTER_KEY` | for the TA to answer | Key for [OpenRouter](https://openrouter.ai), which calls the model. Without it, rooms have people only. Use a key with a spending limit if you can; this project's key cannot carry one, so `DAILY_DOLLARS` and the owner page's limit are its only cap. |
 | `ADMIN_TOKEN` | for the owner page | The password for `#/admin`. Without it that page is disabled. |
 | `START_CODE` | on the deployed server | The code a person must type to create a class. Without it anyone who can reach the server can create one: fine on your own machine, not on the internet. |
 | `GITHUB_TOKEN` | before many people use this | Raises GitHub's limit on reading repositories from 60 requests an hour to 5,000. It needs no permissions; public repositories are readable without it. |
@@ -80,6 +81,26 @@ Locally these go in `.env`; on the deployed server they go in the host's setting
 | `AGENT_DECISION_MODEL` | no | The small model asked, in a room with several people, whether the TA should answer. Default `anthropic/claude-haiku-5.5`. |
 | `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
 | `PORT` / `SERVER_PORT` | no | The server's port. Default `3001`. |
+
+### Deploy it
+
+The page is published by GitHub, the server runs on Render, and both use the Neon database's main branch. Do the steps in this order, because each needs the address the one before it produces.
+
+1. **Render, the server.** In Render's dashboard choose New → Blueprint and pick this repository; Render reads [`render.yaml`](render.yaml) and asks for four values:
+   - `DATABASE_URL`: the connection string of Neon's **main** branch (not `dev`: the tests write to that one).
+   - `OPENROUTER_KEY`: the model key.
+   - `ADMIN_TOKEN`: a long random password for the owner page. `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"` prints one.
+   - `START_CODE`: the code people must give to create a class.
+
+   When the service is live, `https://<your-service>.onrender.com/api/health` answers `{"ok":true}`. Keep that address without `/api/health`.
+2. **GitHub, the page.** In the repository's Settings:
+   - Pages → Build and deployment → Source: **GitHub Actions**.
+   - Secrets and variables → Actions → Variables → New repository variable: `SERVER_URL` = the Render address, with no slash at the end.
+   - Actions → "Publish the page on GitHub Pages" → Run workflow. (Every later push to `main` runs it by itself.)
+3. **The owner page.** Open `https://<owner>.github.io/<repository>/#/admin`, give the `ADMIN_TOKEN`, set the daily limit in dollars, and switch the TA on. It is off on a fresh database.
+4. **Try it** before giving the address to anyone: create a class with the start code, open its link in a second browser, and ask the TA something.
+
+If the page is served from another address than `https://3xia00.github.io`, change `ALLOWED_ORIGINS` in Render's settings to it: the server refuses pages from anywhere else. On Render's free plan the server sleeps when nobody uses it, and the first visit after a pause takes up to a minute; the page says so while it waits.
 
 ### Checks
 

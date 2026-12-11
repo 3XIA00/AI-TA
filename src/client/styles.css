@@ -386,6 +386,30 @@ button.continue + button.continue {
   color: var(--muted);
 }
 
+/* The statement of what is stored (App.tsx, WhatIsStored): closed until someone opens it. */
+.stored {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.stored summary {
+  cursor: pointer;
+}
+
+.stored ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.stored li {
+  margin: 4px 0;
+}
+
+.stored p {
+  margin: 8px 0 0;
+}
+
 .crash {
   max-height: 40vh;
   overflow: auto;

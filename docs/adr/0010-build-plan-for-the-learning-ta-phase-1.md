@@ -9,7 +9,7 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Build plan for the learning TA, phase 1
 
 - **Date**: 2026-12-11
-- **Iteration**: 4
+- **Iteration**: 5
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
@@ -210,6 +210,18 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
   - What it costs: from L5 on, a mistake is public when it is pushed. The gate before every commit matters more, and a change to the database must be safe for rows that already exist.
   - What must be true before the address is given to anyone: `START_CODE` and `ADMIN_TOKEN` set on Render; the daily limit in dollars set (the key cannot carry one, ADR-0011); a plain statement on the page of what is stored and who can read it (ADR-0009).
   - What needs 3XIA00 and cannot be done by me: creating the service on Render and entering its secrets; switching on GitHub Pages; saying yes to the first push of this repository's history to GitHub, which is public.
+- Outcome: Accepted (unchanged)
+
+### Iteration 5 (2026-12-11)
+- Trigger: L4 done (ADR-0013). 3XIA00: "You may prepare and push so that I can deploy to render."
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: L5's files are in the repository, and the history is pushed for the first time.
+  - `.github/workflows/pages.yml` publishes the page on every push to `main`. It stops with a message while the repository variable `SERVER_URL` is not set, because a page built without it fails with nothing but "can't connect". It runs the typecheck and not the tests (TD-4, step L8).
+  - `render.yaml` holds the server's settings; the four secrets are typed into Render and never committed.
+  - The page says what is stored, who can read it, that messages go to an AI service, and whom to ask for deletion (ADR-0009's condition for anyone but 3XIA00 using it). Deletion itself is done by hand in the database: there is no button.
+  - Before the push, every commit was scanned for keys, database addresses, tokens and personal paths. Two lines matched a pattern and both are harmless: a made-up key in a test copied from Agent Rooms, and the template's own feedback address.
+  - Doubt: the workflow and `render.yaml` have not run. The workflow is adapted from Agent Rooms', which 3XIA00 uses; `render.yaml` is written from Render's documented format and is new here.
+  - Doubt: from now on a push to `main` publishes the page, and Render deploys the server, with nobody looking in between. The gate before every commit is the only check.
 - Outcome: Accepted (unchanged)
 
 ---

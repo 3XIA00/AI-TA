@@ -1,0 +1,48 @@
+# The room server on Render (ADR-0003, ADR-0010 step L5).
+#
+# Two ways to use this file:
+#   - Render dashboard → New → Blueprint → choose this repository. Render reads this file and
+#     asks for the values marked "sync: false".
+#   - Or create a Web Service by hand and copy the settings from here.
+#
+# No value in this file is a secret. The secrets are typed into Render's dashboard and never
+# committed: the repository is public.
+services:
+  - type: web
+    name: ai-ta
+    runtime: node
+    plan: free
+    # The server needs only the packages under "dependencies": Node runs the TypeScript
+    # itself (npm start = node src/server/index.ts), and the page is built by GitHub.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # The same version as .node-version.
+      - key: NODE_VERSION
+        value: 26.13.1
+      # Neon's MAIN branch (the pooled connection string). Not the dev branch: the tests
+      # write to that one. Do not set DEV_BRANCH here at all.
+      - key: DATABASE_URL
+        sync: false
+      # The key the TA's model is called with. It cannot carry a spending limit, so the
+      # daily limit below and on the owner page is the only cap (ADR-0011).
+      - key: OPENROUTER_KEY
+        sync: false
+      # The password of the owner page (#/admin). Without it the owner page is disabled and
+      # the TA cannot be switched on.
+      - key: ADMIN_TOKEN
+        sync: false
+      # The code a person must give to create a class. Without it anyone who finds the page
+      # can create one.
+      - key: START_CODE
+        sync: false
+      # Where the page is served from. Only pages from this address may use the server.
+      # GitHub Pages writes the owner's name in lower case.
+      - key: ALLOWED_ORIGINS
+        value: https://3xia00.github.io
+      # The TA stops for the day once its model calls have cost this many US dollars. The
+      # owner page can change it later without a restart, and that setting then wins.
+      - key: DAILY_DOLLARS
+        value: "5"

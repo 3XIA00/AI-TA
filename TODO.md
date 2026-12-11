@@ -62,10 +62,11 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ### L5: deployed, and the first real lessons there (deployment moved here from L8 on 2026-12-11, ADR-0010 Iteration 4)
 - [x] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed (2026-12-11: five models, 15 calls, under 0.50 dollars; ADR-0011)
-- [ ] A workflow that builds the page and publishes it on GitHub Pages, with the Render address built in; a `render.yaml` for the server
-- [ ] A short plain statement on the page of what is stored, who can read it and how to have it deleted (ADR-0009)
-- [ ] Drop the unused columns and table from before classes, if the production database has them (TD-6)
-- [ ] 3XIA00: say yes to the first push of this repository's history to GitHub (public); switch on GitHub Pages; create the web service on Render and enter `OPENROUTER_KEY`, `DATABASE_URL` (Neon's main branch), `ADMIN_TOKEN`, `START_CODE`, `ALLOWED_ORIGINS`
+- [x] A workflow that builds the page and publishes it on GitHub Pages, with the Render address built in; a `render.yaml` for the server (2026-12-11: `.github/workflows/pages.yml`, `render.yaml`; the steps are in the README under "Deploy it". Neither has run yet.)
+- [x] A short plain statement on the page of what is stored, who can read it and how to have it deleted (2026-12-11: on the first screen and on the "type a name" screen; ADR-0009)
+- [ ] Drop the unused columns and table from before classes, if the production database has them (TD-6). Harmless if left: nothing reads them.
+- [x] 3XIA00: say yes to the first push of this repository's history to GitHub (2026-12-11: "You may prepare and push so that I can deploy to render." The whole history was scanned for keys, database addresses and tokens before the push: none.)
+- [ ] 3XIA00: the steps in the README under "Deploy it": the Blueprint on Render with its four values, GitHub Pages switched on, the `SERVER_URL` variable, the owner page
 - [ ] Before the address is given to anyone: `START_CODE` and `ADMIN_TOKEN` are set, and the daily limit in dollars is set on the owner page
 - [ ] A class created on the public address by 3XIA00 and opened by one other person
 - [ ] Three real lessons by 3XIA00 on the deployed page, on a class made from their own notes (the model was chosen in ADR-0011)

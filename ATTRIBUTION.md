@@ -23,8 +23,10 @@ change as a change of this project:
 - `src/agent/` — model call, conversation building, persona, tests
 - `src/client/` — the chat page and owner page, tests
 
-Not copied: Agent Rooms' ADR dashboard tool (`src/tools/adr-home/`), its deployment workflow
-(`.github/`), its preview image, and its own design record.
+Not copied: Agent Rooms' ADR dashboard tool (`src/tools/adr-home/`), its preview image, and
+its own design record. Its deployment workflow was not part of the copy; `.github/workflows/pages.yml`
+was adapted from it on 2026-12-11 (a check that the server's address is set and a typecheck
+were added, its link-preview setting left out).
 
 ## Removed or replaced after the copy
 

@@ -237,6 +237,7 @@ function Home() {
         Resources are optional: a class can start empty. Everyone you give the class's link to can talk with the
         TA about what you put here, so share only material you may share. This tool is in testing.
       </p>
+      <WhatIsStored />
       {busy && slow && <p className="status">{WAKING_HINT}</p>}
       {error && <p className="error">{error}</p>}
     </main>
@@ -322,7 +323,50 @@ function NamePrompt(props: {
           Join
         </button>
       </form>
+      <WhatIsStored />
     </main>
+  );
+}
+
+const PROJECT_URL = "https://github.com/3XIA00/AI-TA";
+
+/**
+ * What is kept, who can read it, and how to have it deleted (ADR-0009: the page must say this
+ * in plain words before anyone but the owner uses it). Shown where a person decides to type
+ * something: before creating a class, and before joining a room. Each sentence states what
+ * the server and the page do today; change it in the same commit as the behaviour.
+ */
+function WhatIsStored() {
+  return (
+    <details className="stored">
+      <summary>What is stored, and who can read it</summary>
+      <ul>
+        <li>
+          <strong>Stored on the server:</strong> a class's name and resources, the name you type, and every message in
+          the room, yours and the TA's. No email address, no password, no account.
+        </li>
+        <li>
+          <strong>Stored in this browser:</strong> which name you used in which room, so that you come back as the
+          same person.
+        </li>
+        <li>
+          <strong>Who can read it:</strong> everyone who has the class's link can read the room and write in it. The
+          person who runs this site can read everything stored.
+        </li>
+        <li>
+          <strong>Sent to an AI service:</strong> to write the TA's answers, the room's messages, the names in it and
+          the class's resources are sent to OpenRouter and to the company whose model answers.
+        </li>
+        <li>
+          <strong>To have a class and its room deleted:</strong> ask the person who runs this site, through{" "}
+          <a href={`${PROJECT_URL}/issues`} target="_blank" rel="noopener noreferrer">
+            the project's page
+          </a>
+          . Give the class's name, not its link: the page you would write on is public.
+        </li>
+      </ul>
+      <p>So do not put anything private here, and share only material you may share. This tool is in testing.</p>
+    </details>
   );
 }
 

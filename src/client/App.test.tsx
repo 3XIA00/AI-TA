@@ -180,6 +180,21 @@ describe("chat page", () => {
     expect(whole).toContain("Each slot is filled once.");
   });
 
+  it("says what is stored and who can read it before a person types a name (ADR-0009)", async () => {
+    // Someone who opens a class's link decides here whether to write anything. The facts
+    // they need: the room is readable by everyone with the link, and what they write is sent
+    // to an AI service. A deployed page without this would break ADR-0009's condition.
+    await openRoomPage();
+    render(<App />);
+    await screen.findByPlaceholderText("Your name", {}, { timeout: 10_000 });
+
+    const statement = screen.getByText("What is stored, and who can read it").closest("details")!;
+    expect(statement.textContent).toContain("every message in the room");
+    expect(statement.textContent).toContain("everyone who has the class's link can read the room");
+    expect(statement.textContent).toContain("sent to OpenRouter");
+    expect(statement.textContent).toContain("To have a class and its room deleted");
+  });
+
   it("shows a drawing the TA sends in the conversation, and a person's own SVG text as text (ADR-0013)", async () => {
     // The whole way: the TA's message is stored by the server, sent over the socket and shown
     // by the page as a drawing. The same text typed by a person is not a drawing: only the
