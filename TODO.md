@@ -4,7 +4,11 @@ The work list for AI-TA. Last updated 2026-12-11.
 
 Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an item is done, tick it and say where (a commit or a record). When a decision changes the list, change the list in the same commit.
 
+> **A change of purpose is being decided (ADR-0009, 2026-12-11):** from a TA that helps an instructor grade to a TA that helps a student learn and review, built on the `vibe-learn` skill. Until its four questions are answered, the rest of milestone 2 is paused, and milestones 3 to 5 below describe the old purpose. This list is rewritten when the answers arrive.
+
 ## Waiting on 3XIA00
+
+- [ ] Answer the four questions in **ADR-0009** (what happens to the grading design; what the page adds over Claude; what can go into a class first; how the TA's pictures reach the learner), and say whether there is a deadline today.
 
 - [x] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation? (B: a start code; first answered A, revised the same day, 2026-12-11)
 - [ ] Finish trying milestone 1 by hand. Done so far (2026-12-11): the page opens and a conversation starts. Still to confirm: send a message and see it appear, then reload the page and come back as the same person. (Last open item of M1.)
