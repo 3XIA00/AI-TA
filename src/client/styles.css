@@ -298,6 +298,55 @@ textarea {
 .composer {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
+  /* Send stays by the last line as the message box grows. */
+  align-items: flex-end;
+}
+
+/* The message box grows with the text, up to about a third of the screen (from Agent Rooms). */
+.composer textarea {
+  flex: 1;
+  resize: none;
+  max-height: 35vh;
+  overflow-y: auto;
+  line-height: 1.4;
+}
+
+/* Attached files (ADR-0014): a button, a line that names the file before it is sent, and a
+   closed block in the conversation. */
+button.attach {
+  /* Centred on the message box however tall it grows (3XIA00, 2026-12-11, in Agent Rooms). */
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  color: var(--muted);
+  padding: 8px 6px;
+}
+
+button.attach:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.attached {
+  padding-bottom: 0;
+}
+
+.attachment summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.attachment pre {
+  max-height: 40vh;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 input {

@@ -57,4 +57,22 @@ describe("what the small model is shown", () => {
     expect(turn!.content.length).toBeLessThan(DECISION_MESSAGE_CHARS + 200);
     expect(turn!.content).toContain("Mina: xxx");
   });
+
+  it("names an attached file without its text, so a file sent alone is not an empty line (ADR-0014)", () => {
+    // In a shared room the small model is asked whether the newest messages are meant for the
+    // TA. A file sent with nothing typed would otherwise reach it as "Mina: " and nothing.
+    const file: ChatMessage = {
+      id: "2",
+      roomId: "room",
+      participantId: "p1",
+      displayName: "Mina",
+      kind: "human",
+      body: "",
+      attachment: { name: "lecture-7.md", text: "y".repeat(50_000) },
+      createdAt: new Date().toISOString(),
+    };
+    const [turn] = decisionTranscript([file], "ta-1", "TA");
+    expect(turn!.content).toContain("Mina: [attached a file: lecture-7.md]");
+    expect(turn!.content).not.toContain("yyy");
+  });
 });

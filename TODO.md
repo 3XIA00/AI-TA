@@ -25,6 +25,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` and restart `npm run dev`.
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
 - [x] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose. (2026-12-11: it stays; 3XIA00 asked for it to be brought up to date, and it now asks the same three questions about the learning TA.)
+- [ ] Attach a file in a room and ask the TA about it. Is 30,000 tokens of reading per reply the right ceiling? (ADR-0014; Agent Rooms uses 60,000 on a model thirty times cheaper.)
 - [ ] Read the rewritten [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) before it goes to Prof. Lumbroso: it speaks in your name, and I wrote its opening from what you said when the purpose changed (ADR-0009).
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
 - [ ] Optional: delete the unused `scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs` and the folder `~/.cache/ai-ta-local-pg` (about 100 MB).
@@ -43,6 +44,9 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] A public web page as a resource (refuse private addresses; size and time limits; turn the page into text)
 - [ ] Add, replace or remove a resource after the class is created (who may: anyone with the start code, until login)
 - [x] A class is refused a resource that would take it over 60,000 characters, with the sizes shown (2026-12-11)
+- [x] A person in a room can attach a `.txt` or `.md` file to a message, taken from Agent Rooms with its multi-line message box; the TA reads the room by size, 30,000 tokens (2026-12-11, ADR-0014)
+- [ ] Not done for attached files: an answer of the real model to a file has not been read, and the message box has not been looked at in a browser on this page
+- [ ] Later, if files fall out of what the TA reads too soon: a running summary of what fell out (Agent Rooms has one), or a way to add a file to the class's resources
 
 ### L3: the TA teaches from the class
 - [x] Instructions: a part about this page (`src/agent/page-instructions.md`), then the translated skill as it is (`src/agent/instructions.ts`) (2026-12-11)

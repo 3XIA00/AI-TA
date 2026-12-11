@@ -360,7 +360,7 @@ function handleSocket(
       }
       case "send": {
         if (!participant) throw new RoomError("Join a room before sending messages.");
-        await rooms.postMessage(participant, event.body);
+        await rooms.postMessage(participant, event.body, event.attachment);
         return;
       }
     }
@@ -384,7 +384,13 @@ function parseClientEvent(text: string): ClientEvent {
     return { type: "join", roomId: e.roomId, displayName: e.displayName, participantId };
   }
   if (e?.type === "send" && typeof e.body === "string") {
-    return { type: "send", body: e.body };
+    // A file sent with the message (ADR-0014). One that is not a name and a text is refused
+    // as malformed below; it is never passed on half-checked.
+    const a = e.attachment as { name?: unknown; text?: unknown } | undefined;
+    if (a === undefined) return { type: "send", body: e.body };
+    if (typeof a?.name === "string" && typeof a?.text === "string") {
+      return { type: "send", body: e.body, attachment: { name: a.name, text: a.text } };
+    }
   }
   throw new RoomError("Unknown or malformed message.");
 }

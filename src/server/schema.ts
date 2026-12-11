@@ -60,6 +60,11 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS messages_room_id_id ON messages (room_id, id);
 
+-- ADR-0014: a .txt or .md file sent with a message (both NULL when there is none). Added to
+-- a table that already has rows on the deployed database, so both columns allow NULL.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS attachment_name text;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS attachment_text text;
+
 -- The owner's settings (Agent Rooms ADR-0009). Stored here so a change is instant and
 -- survives restarts.
 CREATE TABLE IF NOT EXISTS settings (

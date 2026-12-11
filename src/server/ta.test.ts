@@ -64,6 +64,7 @@ async function startServer(
     dollarsPerDay?: number;
     /** How long the TA waits for the room to go quiet. Short by default so tests are quick. */
     quietMs?: number;
+    budgetTokens?: number;
   } = {},
 ) {
   const scope = opts.scope ?? `test-${randomUUID()}`;
@@ -78,6 +79,7 @@ async function startServer(
       spentToday: opts.spentToday,
       dollarsPerDay: opts.dollarsPerDay,
       quietMs: opts.quietMs ?? 20,
+      budgetTokens: opts.budgetTokens,
       perRoomPerHour: opts.perRoomPerHour,
       log: () => {},
     },
@@ -139,6 +141,8 @@ async function friendIn(base: string, roomId: string, displayName = "Mina") {
   await waitFor(() => joined);
   return {
     say: (body: string) => socket.send(JSON.stringify({ type: "send", body })),
+    sendFile: (body: string, name: string, text: string) =>
+      socket.send(JSON.stringify({ type: "send", body, attachment: { name, text } })),
     agentReplies: () => messages.filter((m) => m.kind === "agent").map((m) => m.body),
   };
 }
@@ -476,6 +480,61 @@ describe("when the TA answers (ADR-0010, step L3)", () => {
     friend.say("why the longest prefix?");
     await waitFor(() => friend.agentReplies().length === 1);
     expect(friend.agentReplies()[0]).toContain("sending again won't help");
+  });
+});
+
+// Taken from Agent Rooms with its tests (its ADR-0013).
+describe("attached files and the reading budget (ADR-0014)", () => {
+  it("gives the model an attached file with the question, marked as a file", async () => {
+    // A learner sends their lecture notes as one file, with a short question.
+    const shown: string[] = [];
+    const model: GenerateReply = async (_system, conversation) => {
+      shown.push(conversation.map((t) => t.content).join("\n"));
+      return "ok";
+    };
+    const { base } = await startServer({ generateReply: model });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    const notes = `Course: networks.\n${"Week notes: routing, congestion, DNS. ".repeat(200)}\nKEY FACT: the exam covers chapters 3 to 5.`;
+    friend.sendFile("what does the exam cover?", "notes.md", notes);
+    await waitFor(() => friend.agentReplies().length === 1);
+
+    expect(shown[0]).toContain("Mina: what does the exam cover?");
+    expect(shown[0]).toContain("[Attached file: notes.md]");
+    expect(shown[0]).toContain("KEY FACT: the exam covers chapters 3 to 5.");
+    expect(shown[0]).toContain("[End of file: notes.md]");
+  });
+
+  it("answers a file sent alone, with nothing typed", async () => {
+    const { base } = await startServer({ generateReply: async () => "I read it." });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+
+    friend.sendFile("", "question.txt", "What is a base case?");
+    await waitFor(() => friend.agentReplies().length === 1);
+    expect(friend.agentReplies()[0]).toContain("I read it.");
+  });
+
+  it("reads only the newest messages that fit the budget, and always the one being answered", async () => {
+    // Long messages and files: the TA must read by size, not by the number of messages, or
+    // one big file makes every later reply read and pay for it again.
+    const shown: string[] = [];
+    const model: GenerateReply = async (_system, conversation) => {
+      shown.push(conversation.map((t) => t.content).join("\n"));
+      return "ok";
+    };
+    const { base } = await startServer({ generateReply: model, budgetTokens: 1_500 });
+    await admin(base, { taOn: true });
+    const friend = await friendIn(base, await createRoom(base));
+    const page = (label: string) => `${label} ${"text ".repeat(700)}`; // about 900 tokens, under 4,000 characters
+
+    friend.say(page("OLD"));
+    await waitFor(() => friend.agentReplies().length === 1);
+    friend.say(page("NEW"));
+    await waitFor(() => friend.agentReplies().length === 2);
+    expect(shown[1]).toContain("NEW");
+    expect(shown[1]).not.toContain("OLD"); // fell outside the budget
   });
 });
 

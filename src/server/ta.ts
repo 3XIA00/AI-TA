@@ -28,7 +28,7 @@
 //     answer that is not coming.
 import type { ChatMessage, Participant } from "../shared/protocol.ts";
 import { buildBriefing } from "../agent/briefing.ts";
-import { buildConversation, isNoReply } from "../agent/conversation.ts";
+import { buildConversation, isNoReply, READING_BUDGET_TOKENS } from "../agent/conversation.ts";
 import { LlmError, type GenerateReply, type LlmErrorKind } from "../agent/llm.ts";
 import { decisionPrompt, decisionTranscript, namesAssistant, saysSilent } from "../agent/reply-decision.ts";
 import type { RoomService } from "./rooms.ts";
@@ -59,7 +59,10 @@ export interface TaOptions {
   dollarsPerDay?: number;
   /** Questions to the small model per room per hour. Past it, only a message that names the TA is answered. */
   decisionsPerRoomPerHour?: number;
+  /** At most this many recent messages are fetched; of those, the budget decides. */
   historySize?: number;
+  /** How much of the room the TA reads on each reply, in tokens (ADR-0014). */
+  budgetTokens?: number;
   /** How long the room must be quiet before the TA answers. */
   quietMs?: number;
   /** The longest it waits for quiet, counted from the first message it has not handled. */
@@ -107,6 +110,7 @@ export class TeachingAssistant {
       dollarsPerDay: options.dollarsPerDay ?? 2,
       decisionsPerRoomPerHour: options.decisionsPerRoomPerHour ?? 60,
       historySize: options.historySize ?? 50,
+      budgetTokens: options.budgetTokens ?? READING_BUDGET_TOKENS,
       quietMs: options.quietMs ?? 3_000,
       maxWaitMs: options.maxWaitMs ?? 15_000,
       log: options.log ?? ((l) => console.log(l)),
@@ -218,7 +222,9 @@ export class TeachingAssistant {
     // after that reply, even if they were stored before it. Otherwise the conversation could
     // end with my own reply, which the model cannot answer.
     const asExperienced = [...history.filter((m) => !waiting(m)), ...history.filter(waiting)];
-    const conversation = buildConversation(asExperienced, me.id, this.#o.historySize);
+    // By size, newest first (ADR-0014): an attached file or a row of drawings must not make
+    // every later reply read, and pay for, all of it again.
+    const conversation = buildConversation(asExperienced, me.id, this.#o.historySize, this.#o.budgetTokens);
     if (conversation.length === 0) return;
     // The instructions plus the class's materials (ADR-0010, step L2). Built on every turn,
     // so a change to the class's resources is used from the next reply on.

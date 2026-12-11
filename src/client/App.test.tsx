@@ -250,6 +250,96 @@ describe("chat page", () => {
   });
 });
 
+// The message box and attached files, taken from Agent Rooms with their tests (its ADR-0013).
+describe("the message box and attached files (ADR-0014)", () => {
+  async function joined() {
+    localStorage.clear();
+    const roomId = await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    const box = await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+    return { roomId, box };
+  }
+  const stored = async (roomId: string) =>
+    (
+      await pool.query("SELECT body, attachment_name, attachment_text FROM messages WHERE room_id = $1 ORDER BY id", [
+        roomId,
+      ])
+    ).rows;
+
+  it("keeps the line breaks of pasted text, and Enter sends it", async () => {
+    // The one-line box dropped line breaks, so a pasted problem arrived as one long line.
+    const { roomId, box } = await joined();
+    fireEvent.change(box, { target: { value: "Problem 3:\n(a) find the base case\n(b) prove it stops" } });
+    await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
+    await waitFor(async () => expect((await stored(roomId)).map((r) => r.body)).toEqual(["Problem 3:\n(a) find the base case\n(b) prove it stops"]), {
+      timeout: 10_000,
+    });
+  });
+
+  it("does not send on Shift+Enter, or on the Enter that confirms Chinese input", async () => {
+    const { roomId, box } = await joined();
+    fireEvent.change(box, { target: { value: "你好" } });
+    await act(async () => fireEvent.keyDown(box, { key: "Enter", shiftKey: true }));
+    await act(async () => fireEvent.keyDown(box, { key: "Enter", isComposing: true }));
+    await new Promise((r) => setTimeout(r, 500));
+    expect(await stored(roomId)).toEqual([]);
+    expect((box as HTMLTextAreaElement).value).toBe("你好"); // still there to finish
+  });
+
+  it("attaches a .md file with the paperclip button and shows it in the room, closed", async () => {
+    const { roomId, box } = await joined();
+    const text = `# Lecture 7\n${"Notes for the TA to teach from. ".repeat(300)}`; // ~9,600 characters
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [new File([text], "lecture-7.md", { type: "text/markdown" })] } });
+      await new Promise((r) => setTimeout(r, 50)); // file.text() is async
+    });
+    expect(screen.getByText(/lecture-7\.md · 9,/)).toBeTruthy(); // named before it is sent
+
+    fireEvent.change(box, { target: { value: "can you teach me this?" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    await waitFor(async () => expect(await stored(roomId)).toHaveLength(1), { timeout: 10_000 });
+    expect(await stored(roomId)).toEqual([{ body: "can you teach me this?", attachment_name: "lecture-7.md", attachment_text: text }]);
+    const shown = await screen.findByText(/📄 lecture-7\.md/, { selector: "summary" }, { timeout: 10_000 });
+    expect(shown.closest("details")?.open).toBe(false); // closed until someone opens it
+  });
+
+  it("refuses a file that is not .txt or .md, before sending anything", async () => {
+    await joined();
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [new File(["%PDF"], "slides.pdf")] } });
+    });
+    expect(screen.getByText("Only .txt and .md files can be attached.")).toBeTruthy();
+  });
+
+  it("turns typed text over 4,000 characters into an attached file with one click", async () => {
+    // Pasting a long piece of context that does not fit one message.
+    const { roomId, box } = await joined();
+    const pasted = "Context for the TA. ".repeat(300); // 6,000 characters, 5,999 without the last space
+    fireEvent.change(box, { target: { value: pasted } });
+    expect(screen.getByText(/5,999 \/ 4,000 characters/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send it as a file instead" }));
+    expect((box as HTMLTextAreaElement).value).toBe("");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    await waitFor(async () => expect(await stored(roomId)).toHaveLength(1), { timeout: 10_000 });
+    expect((await stored(roomId))[0]).toEqual({ body: "", attachment_name: "pasted-text.txt", attachment_text: pasted.trim() });
+  });
+
+  it("draws the attach button's paperclip itself, not with the 📎 emoji (Clippy on Windows)", async () => {
+    // Found by 3XIA00 in Agent Rooms (2026-12-11): the 📎 emoji is drawn by Windows as
+    // Clippy, the Office assistant with eyes. The button came here with that fix; this keeps it.
+    await joined();
+    const attach = screen.getByRole("button", { name: "Attach a .txt or .md file" });
+    expect(attach.textContent).not.toContain("📎");
+    expect(attach.querySelector("svg path")).not.toBeNull();
+  });
+});
+
 describe("owner page", () => {
   it("lets the owner change the daily limit in dollars and shows the limit that now applies (ADR-0011)", async () => {
     // On a deployed server this page is the only place the owner can change the limit.

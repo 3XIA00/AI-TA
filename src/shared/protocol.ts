@@ -21,10 +21,25 @@ export interface ChatMessage {
   /** Copied onto each message so a client can render it without a separate lookup. */
   displayName: string;
   kind: ParticipantKind;
+  /** May be empty when the message is a file alone. */
   body: string;
+  /** A .txt or .md file sent with the message (ADR-0014); absent on most messages. */
+  attachment?: Attachment;
   /** ISO-8601 timestamp, set by the server. */
   createdAt: string;
 }
+
+/**
+ * A text file attached to a person's message, for context too long to type (ADR-0014, taken
+ * from Agent Rooms, its ADR-0013). Its text is not counted in MAX_MESSAGE_LENGTH.
+ */
+export interface Attachment {
+  name: string;
+  text: string;
+}
+export const MAX_ATTACHMENT_LENGTH = 100_000;
+export const MAX_ATTACHMENT_NAME_LENGTH = 120;
+export const ATTACHMENT_EXTENSIONS = [".txt", ".md"];
 
 /**
  * Where a class's resource came from (ADR-0010, step L2). `text`: pasted by whoever made the
@@ -83,7 +98,7 @@ export type ClientEvent =
    * a new participant named `displayName`.
    */
   | { type: "join"; roomId: string; displayName: string; participantId?: string }
-  | { type: "send"; body: string };
+  | { type: "send"; body: string; attachment?: Attachment };
 
 // ---- server → browser -------------------------------------------------------------------
 

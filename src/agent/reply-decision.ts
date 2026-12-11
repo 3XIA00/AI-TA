@@ -37,7 +37,10 @@ export function decisionTranscript(messages: ChatMessage[], myParticipantId: str
   const lines = messages.slice(-DECISION_MESSAGES).map((m) => {
     const who = m.participantId === myParticipantId ? `${name} (the teaching assistant)` : m.displayName;
     const body = m.body.length > DECISION_MESSAGE_CHARS ? `${m.body.slice(0, DECISION_MESSAGE_CHARS)} […]` : m.body;
-    return `${who}: ${body}`;
+    // An attached file is named, not read: whether a message is meant for the TA shows in
+    // what the person wrote, and a file sent to the room is itself a sign that it is.
+    const file = m.attachment ? `[attached a file: ${m.attachment.name}]` : "";
+    return `${who}: ${[body, file].filter(Boolean).join(" ")}`;
   });
   return [{ role: "user", content: `The newest messages in the room, oldest first:\n\n${lines.join("\n\n")}` }];
 }

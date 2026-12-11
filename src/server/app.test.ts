@@ -389,6 +389,47 @@ describe("resuming an identity (Agent Rooms ADR-0008)", () => {
   });
 });
 
+// Taken from Agent Rooms with its tests (its ADR-0013).
+describe("attached files (ADR-0014)", () => {
+  it("delivers a .md file with the message, beyond the 4,000-character typing limit, and keeps it for later joiners", async () => {
+    const roomId = await createRoom();
+    const alice = await join(roomId, "Alice");
+    const notes = `# Lecture 7\n\n${"TCP retransmits a segment when its timer runs out. ".repeat(300)}`; // ~15,000 characters
+    alice.client.send({ type: "send", body: "here are my notes", attachment: { name: "lecture-7.md", text: notes } });
+
+    const sent = (await alice.client.next("message")).message;
+    expect(sent.body).toBe("here are my notes");
+    expect(sent.attachment).toEqual({ name: "lecture-7.md", text: notes });
+
+    const bob = await join(roomId, "Bob");
+    expect(bob.joined.history.at(-1)?.attachment).toEqual({ name: "lecture-7.md", text: notes });
+
+    // A file alone, with no typed text, is a message too.
+    alice.client.send({ type: "send", body: "", attachment: { name: "notes.txt", text: "just the file" } });
+    expect((await alice.client.next("message")).message.attachment?.name).toBe("notes.txt");
+    for (const c of [alice, bob]) c.client.close();
+  });
+
+  it("refuses what is not a small plain-text file, whatever the page allowed", async () => {
+    // The page checks too, but anyone can send the server anything.
+    const roomId = await createRoom();
+    const alice = await join(roomId, "Alice");
+    const tries: Array<[{ name: string; text: string }, string]> = [
+      [{ name: "slides.pdf", text: "%PDF-1.7" }, "Only .txt and .md files can be attached."],
+      [{ name: "huge.txt", text: "x".repeat(100_001) }, "Files can be at most 100,000 characters."],
+      [{ name: "photo.txt", text: "\u0000\u0001binary" }, "That file doesn't look like plain text."],
+      [{ name: "empty.md", text: "  \n" }, "That file is empty."],
+    ];
+    for (const [attachment, error] of tries) {
+      alice.client.send({ type: "send", body: "look", attachment });
+      expect((await alice.client.next("error")).error).toBe(error);
+    }
+    const count = await pool.query("SELECT count(*)::int AS n FROM messages WHERE room_id = $1", [roomId]);
+    expect(count.rows[0].n).toBe(0);
+    alice.client.close();
+  });
+});
+
 describe("cross-origin use (Agent Rooms ADR-0007: page on GitHub Pages, server on Render)", () => {
   it("lets the Pages site create a class and read the answer", async () => {
     const res = await createRequest(baseUrl, { name: "Networks", resources: [NOTES] }, { Origin: PAGES_ORIGIN });

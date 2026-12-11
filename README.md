@@ -34,6 +34,7 @@ After phase 1, in order: login with each class on its creator's model key (and a
 - When a learner asks several things at once, the TA teaches one idea in full, with its terms and one worked example, and offers the next; the learner says when to go on.
 - The TA waits for a quiet moment before it answers, so a thought sent as two messages gets one answer. Alone in a room, you always get an answer. With several people, a small model first decides whether the newest messages are meant for the TA; a message with the TA's name in it is always answered, and the page says so.
 - When the model cannot be reached, the TA says so once instead of leaving people waiting, and answers what was waiting when it can again.
+- Send long context as a file: attach a `.txt` or `.md` file of up to 100,000 characters to a message, or type as usual (4,000 characters, several lines, Enter sends). Text too long to type becomes a file in one click. The file is shown closed in the room, and the TA reads it with the message. The TA reads the newest part of a room that fits about 30,000 tokens, so a long room or a large file does not make every later answer cost more ([ADR-0014](docs/adr/0014-attach-a-text-file-to-a-message-and-the-ta-reads-the-room-by-size.md)).
 - Reload the page or lose the connection, and come back as the same person with nothing missed.
 - An owner page at `#/admin`, behind a password, with a switch that turns the TA on or off and the daily limit in dollars, which the owner can change there without restarting the server. The TA is off by default, so a fresh server never spends money by surprise.
 - Limits on cost: 20 TA replies an hour in one room, 300 a day in total, and a daily limit in US dollars that the owner sets on the owner page (2 unless set). The server counts what each model call cost and keeps the count in the database; the owner page shows what was spent today. This count is the only spending limit there is, because the key the project runs on cannot carry one.
@@ -134,6 +135,7 @@ Every decision is written down before it is built, as a numbered record in [`doc
 - [ADR-0011](docs/adr/0011-the-tas-default-model-from-the-first-model-trial.md): the model trial, the default model (Claude Sonnet 5.5) and the daily limit in dollars
 - [ADR-0012](docs/adr/0012-several-questions-at-once-the-ta-answers-in-parts-at-the-learners-pace.md): several questions at once are answered in parts, at the learner's pace; the page shows bold
 - [ADR-0013](docs/adr/0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md): the TA's drawings, how the page makes them safe to show, and Markdown in the TA's text
+- [ADR-0014](docs/adr/0014-attach-a-text-file-to-a-message-and-the-ta-reads-the-room-by-size.md): attaching a text file to a message, and the TA reading the room by size
 - [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
 - [ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md): the base, adapted from Agent Rooms
 - [ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md): the start code, reading a repository, and keeping other people's text apart from the TA's instructions
@@ -145,9 +147,9 @@ Known shortcuts and compromises are listed in [docs/TECHNICAL-DEBT.md](docs/TECH
 ## Privacy
 
 - This repository is public. It contains no passwords, keys or anyone's class materials or conversations, and must never.
-- Stored on the server: a class's name and resources, the names people type, and every message in a room. No email address, no password, no account. The browser remembers which name was used in which room.
+- Stored on the server: a class's name and resources, the names people type, and every message in a room with any file attached to it. No email address, no password, no account. The browser remembers which name was used in which room.
 - Anyone with a class's link can read its room and write in it. The person who runs the site can read everything stored.
-- To write the TA's answers, a room's messages, the names in it and the class's resources are sent to OpenRouter and to the company whose model answers.
+- To write the TA's answers, a room's messages and attached files, the names in it and the class's resources are sent to OpenRouter and to the company whose model answers.
 - There is no button to delete a class. The page says whom to ask, and the deleting is done by hand in the database.
 - The page itself says all of this, on its first screen and before a person types a name ([ADR-0009](docs/adr/0009-change-of-purpose-from-a-grading-ta-to-a-learning-ta-built-on-vibe-learn.md) made that a condition for anyone but the author using it).
 - Put into a class only material you may share with the people you give the link to, and nothing private.

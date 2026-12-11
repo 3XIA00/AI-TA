@@ -50,6 +50,14 @@ Recorded in the milestone ADRs as it happens.
   `[no reply]`, and remembering which messages a turn has dealt with (which fixes a message
   lost while the agent was writing). The small model that decides in a shared room
   (`src/agent/reply-decision.ts`) is this project's own.
+- **Attached files, the message box and reading by size** (ADR-0014): taken from later work
+  in Agent Rooms (its ADR-0013), with the tests: the multi-line message box (its commit
+  `06da2bc`), attaching a `.txt` or `.md` file (`9d64f8f`), the paperclip button (`3f00fed`,
+  `746fe07`) and the reading budget (`9526ed0`). They went into `src/client/App.tsx`,
+  `src/server/rooms.ts`, `src/agent/conversation.ts` and `src/shared/protocol.ts`. Changed
+  here: the budget is 30,000 tokens and not 60,000, the TA is told how to treat a file, and the
+  shared-room decision sees a file's name only. Agent Rooms' running summary and its choice
+  of effort by input length were not taken.
 - **The model and the daily limit** (ADR-0011): the list of prices, the count of what each
   model call cost and the limit in dollars (`src/agent/prices.ts`, `src/server/spending.ts`,
   the `model_calls` table, the owner page's limit) are this project's own.

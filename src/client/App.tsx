@@ -5,9 +5,10 @@
 //   #/r/<id>    → pick a name, then talk in that room with the others and the TA
 //   #/admin     → the owner's page
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { hasDrawing, TaMessage } from "./TaMessage.tsx";
 import type {
+  Attachment,
   ChatMessage,
   ClientEvent,
   CreateClassRequest,
@@ -19,7 +20,15 @@ import type {
   ServerEvent,
   StatusResponse,
 } from "../shared/protocol.ts";
-import { CLASS_RESOURCE_BUDGET, MAX_CLASS_NAME_LENGTH, MAX_RESOURCES, MAX_RESOURCE_TITLE_LENGTH } from "../shared/protocol.ts";
+import {
+  ATTACHMENT_EXTENSIONS,
+  CLASS_RESOURCE_BUDGET,
+  MAX_ATTACHMENT_LENGTH,
+  MAX_CLASS_NAME_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  MAX_RESOURCES,
+  MAX_RESOURCE_TITLE_LENGTH,
+} from "../shared/protocol.ts";
 import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
 import { Admin } from "./Admin.tsx";
 import {
@@ -328,6 +337,28 @@ function NamePrompt(props: {
   );
 }
 
+/**
+ * The attach button's paperclip. Drawn here and not the 📎 emoji: Windows draws that emoji as
+ * Clippy, the old Office assistant with eyes (3XIA00, 2026-12-11, in Agent Rooms), and every
+ * system draws it differently. Uses the text colour, so it follows light and dark.
+ */
+function PaperclipIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M10.5 16V7a2 2 0 0 1 4 0v10a3.5 3.5 0 0 1-7 0V5.5a4.5 4.5 0 0 1 9 0V13" />
+    </svg>
+  );
+}
+
 const PROJECT_URL = "https://github.com/3XIA00/AI-TA";
 
 /**
@@ -343,7 +374,7 @@ function WhatIsStored() {
       <ul>
         <li>
           <strong>Stored on the server:</strong> a class's name and resources, the name you type, and every message in
-          the room, yours and the TA's. No email address, no password, no account.
+          the room, yours and the TA's, with any file attached to it. No email address, no password, no account.
         </li>
         <li>
           <strong>Stored in this browser:</strong> which name you used in which room, so that you come back as the
@@ -354,8 +385,8 @@ function WhatIsStored() {
           person who runs this site can read everything stored.
         </li>
         <li>
-          <strong>Sent to an AI service:</strong> to write the TA's answers, the room's messages, the names in it and
-          the class's resources are sent to OpenRouter and to the company whose model answers.
+          <strong>Sent to an AI service:</strong> to write the TA's answers, the room's messages and attached files,
+          the names in it and the class's resources are sent to OpenRouter and to the company whose model answers.
         </li>
         <li>
           <strong>To have a class and its room deleted:</strong> ask the person who runs this site, through{" "}
@@ -522,13 +553,71 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // A .txt or .md file to send with the next message (ADR-0014; taken from Agent Rooms).
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [fileError, setFileError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const tooLong = draft.trim().length > MAX_MESSAGE_LENGTH;
+  const canSend = connected && (Boolean(draft.trim()) || attachment !== null) && !tooLong;
+
+  function send() {
+    const body = draft.trim();
+    if (!canSend || !socketRef.current) return;
+    const event: ClientEvent = attachment ? { type: "send", body, attachment } : { type: "send", body };
+    socketRef.current.send(JSON.stringify(event));
+    setDraft("");
+    setAttachment(null);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
-    const body = draft.trim();
-    if (!body || !socketRef.current) return;
-    socketRef.current.send(JSON.stringify({ type: "send", body } satisfies ClientEvent));
-    setDraft("");
+    send();
   }
+
+  function attach(a: Attachment) {
+    if (!a.text.trim()) return setFileError(`${a.name} is empty.`);
+    if (a.text.length > MAX_ATTACHMENT_LENGTH) {
+      return setFileError(
+        `${a.name} has ${a.text.length.toLocaleString()} characters; files can have at most ${MAX_ATTACHMENT_LENGTH.toLocaleString()}.`,
+      );
+    }
+    setFileError("");
+    setAttachment(a);
+  }
+
+  async function onFileChosen(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = ""; // choosing the same file again still fires
+    if (!file) return;
+    if (!ATTACHMENT_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext))) {
+      return setFileError("Only .txt and .md files can be attached.");
+    }
+    attach({ name: file.name, text: await file.text() });
+  }
+
+  // Too long to type in one message: one click turns the text into an attached file instead.
+  function draftToFile() {
+    attach({ name: "pasted-text.txt", text: draft.trim() });
+    if (draft.trim().length <= MAX_ATTACHMENT_LENGTH) setDraft("");
+  }
+
+  // Enter sends; Shift+Enter starts a new line. Not while an input method is still composing
+  // (Chinese, Japanese…): there, Enter confirms the characters being typed.
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  }
+
+  // The message box grows with the text, up to a limit (CSS max-height), then scrolls.
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const box = draftRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [draft]);
 
   return (
     <main className="chat">
@@ -559,7 +648,16 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
               {m.kind === "agent" && " 🤖"}
             </span>
             {/* The TA's message is Markdown with drawings (TaMessage); a person's is shown as typed. */}
-            {m.kind === "agent" ? <TaMessage text={m.body} /> : <span className="body">{m.body}</span>}
+            {m.kind === "agent" ? <TaMessage text={m.body} /> : m.body && <span className="body">{m.body}</span>}
+            {/* An attached file: closed until someone opens it, and shown as plain text. */}
+            {m.attachment && (
+              <details className="attachment">
+                <summary>
+                  📄 {m.attachment.name} · {m.attachment.text.length.toLocaleString()} characters
+                </summary>
+                <pre>{m.attachment.text}</pre>
+              </details>
+            )}
           </li>
         ))}
         {/* Scroll anchor. An <li>, not a <div>: an <ol> may only contain <li> elements. */}
@@ -572,18 +670,58 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           your message to be sure of an answer.
         </p>
       )}
+      {tooLong && (
+        <p className="status error">
+          {draft.trim().length.toLocaleString()} / {MAX_MESSAGE_LENGTH.toLocaleString()} characters.{" "}
+          <button type="button" className="link" onClick={draftToFile}>
+            Send it as a file instead
+          </button>
+        </p>
+      )}
+      {fileError && <p className="status error">{fileError}</p>}
+      {attachment && (
+        <p className="status attached">
+          📄 {attachment.name} · {attachment.text.length.toLocaleString()} characters{" "}
+          <button type="button" className="link" onClick={() => setAttachment(null)} aria-label="Remove the attached file">
+            ✕
+          </button>
+        </p>
+      )}
       <form onSubmit={submit} className="row composer">
-        {/* Tell browsers this is chat text: with no hint, Chrome guessed it was a card field
-            and offered saved credit cards (3XIA00, 2026-12-03). */}
         <input
+          ref={fileRef}
+          type="file"
+          accept=".txt,.md,text/plain,text/markdown"
+          hidden
+          onChange={(e) => void onFileChosen(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          className="attach"
+          onClick={() => fileRef.current?.click()}
+          disabled={!connected}
+          title="Attach a .txt or .md file"
+          aria-label="Attach a .txt or .md file"
+        >
+          <PaperclipIcon />
+        </button>
+        {/* Tell browsers this is chat text: with no hint, Chrome guessed it was a card field
+            and offered saved credit cards (3XIA00, 2026-12-03). A multi-line box, so pasted
+            text keeps its line breaks. */}
+        <textarea
+          ref={draftRef}
           name="message"
           autoComplete="off"
+          rows={1}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={connected ? "Write a message" : me ? "Reconnecting…" : "Joining…"}
+          onKeyDown={onKeyDown}
+          placeholder={
+            connected ? (attachment ? "Add a message (optional)" : "Write a message") : me ? "Reconnecting…" : "Joining…"
+          }
           disabled={!connected}
         />
-        <button type="submit" disabled={!connected || !draft.trim()}>
+        <button type="submit" disabled={!canSend}>
           Send
         </button>
       </form>
