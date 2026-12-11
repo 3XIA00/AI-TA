@@ -246,19 +246,21 @@ If the script was successfully used, append as comments how, and what the outcom
 ## Project Context
 
 ### What we're building:
-An AI teaching assistant: after a student submits a project, they talk with the TA about it, show they understand their own work, and get feedback; the TA writes a summary with a suggested score and the instructor decides the grade. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
+An AI teaching assistant that helps people learn and review: anyone can create a class, optionally give it resources, and the TA teaches from them the way 3XIA00's `vibe-learn` skill does (build a model in the learner's head, draw it, work a small example, quiz on request). **The purpose changed on 2026-12-11 (ADR-0009)**: the project began as a TA that talks with a student about submitted work and suggests a score to the instructor; that grading design is dropped, and ADR-0001, ADR-0002 and ADR-0005 are kept only as history. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
 
 ### Current focus:
-Phase 1 (ADR-0006): a working AI-TA room without login. Milestone 1 (the adapted Agent Rooms base, ADR-0007) is committed with a green gate; a by-hand try in a browser is the last open item. Milestone 2 (the TA reads a repository's README and answers in advice mode, ADR-0008) is next. The work list is `TODO.md`; `README.md` states the current status. Keep both current in the same commit as the change that affects them.
+ADR-0009's open questions decide the new build order; until 3XIA00 answers them, no code changes and the rest of milestone 2 is paused. Built so far, for the old purpose and mostly carrying over: the adapted Agent Rooms base (ADR-0007), and a TA that reads a repository's README and answers without a score, behind a start code (ADR-0008, steps 1 to 3). The old plan (ADR-0006) is replaced by a new build-plan record once the answers are in. The work list is `TODO.md`; `README.md` states the current status. Keep both current in the same commit as the change that affects them.
 
 ### Key decisions made:
-- The TA gives feedback and a suggested score; the instructor holds the grade — see `docs/adr/0001-*.md`
-- First deployment and student data: only 3XIA00's own work until an instructor or the university approves — see `docs/adr/0002-*.md`
+- **AI-TA is a learning TA, not a grading TA; the grading design is dropped** — see `docs/adr/0009-*.md`. The entries below marked (superseded) are history only.
+- (superseded) The TA gives feedback and a suggested score; the instructor holds the grade — see `docs/adr/0001-*.md`
+- (superseded) First deployment and student data: only 3XIA00's own work until an instructor or the university approves — see `docs/adr/0002-*.md`
 - Hosting on free plans (GitHub Pages, Render, Neon); no login in phase 1 — see `docs/adr/0003-*.md`
-- One-to-one rooms adapted from Agent Rooms; the instructor sees the report, never the conversation — see `docs/adr/0004-*.md`
-- Instructor settings: advice and review modes, editable instructions, student notice — see `docs/adr/0005-*.md`
-- Phase 1 build plan, milestones M1–M5 — see `docs/adr/0006-*.md`
+- Rooms adapted from Agent Rooms (the one-to-one rule and the report are superseded by ADR-0009) — see `docs/adr/0004-*.md`
+- (superseded) Instructor settings: advice and review modes, editable instructions, student notice — see `docs/adr/0005-*.md`
+- Phase 1 build plan, milestones M1–M5 (M3 and M4 superseded by ADR-0009; a new plan follows its answers) — see `docs/adr/0006-*.md`
 - Milestone 1, what was kept and removed from Agent Rooms — see `docs/adr/0007-*.md`
+- Milestone 2: the start code, reading a repository, and the briefing that keeps a student's material apart from the TA's instructions — see `docs/adr/0008-*.md`
 
 ### Open questions:
 ```bash
