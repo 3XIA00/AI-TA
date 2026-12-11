@@ -33,6 +33,7 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Workaround**: None.
 - **Fix**: Write AI-TA's README (what it is, how to run it locally, the link to the live page once deployed, a lineage line for the template and for Agent Rooms).
 - **Priority**: Medium; must be done before the M5 demo.
+- **Closed 2026-12-11** for `README.md`: replaced with AI-TA's own, at 3XIA00's request. `QUICK-START.md` and `CHANGELOG.md` are still the template's (listed in `TODO.md`). The live-page link is owed at M5.
 
 ## TD-4: The gate needs a secret and the network
 

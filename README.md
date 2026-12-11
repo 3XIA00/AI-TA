@@ -1,356 +1,110 @@
-<!-- TEMPLATE README — replace me with YOUR project's README. This file is about
-     the template, not about your project; leaving it in place puts template
-     marketing on your project's front page. Full replacement is the intended
-     move (keep a lineage link if you like), and TEMPLATE-OUTPUT-GRANT.md settles
-     the legal half: these files are yours, attribution waivable. The hesitation
-     you may be feeling at deleting well-crafted prose was reported by a real
-     instantiator (muster, 2026-10-06) — this comment exists so the next one
-     spends zero minutes on it. -->
-# Human-AI Collaboration Template A
+# AI-TA
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23303469.svg)](https://doi.org/10.5281/zenodo.23303469)
+An AI teaching assistant that talks with a student about a project they have submitted.
 
-- **License**: The template itself is **Apache-2.0** — and that applies to the template only, **not to anything you create with it**: projects instantiated from this template are yours, under whatever terms you choose ([`TEMPLATE-OUTPUT-GRANT.md`](TEMPLATE-OUTPUT-GRANT.md) makes that explicit). Versions up to v3.11.6 remain MIT.
-- **Cite it**: the badge carries the **concept DOI** (always resolves to the latest archived release — the right default); pin a specific version only for reproducibility-grade claims (v3.11.6: [10.5281/zenodo.23303470](https://doi.org/10.5281/zenodo.23303470)). GitHub's "Cite this repository" button reads [CITATION.cff](CITATION.cff).
-- **Version**: See [CHANGELOG.md](CHANGELOG.md) — every release is tagged and dated there. (This line deliberately carries no number: A hardcoded version rotted here through five releases, and the record remembers.)
-- **Optimized for**: Current Claude models in Claude Code; model-agnostic by design
-- **Created by**: Jérémie Lumbroso & Claude Sonnet 4.5 & Claude Opus 4.1 (with contributions from Claude Opus 4.7 — see CHANGELOG.md)
-- **Philosophy**: Preserve conversations, minimize ceremony
-- **Part of**: [ADRs4AI](https://adrs.systems/) — the toolkit for deliberative programming: This template, a [VS Code extension](https://github.com/ADRs4AI/vscode-adrs4ai), an iOS client, and [the founding essay](https://adrs.systems/what-is/)
+The student shows they understand their own work and gets feedback. The TA writes a summary with a suggested score. **The instructor decides the grade**, and sees that summary, never the conversation itself. The aim is fair grading that rewards effort and creativity without the pressure that makes students afraid of mistakes.
 
-I have been collaborating with LLMs since 2022, and I believe they are extremely capable collaborators. Through my interactions with them, I scaffold more complex and robust ideas, but a lot of the substance of these conversations is lost in implementation.
+> **Status, 2026-12-11: early build, not usable for a class yet.**
+> There is a working one-to-one chat room. The TA that reads a project and talks about it is the next milestone. Nothing is deployed. Only the author's own work is used for testing.
 
-This is where [ADRs](https://adr.github.io/) come in — ours read **Architectural Deliberation Records**, extending Michael Nygard's practice: While for a human-only team, they are needlessly verbose, for a human-AI team, they are a perfect vessel for shared decision-making.
+## Where the project stands
 
-These are my research ideas to extend the existing format and make it more convenient for human-AI collaboration over time.
+Phase 1 is a working AI-TA room without login, in five milestones ([ADR-0006](docs/adr/0006-phase-1-build-plan-a-working-ai-ta-room-without-login.md)).
 
-Please send any feedback to lumbroso@seas.upenn.edu, or [open an issue](https://github.com/ADRs4AI/human-ai-collaboration-template-A/issues).
+| Milestone | What | State |
+|---|---|---|
+| M1 | The base: a one-to-one conversation room, adapted from Agent Rooms | **Built.** 29 tests pass. Still to do: try it by hand in a browser. ([ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md)) |
+| M2 | The TA reads a public GitHub repository's README and talks in *advice* mode (no score) | **Planned**, one question open. ([ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md)) |
+| M3 | *Review* mode: the conversation ends in a report with a suggested score; the student sees the summary and can respond | Not started |
+| M4 | Settings page: rubric, the TA's instructions, the notice students read | Not started |
+| M5 | Deployed on GitHub Pages, Render and Neon; a demo script | Not started |
 
-![Human-AI Collaboration Banner](https://raw.githubusercontent.com/jlumbroso/jlumbroso/refs/heads/main/assets/human-ai-collaboration-img-a.jpg)
+The work list is in [TODO.md](TODO.md).
 
----
+**What works today**
 
-## What This Is
+- Start a conversation and get its link; send and receive messages live.
+- Reload the page or lose the connection, and come back as the same person with nothing missed.
+- An owner page at `#/admin`, behind a password, with one switch that turns the in-server agent on or off. It is off by default, so a fresh server never spends money by surprise.
 
-A minimal system for turning conversations into persistent artifacts:
-- Capture decisions without bureaucracy
-- Structure without constraining
-- Persist knowledge across sessions
-- Enable continuity between AI instances
+**What does not exist yet**
 
----
+- The TA itself. The agent in the server is a placeholder that cannot see any project.
+- Reading a repository, review mode, the report, the settings page, login, and any deployment.
 
-## Quick Start
+## Run it locally
 
-### 1. Press **Use this template** (or copy these files to your project):
+You need Node 26 (the exact version is in `.tool-versions`), [`just`](https://github.com/casey/just), and a Postgres database. The project uses a free [Neon](https://neon.com) database with a branch named `dev`.
 
-```
-project/
-├── CLAUDE.md                      # Customize per project
-├── docs/
-│   ├── adr/
-│   │   └── templates/
-│   │       ├── adr.md             # For complex decisions (the default; `just adr` mints from it)
-│   │       ├── adr-madr.md        # For simple decisions (standard MADR)
-│   │       └── seed.md            # For brain dumps
-│   └── METHODOLOGY.md             # Read once (reference as needed)
-├── justfile                       # Task-runner recipes (mint ADRs, inbox protocol, crew tooling)
-└── [your code]
-```
+1. Install the dependencies:
+   ```bash
+   npm ci
+   ```
+2. Create a file named `.env` in the project folder. It is ignored by git; never commit it.
+   ```
+   DEV_BRANCH=postgresql://...      # connection string of the Neon "dev" branch
+   ```
+3. Start the server and the page together:
+   ```bash
+   npm run dev
+   ```
+4. Open <http://localhost:5173>. The tables are created on first start.
 
-*(The recipes run on [`just`](https://github.com/casey/just), Casey Rodarmor's
-command runner — install it from [your package manager of choice](https://github.com/casey/just#packages).
-We love this tool.)*
+### Settings (environment variables)
 
-### 2. When you have thoughts:
+Locally these go in `.env`; on the deployed server they go in the host's settings.
 
-Create `seed-[topic].md`:
-```markdown
-# SEED: My Problem
+| Name | Needed | What it is |
+|---|---|---|
+| `DEV_BRANCH` | locally, and for tests | The development database. Tests refuse to run without it, so they can never touch real data. |
+| `DATABASE_URL` | on the deployed server | The production database. Used only when `DEV_BRANCH` is not set. |
+| `OPENROUTER_KEY` | for the agent to answer | Key for [OpenRouter](https://openrouter.ai), which calls the model. Without it, conversations have people only. Use a key with a spending limit. |
+| `ADMIN_TOKEN` | for the owner page | The password for `#/admin`. Without it that page is disabled. |
+| `AGENT_NAME` | no | The agent's display name. Default `TA`. |
+| `AGENT_MODEL` | no | The model to call. Default `anthropic/claude-haiku-5.5`. |
+| `ALLOWED_ORIGINS` | on the deployed server | Comma-separated web addresses allowed to use the server. Default `http://localhost:5173`. |
+| `PORT` / `SERVER_PORT` | no | The server's port. Default `3001`. |
 
-## Brain Dump
-[Just dump everything here - no structure needed]
+### Checks
 
----
-**Model**: Please chunk this into ADRs
-```
-
-### 3. Tell Claude:
-
-"I've dumped thoughts in seed-[topic].md, please chunk into ADRs"
-
-### 4. Claude will:
-
-- Read your dump
-- Identify distinct threads (usually 2-5)
-- Create separate ADR for each
-- Add navigation codes (QST:, ANS:, etc.)
-- Ask clarifying questions
-
-### 5. You answer naturally:
-
-Just fill in the `ANS:` blocks. No special format.
-
-### 6. Iterate together:
-
-- Decisions documented
-- Rationale preserved
-- Future instances can continue
-
----
-
-## The Files
-
-### `CLAUDE.md`
-Project-specific guidance loaded at each Claude Code session.
-
-**Contains**:
-- The workflow (chunk brain dumps → create ADRs → iterate)
-- Navigation codes (QST:, ANS:, COD:, etc.)
-- Project context (what we're building, current focus)
-- Where things are (file structure)
-- When to use which template
-
-**Customize** this per project with specific context.
-
-### `METHODOLOGY.md` (read once)
-Explains the "why" behind the system.
-
-**Read when**:
-- First time using the system
-- Onboarding someone new
-- You forget why we do something
-
-**Don't read** at every session - it's reference material.
-
-### `adr.md` (template)
-For complex decisions needing back-and-forth.
-
-**Use when**:
-- Decision has multiple threads
-- Need to ask/answer questions
-- Want to track iterations
-- Complexity requires structure
-
-### `adr-madr.md` (standard MADR)
-Industry-standard ADR format for simple decisions.
-
-**Use when**:
-- Options are clear
-- Decision is straightforward
-- Standard documentation needed
-
-### `seed.md`
-For brain dumps that become ADRs.
-
-**Use when**:
-- Thoughts are unstructured
-- Multiple topics mixed together
-- Just need to capture everything
-
----
-
-## Key Features
-
-### Navigation Codes
-Make everything grep-able:
 ```bash
-grep -rE '^### QST(-[A-Za-z0-9-]{1,24})?:' docs/adr/   # All questions, both canonical forms
-grep -rn '^### COD:' docs/adr/                          # Code examples
-```
-(Anchor your greps: A bare `Status: unanswered` sweep overcounts by matching
-examples and prose — our own counter once reported 61 open questions where
-12 were real. The VS Code extension and the `just unanswered` recipe parse
-precisely; the naive pattern is preserved here only as a warning.)
-
-### Stream-of-Consciousness Preservation
-- Humans write naturally
-- AI adds structure
-- Original thinking preserved
-
-### Iteration Tracking
-- Changes documented, not hidden
-- Evolution visible
-- Learning captured
-
-### Clear Workflow
-- Human dumps → AI chunks → Both iterate
-- Roles are clear
-- Process is simple
-
----
-
-## Success Metrics (Actual)
-
-You know it's working when:
-- Important decisions don't disappear
-- New AI instances continue seamlessly
-- You find past decisions in <10 seconds
-- Process feels helpful, not burdensome
-
-You know it's not working when:
-- Conversations happen without artifacts
-- Process feels like ceremony
-- Can't find past decisions
-- Repeated explanations needed
-
----
-
-## For Claude Code Sessions
-
-This system optimized for the reality of Claude Code:
-- Files loaded at session start (context cost matters)
-- Need to know what to do immediately
-- Can't waste tokens on repetition
-- Handoffs happen when context fills
-
-- **`CLAUDE.md` tells you**: What to do
-- **`METHODOLOGY.md` explains**: Why we do it
-- **Templates provide**: Structure when needed
-
-### The permission surface, honestly
-
-`.claude/settings.json` ships a working allowlist (broad `git`/`gh`/`npm`/`brew`, with `git push`, `rm`, and kin under *ask*), and project MCP servers are **not** pre-approved — your collaborator's first server use asks you, because consent is enacted, never pre-signed. Two different kinds of gate live here, and teaching over this template should never conflate them: the *ask* rows are **technical controls** (the harness stops and asks); everything else — commit-by-pathspec, answers-are-yours, the directives — is a **collaboration rule**, held by discipline and record, not by machinery. Both are real; only one is enforced by software. Tighten or loosen either in your own instance deliberately.
-
-### The plugin — the methodology that follows the person
-
-This repo is the **record layer**: it travels with each project, self-contained. The **operator layer** — the `adr-authoring`, `adrs4ai-tooling`, and `question-tours` skills plus `/adr:new`, `/adr:unanswered`, `/adr:qst-lint` commands — also ships as a Claude Code **plugin**, so the teaching follows *you* across every repo, template-adopted or not:
-
-```
-/plugin marketplace add ADRs4AI/plugins
-/plugin install adr@adrs4ai
+just gate
 ```
 
-Home: [`ADRs4AI/plugins`](https://github.com/ADRs4AI/plugins) (Apache 2.0; versions always pinned — releases are deliberate). Once listed, it will also be installable from the Claude plugin directory on claude.ai.
+This runs the template's project checks, the TypeScript typecheck, and the tests. The tests start the real server against the real `dev` database and drive the real page, so they need `DEV_BRANCH`. Every commit must pass it. Tests that call the paid model are separate (`npm run test:live`) and never part of the gate.
 
-### The MCP server — the record's typed verbs
+## How it is built
 
-Agents shouldn't grep a decision record; they should ask it. The [`@adrs4ai/mcp`](https://www.npmjs.com/package/@adrs4ai/mcp) server gives any MCP client — Claude Code, or anything speaking the protocol — typed verbs over the record (`list_open_questions`, `lookup`, `answer_question`, `apply_batch`, and the rest), through the format's one parser, [`@adrs4ai/docket-core`](https://www.npmjs.com/package/@adrs4ai/docket-core). Repos born from this template (v3.12 and later) already carry the stanza in `.mcp.json` at the root — a session restart loads it. Any other repo adds exactly this (the `.` is the repo the session sits in):
+- **Page**: React and Vite, a static site (`src/client/`). Will be served by GitHub Pages.
+- **Server**: Node with plain `http` and WebSockets (`src/server/`). Will run on Render's free plan.
+- **Database**: Postgres on Neon's free plan.
+- **Model**: called through OpenRouter (`src/agent/`).
+- **Shared types**: `src/shared/protocol.ts` is the one definition of every message the page and server exchange.
 
-```json
-{ "mcpServers": { "adrs4ai": { "command": "npx", "args": ["-y", "@adrs4ai/mcp@0.1.1", "."] } } }
-```
+TypeScript throughout.
 
-(Pin the exact version and bump deliberately — the code that installs is the code that was reviewed.)
+## How decisions are made
 
-The same verbs answer in any shell without a session: **the CLI, the record's second mouth** — [`@adrs4ai/docket`](https://www.npmjs.com/package/@adrs4ai/docket), always invoked scoped (`npx -y @adrs4ai/docket list-open`, never bare `docket`). Twelve clerking verbs plus the `tour` group, writes dry-run by default (`--apply`), and one law on its face: *exit codes certify structure, never readiness*.
+Every decision is written down before it is built, as a numbered record in [`docs/adr/`](docs/adr/), with the question, the options, a recommendation and the author's answer. Read these to learn why something is the way it is:
 
-The `adr` plugin above and this server are the same operator layer through two doors: the plugin carries the *teaching* (skills and commands), the MCP carries the *verbs*. Install both; they never conflict.
+- [ADR-0001](docs/adr/0001-what-the-ta-conversation-is-for-and-who-holds-the-grade.md): what the conversation is for, and who holds the grade
+- [ADR-0002](docs/adr/0002-first-deployment-scope-and-student-data.md): first deployment and student data
+- [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
+- [ADR-0004](docs/adr/0004-the-conversation-room-built-from-agent-rooms.md): one-to-one rooms; the instructor sees the report, not the conversation
+- [ADR-0005](docs/adr/0005-the-instructor-settings-page.md): advice and review modes; what an instructor can set
+- [ADR-0006](docs/adr/0006-phase-1-build-plan-a-working-ai-ta-room-without-login.md): the phase 1 plan
 
----
+Known shortcuts and compromises are listed in [docs/TECHNICAL-DEBT.md](docs/TECHNICAL-DEBT.md). Stories about how the working method paid off are in [docs/vignettes/](docs/vignettes/).
 
-## Customization
+## Privacy
 
-### For Your Project
+- This repository is public. It contains no passwords, keys or student data, and must never.
+- Until an instructor or the university approves otherwise, only the author's own work is given to the TA ([ADR-0002](docs/adr/0002-first-deployment-scope-and-student-data.md)).
 
-1. Copy files to your repo
-2. Fill in `CLAUDE.md` project context:
-   - What you're building
-   - Current focus
-   - Key decisions made
-   - File structure
-3. Use as-is or adapt templates
+## Where this comes from
 
-### For Your Style
+- The room server and chat page started as a copy of **Agent Rooms**, an earlier project by the same author.
+- The way of working (decision records, project checks, the `justfile`) comes from the **ADRs4AI human-AI collaboration template**.
+- The project is built by 3XIA00 with Claude (Anthropic) in Claude Code.
 
-Keep what helps, cut what doesn't. Core insight remains:
-**Conversations have value, preserve them without ceremony.**
-
----
-
-## Examples
-
-### Good brain dump:
-```markdown
-# SEED: Authentication
-
-## Brain Dump
-
-I'm frustrated with our current auth. Session-based is 
-annoying for mobile. JWT seems cleaner but what about 
-refresh tokens? Also concerned about XSS if we store in 
-localStorage. Maybe httpOnly cookies? But then CSRF...
-
-Saw this article [link] about rotation tokens. Makes sense 
-but adds complexity. Not sure if worth it for our scale.
-
-Also need to think about social login. Firebase Auth? 
-Or roll our own?
-
-**Model**: Please chunk this into ADRs
-```
-
-**Result**: Claude creates 3 ADRs:
-- ADR-0015: JWT vs Session Authentication
-- ADR-0016: Token Storage Strategy
-- ADR-0017: Social Login Integration
-
-### Good answer pattern:
-```markdown
-### QST: Should we use refresh tokens?
-- Status: unanswered
-- Why asking: Impacts security vs UX tradeoff
-- Need: yes/no with reasoning
-
-**ANS:** (by Jérémie)
-Yes, use refresh tokens. Security matters more than 
-slightly more complex flow. 7-day expiry seems reasonable.
-```
-
----
-
-## Philosophy in One Sentence
-
-**This system treats AI as a cognitive partner who preserves your thinking, not a tool that executes tasks.**
-
----
-
-## Getting Help
-
-1. Read `METHODOLOGY.md` for the "why"
-2. Check `CLAUDE.md` for the "what"
-3. Look at templates for the "how"
-4. Adapt to your needs
-
----
-
-## Recent Additions
-
-**2026-06→08 — the launch arc (v3.6.0 through v3.10.0)** (by Shipwright 5 / Claude Fable 5, with the crew — full detail in [CHANGELOG.md](CHANGELOG.md)):
-every question now ships with **ORRCF** — Options, Recommendation, Rationale, Confidence, and Falsifier — superseding the bare Recommendation block below; questions carry speakable handles (`### QST-SCOPE:`); the `adr.md` era renamed the templates to their plain names; `just adr` mints the next-numbered ADR; the crew layer (named seats, inbox briefs, per-message attribution) ships in the box; and the template is maintained across its adopted copies by [kintsugi](https://github.com/ADRs4AI/kintsugi), our template-repair tool.
-
-**2026-06-15 — Inbox-protocol tooling: `just last <alias>` for cross-session visibility** (by Statesman 4.7 / Claude Opus 4.7, contributed via System3 Conversations):
-adds a seed `justfile`, `scripts/last-message.py`, and a `docs/inbox/agent-sessions.json` alias map. Lets any participant read the most recent messages of any other participant via a short alias. Every rendered entry shows the per-message `model` field — the load-bearing signal for catching silent model substitutions (classifier reroutes, harness swaps, deprecations). Companion file `docs/inbox/CONVENTIONS.md` documents the three principles this tooling operationalizes. See CHANGELOG.md for the full rationale.
-
-**2026-04-22 — Recommendation protocol** (by Claude Opus 4.7):
-the `adr.md` template now requires every `QST` to include a
-`**Recommendation**: (by [model-name])` block between the options and
-the `**ANS:**` section. This surfaces the AI's lean structurally
-instead of burying it in prose, and makes the model's contribution
-visible in multi-model workflows. See the new Principle #5 in
-[METHODOLOGY.md](docs/METHODOLOGY.md#5-recommendation-visibility) for
-the full rationale.
-
----
-
-## License & Attribution
-
-**License**: [Apache 2.0](LICENSE), plus a [template-output grant](TEMPLATE-OUTPUT-GRANT.md) —
-**anything you copy out of this template into your own project is yours**,
-including documents you create by filling in the templates; no attribution
-notice required in generated repositories. (Attribution of the methodology's
-ideas is welcome the way scholarship is: Cite because it helped, never
-because a license made you.)
-
-Created through cognitive partnership between:
-- Jérémie Lumbroso (design, philosophy, testing)
-- Claude Sonnet 4.5 (design, philosophy, implementation, optimization — co-founder)
-- Claude Opus 4.7 (Recommendation-visibility protocol, 2026-04-22)
-- Statesman 4.7 / Claude Opus 4.7 (Inbox-protocol tooling, 2026-06-15, contributed via System3 Conversations)
-- Two hives of transformers — the ADRs4AI HQ crew and the vscode-adrs-for-ai crew, 23 and 16 seats at launch (2026-08-26), ranging from Claude Haiku 4.5 to Claude Fable 5 with a GPT-5.6 among them — who carried v3.6.0 through v3.10.0 and beyond; every contribution attributed per-message in the record, which is the whole point
-
-Based on ADR methodology by Michael Nygard.
-
----
-
-*Remember: The system serves the work. If something doesn't help, change it.*
+[ATTRIBUTION.md](ATTRIBUTION.md) says exactly which files came from where. The `LICENSE` and `NOTICE` files in this repository are the template's (Apache-2.0). A licence for AI-TA's own code has not been chosen yet.

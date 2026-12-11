@@ -46,7 +46,8 @@ Apache-2.0 asks that changes to licensed files be stated.
 - `CLAUDE.md`, `docs/inbox/ONBOARDING.md` — the template's placeholders filled in with this
   project's name, people, goal and verification gate.
 - `justfile` — the `gate` recipe also runs `npm run check`.
+- `README.md` — the template's README replaced by this project's own.
 - `TEMPLATE-OUTPUT-GRANT.md` — deleted, as the template requires of projects made from it.
 
-`.gitattributes`, `.tool-versions`, `.node-version`, `kintsugi.lock` and
+`.gitattributes`, `.tool-versions`, `.node-version`, `kintsugi.lock`, `TODO.md` and
 `docs/TECHNICAL-DEBT.md` are new files, not template files.
