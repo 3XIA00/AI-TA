@@ -9,8 +9,9 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## Waiting on 3XIA00
 
 - [x] Answer the two questions in **ADR-0010** (2026-12-11: in a shared room the model decides whether the TA replies; the model trial may spend up to 5 US dollars)
-- [ ] Set a spending limit on the OpenRouter key at OpenRouter. It is the only real cap on cost (ADR-0003, ADR-0010).
-- [ ] Say whether there is a deadline for something to show (ADR-0009, not answered).
+- [ ] **Choose the TA's default model**: open `scripts/ephemeral/out/2026-12-11-model-trial/index.html` in a browser, look at the pictures five models drew, and answer the one question in **ADR-0011**.
+- [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
+- [x] Say whether there is a deadline for something to show (2026-12-11: none today).
 - [ ] Check one reading in ADR-0009's Decision: I took your answer on resources to mean phase 1 has pasted text and links only, and PDF upload comes after.
 - [ ] Read the English translation of the skill when L1 lands, and say whether it is the same teacher.
 - [ ] Put `ADMIN_TOKEN` in `.env` (any long password), restart `npm run dev`, and turn the TA on at <http://localhost:5173/#/admin>. Until then every conversation says "The TA is resting".
@@ -46,7 +47,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Tests that a drawing cannot run code, load anything from outside, or break the page
 
 ### L5: first real lessons
-- [ ] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed
+- [x] Model trial, allowed up to 5 US dollars: the same three concepts taught by several models, pictures saved, cost per reply printed (2026-12-11: five models, 15 calls, under 0.50 dollars; ADR-0011)
 - [ ] Three real lessons by 3XIA00 on a class made from their own notes; the model chosen in a record
 
 ### L6: step-through diagrams

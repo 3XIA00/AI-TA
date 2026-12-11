@@ -162,8 +162,8 @@ Decided by 3XIA00 on 2026-12-11. The plan above (L1 to L8, then the later list) 
 ## Action Items
 
 - [x] 3XIA00: answer the two questions (2026-12-11)
-- [ ] 3XIA00: set a spending limit on the OpenRouter key (the key holds 50 dollars; a limit set at OpenRouter is still the only real cap)
-- [ ] Colloquy 5.2: run the model trial within 5 dollars and report what each reply cost
+- [x] 3XIA00: set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key was provided by the professor for this project and 3XIA00 cannot set a limit on it. The server's own limits are therefore the only cap, and step L3 adds one counted in dollars (ADR-0011).
+- [x] Colloquy 5.2: run the model trial within 5 dollars and report what each reply cost (2026-12-11: 15 calls, under 0.50 dollars; results and the choice of model are in [ADR-0011](0011-the-tas-default-model-from-the-first-model-trial.md))
 - [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
 - [x] Colloquy 5.2: L2, a class and its room (2026-12-11: pasted text and GitHub repositories; public pages and changing a class later are still open, see TODO.md)
 - [ ] Colloquy 5.2: L3 onward
