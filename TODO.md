@@ -6,9 +6,10 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## Waiting on 3XIA00
 
-- [x] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation? (A: open, 2026-12-11)
-- [ ] Try milestone 1 by hand: run `npm run dev` in a WSL terminal and leave it running, then open <http://localhost:5173>, start a conversation, send a message, reload the page. (Last open item of M1.)
-- [ ] Put `ADMIN_TOKEN` in `.env` (any long password), to use the owner page at `#/admin`.
+- [x] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation? (B: a start code; first answered A, revised the same day, 2026-12-11)
+- [ ] Finish trying milestone 1 by hand. Done so far (2026-12-11): the page opens and a conversation starts. Still to confirm: send a message and see it appear, then reload the page and come back as the same person. (Last open item of M1.)
+- [ ] Put `ADMIN_TOKEN` in `.env` (any long password), restart `npm run dev`, and turn the agent on at <http://localhost:5173/#/admin>. Until then every conversation says "The TA is resting".
+- [ ] Put `START_CODE` in `.env` once step 1 of M2 is built, and choose the code you will give Prof. Lumbroso.
 - [ ] Check that the OpenRouter key has a spending limit set at OpenRouter (ADR-0003).
 - [ ] Name one public repository of your own for the first real TA conversation (M2, step 5).
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
@@ -34,7 +35,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders
 - [ ] Step 4: "Re-read my repository"
 - [ ] Step 5: one real conversation with the real model on 3XIA00's own repository
-- [ ] One line on the start form: the tool is in testing and is for your own work (QST-OPEN-START = A: the form is open, so this rule is not enforced by the tool)
+- [ ] Start code (QST-OPEN-START = B): the start form asks for it, the server checks it; open when `START_CODE` is not set
 
 ## Milestone 3: review mode and the report (ADR-0006)
 
@@ -56,7 +57,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 - [ ] Page on GitHub Pages, server on Render, database on Neon's main branch
 - [ ] Automated checks on GitHub: `DEV_BRANCH` as a repository secret, or typecheck only (TD-4)
-- [ ] A `GITHUB_TOKEN` on the server and a spending limit on the OpenRouter key, both before the page is public (the start form is open: ADR-0008)
+- [ ] `START_CODE` set on the deployed server, and a spending limit on the OpenRouter key, both before the page is public (ADR-0008)
 - [ ] Link-preview tags and image for the page
 - [ ] A demo script for Prof. Lumbroso
 - [ ] Milestone record (ADR) when it starts

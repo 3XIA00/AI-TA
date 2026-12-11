@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Milestone 2: the TA reads the repository and answers in advice mode
 
 - **Date**: 2026-12-11
-- **Iteration**: 2
+- **Iteration**: 3
 - **Status**: Accepted
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: Milestone 2 turns the room into a TA: a student pastes a link to a public GitHub repository, the server reads its README, and the TA talks with them about the project in advice mode (no score, nothing for the instructor). Most choices follow from earlier answers and are listed as assumptions. **One question needs 3XIA00: who may start a conversation while there is no login.** I can build everything else while it is open.
+**TL;DR**: Milestone 2 turns the room into a TA: a student pastes a link to a public GitHub repository, the server reads its README, and the TA talks with them about the project in advice mode (no score, nothing for the instructor). Most choices follow from earlier answers and are listed as assumptions. **Decided: while there is no login, starting a conversation needs a start code** that the owner sets on the server and hands out (QST-OPEN-START = B).
 
 ---
 
@@ -89,7 +89,7 @@ Options:
 **B — start-code.** *Rationale*: It is the smallest thing that keeps ADR-0002's promise once the page is public: 3XIA00 knows the code, so only 3XIA00's work goes in, and showing it to Prof. Lumbroso is one sentence ("the code is …"). It costs a few lines and disappears when login arrives (ADR-0003), which does the same job properly. C keeps the promise too, but makes the owner a step in every conversation, which is the opposite of what a TA that is available while a student is building is for. *Confidence*: high that A is wrong for a public page; medium between B and C. *If wrong*: the code leaks (it is shared, so it will, eventually). Then it is A again until the code is changed, and the caps still hold. That is acceptable for a demo period and not for a class, and a class is after login.
 
 **ANS:** (by 3XIA00, 2026-12-11)
-A. I want to make sure professor lumbroso can also try it even before I add the login.
+B. Revised the same day, in conversation: "I would rather switch to B for ADR 0008. lets develop with a code before we add login". (First answer, written here earlier: "A. I want to make sure professor lumbroso can also try it even before I add the login.")
 
 ---
 
@@ -97,17 +97,18 @@ A. I want to make sure professor lumbroso can also try it even before I add the 
 
 ### Chosen
 
-1. **Starting a conversation is open** (QST-OPEN-START = A). 3XIA00: "I want to make sure professor lumbroso can also try it even before I add the login." Anyone who has the page can start a conversation; no code is asked for.
+1. **Starting a conversation needs a start code** (QST-OPEN-START = B). The owner sets `START_CODE` on the server and gives the code to the people who should use the tool, Prof. Lumbroso included. The start form asks for it. With no `START_CODE` set, starting is open, which is how local development and the tests run.
 2. **The assumptions in the Explicitation stand**; none was contested.
 
-**Note on 1**: I recommended a start code (B). A code would also have let Prof. Lumbroso try it, by telling him the code, so if that was the only reason for A, B is still available and costs little. I am building A as answered.
+**History of 1**: 3XIA00 first answered A (open), so that Prof. Lumbroso could try the tool before login. I recorded A and noted that a code would allow that too. 3XIA00 then switched to B. Nothing had been built on A.
 
 ### Consequences
 
-- **The caps are the only limit on spending** once the page is public (M5): 20 replies an hour per conversation, 300 a day in total. The spending limit on the OpenRouter key itself is the backstop and must be set before M5.
-- **ADR-0002's rule ("only 3XIA00's own work") becomes a rule people follow, not one the tool enforces.** An open form accepts any public repository. The start form will say, in one line, that the tool is in testing and is for your own work.
-- **Reading repositories is limited by GitHub to 60 an hour without a token.** With an open form, strangers can use that up. A `GITHUB_TOKEN` moves from "before a class" to "before M5".
-- No start-code field is built.
+- **Once the page is public (M5), `START_CODE` must be set on the deployed server.** A server that starts without it prints a clear warning, because "open" is right on a laptop and wrong on the internet.
+- **The code is checked on the server**, when the conversation is created. A wrong code gets a plain message and no repository is read and no model is called. The comparison takes the same time whether the code is nearly right or entirely wrong.
+- **Having a conversation's link is still enough to return to it.** The code guards starting, not continuing; a student is not asked for it again.
+- **The code is shared, so it will leak eventually.** Changing `START_CODE` and restarting the server replaces it. The caps (20 replies an hour per conversation, 300 a day) and the spending limit on the OpenRouter key remain the backstop.
+- **ADR-0002's rule ("only 3XIA00's own work") is kept by who holds the code.** A `GITHUB_TOKEN` goes back to "before a class uses this".
 
 ---
 
@@ -129,7 +130,7 @@ A. I want to make sure professor lumbroso can also try it even before I add the 
 
 ## Action Items
 
-- [x] 3XIA00: answer QST-OPEN-START (A, 2026-12-11)
+- [x] 3XIA00: answer QST-OPEN-START (A, then revised to B, 2026-12-11)
 - [ ] 3XIA00: the three items under "What I need"
 - [ ] Colloquy 5.2: steps 1 to 4 (they do not depend on the answer, apart from the code field on the start form)
 
@@ -155,6 +156,12 @@ A. I want to make sure professor lumbroso can also try it even before I add the 
 - Contributors: 3XIA00 (answer), Colloquy 5.2 (claude-fable-5-2; Decision section, byline corrected to 3XIA00)
 - Changes: Decision filled: starting a conversation is open; consequences listed
 - Outcome: Draft → Accepted
+
+### Iteration 3 (2026-12-11)
+- Trigger: 3XIA00, in conversation: "I would rather switch to B for ADR 0008. lets develop with a code before we add login"
+- Contributors: 3XIA00 (revised answer), Colloquy 5.2 (claude-fable-5-2; ANS slot, Decision and Consequences rewritten for B)
+- Changes: QST-OPEN-START A → B (start code); consequences replaced
+- Outcome: Accepted (unchanged); M2 building starts
 
 ---
 
