@@ -8,31 +8,38 @@
 // file: URL), and a string also travels with the code wherever it runs.
 // Idempotent on purpose: every statement is IF NOT EXISTS.
 export const SCHEMA_SQL = /* sql */ `
+-- A class: a name and the resources the TA teaches from (ADR-0009, ADR-0010 step L2).
+CREATE TABLE IF NOT EXISTS classes (
+  id          text PRIMARY KEY,                        -- 128-bit random token
+  name        text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- What a class was given to teach from, kept as text. 'page' (a public web page) is allowed
+-- here already so adding it later needs no change to this constraint.
+CREATE TABLE IF NOT EXISTS resources (
+  id        bigserial PRIMARY KEY,
+  class_id  text NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  kind      text NOT NULL CHECK (kind IN ('text', 'repository', 'page')),
+  title     text NOT NULL,
+  source    text,                                      -- where it was read from; null for pasted text
+  body      text NOT NULL,
+  added_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS resources_class_id_id ON resources (class_id, id);
+
 CREATE TABLE IF NOT EXISTS rooms (
   id          text PRIMARY KEY,                        -- 128-bit random token; the room's link
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
--- What a conversation is about (ADR-0008). Added with ALTER so databases created in
--- milestone 1 gain the columns; conversations from then have no repository.
-ALTER TABLE rooms ADD COLUMN IF NOT EXISTS repo_owner text;
-ALTER TABLE rooms ADD COLUMN IF NOT EXISTS repo_name  text;
-ALTER TABLE rooms ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'advice'
-  CHECK (mode IN ('advice', 'review'));
-
--- What the server read from the repository, and when (ADR-0008, step 2). One row per read:
--- the first when the conversation starts, another each time the student asks for a re-read.
--- The newest row is what the TA is talking about.
-CREATE TABLE IF NOT EXISTS repo_snapshots (
-  id                bigserial PRIMARY KEY,
-  room_id           text NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-  commit_sha        text NOT NULL,
-  readme            text,                              -- null: the repository has no README
-  readme_truncated  boolean NOT NULL DEFAULT false,
-  read_at           timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS repo_snapshots_room_id_id ON repo_snapshots (room_id, id);
+-- The class a room belongs to. In phase 1 each class has one room; keeping the two apart
+-- lets private rooms and study groups be added later (ADR-0010). Added with ALTER so that
+-- databases from before classes gain the column; rooms from then have no class.
+-- (Such databases also still hold rooms.repo_owner, rooms.repo_name, rooms.mode and the
+-- table repo_snapshots from ADR-0008. Nothing reads or writes them now: see TD-6.)
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS class_id text REFERENCES classes(id) ON DELETE CASCADE;
 
 -- People and the in-server agent alike are participants (Agent Rooms ADR-0003).
 CREATE TABLE IF NOT EXISTS participants (

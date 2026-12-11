@@ -1,8 +1,8 @@
 // The TA: it lives inside the room server, listening to the server-wide message event next to
 // the WebSocket layer, and uses the model pieces in src/agent/.
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md), where this was the "demo agent"
-// (Agent Rooms ADR-0009). Since ADR-0008 of this repository it is given the student's project
-// on every turn (src/agent/briefing.ts).
+// (Agent Rooms ADR-0009). It is given the class's materials on every turn
+// (src/agent/briefing.ts; ADR-0008 step 3, ADR-0010 step L2).
 //
 // Rules:
 //   - Only while the owner's switch is on (SettingsStore.taOn).
@@ -122,13 +122,9 @@ export class TeachingAssistant {
 
     const conversation = buildConversation(history, me.id, this.#o.historySize);
     if (conversation.length === 0) return;
-    // The instructions plus the student's project, as it was last read (ADR-0008, step 3).
-    // Built on every turn, so a re-read of the repository is used from the next reply on.
-    const [room, snapshot] = await Promise.all([this.#rooms.roomInfo(roomId), this.#rooms.latestSnapshot(roomId)]);
-    const briefing = buildBriefing(
-      this.#o.instructions,
-      room.repo && snapshot ? { ...room.repo, ...snapshot } : null,
-    );
+    // The instructions plus the class's materials (ADR-0010, step L2). Built on every turn,
+    // so a change to the class's resources is used from the next reply on.
+    const briefing = buildBriefing(this.#o.instructions, await this.#rooms.classMaterial(roomId));
     let reply: string;
     try {
       reply = await this.#o.generateReply(briefing, conversation);

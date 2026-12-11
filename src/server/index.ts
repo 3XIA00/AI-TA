@@ -16,7 +16,7 @@
 //   ADMIN_TOKEN                password for the owner's page (#/admin); unset = disabled
 //   GITHUB_TOKEN               optional; raises GitHub's limit on reading repositories from
 //                              60 requests an hour to 5,000. Needs no permissions at all.
-//   START_CODE                 the code people must give to start a conversation
+//   START_CODE                 the code people must give to create a class
 //                              (ADR-0008); unset = anyone can start one
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -36,9 +36,9 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
 
 const openRouterKey = process.env.OPENROUTER_KEY;
 const agentName = process.env.AGENT_NAME || "TA";
-// The default instructions for advice conversations. Editing them on a page is milestone 4.
+// The TA's instructions until step L3 of ADR-0010, which adds the vibe-learn method to them.
 const instructions = await readFile(
-  fileURLToPath(new URL("../agent/advice-instructions.md", import.meta.url)),
+  fileURLToPath(new URL("../agent/teaching-instructions.md", import.meta.url)),
   "utf8",
 );
 const ta = openRouterKey
@@ -68,7 +68,7 @@ app.server.listen(port, () => {
   console.log(process.env.ADMIN_TOKEN ? "owner page enabled" : "owner page disabled (set ADMIN_TOKEN)");
   console.log(
     process.env.START_CODE?.trim()
-      ? "starting a conversation needs the start code"
-      : "WARNING: no START_CODE set, so anyone who can reach this server can start a conversation. Fine on your own machine; set START_CODE before this is public.",
+      ? "creating a class needs the start code"
+      : "WARNING: no START_CODE set, so anyone who can reach this server can create a class. Fine on your own machine; set START_CODE before this is public.",
   );
 });

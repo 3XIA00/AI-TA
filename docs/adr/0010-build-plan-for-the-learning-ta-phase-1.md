@@ -92,7 +92,7 @@ A shared room and this teaching method pull in different directions (ADR-0009, s
 ## Questions
 
 ### QST-WHO-TA-ANSWERS: In a room with several people, which messages does the TA answer?
-- Status: unanswered
+- Status: answered
 - Why asking: Today the TA answers every message from a person. With several people in a room, people also talk to each other. Answering everything interrupts them and spends the key; answering too little makes the TA feel absent.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -105,13 +105,13 @@ Options:
 
 **B — alone-or-addressed.** *Rationale*: Studying alone is the common case and must not need a prefix on every message. In a group, a TA that answers a joke between two classmates with a diagram is noise, and each reply costs money on one person's key; the limit of 20 replies an hour for a room (ADR-0008) would be used up in minutes. The existing code already knows who is in a room and gives the TA each message as "Name: text", so this is a small rule. *Confidence*: medium-high: the rule is simple, but "a reply to a question the TA asked" needs a plain definition, and I would start with "the TA's last message was to this person". *If wrong*: people in groups forget to address the TA and think it is broken. That flips to A with a visible "the TA is listening to everything" switch in the room, and the page should say how to address the TA either way.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by ⟦HUMAN-NAME⟧)
+I think we should let model to decide reply or no-reply. Is this doable?
 
 ---
 
 ### QST-MODEL-TRIAL: May I spend a small amount on your key to see which model draws well enough?
-- Status: unanswered
+- Status: answered
 - Why asking: The TA today uses the smallest model at low effort with short replies, which will not draw a good diagram. Which model does, and at what cost per reply, can only be found by asking real models for real diagrams. That spends money on your OpenRouter key, so it is yours to allow. No paid call has been made by this project so far.
 - Need: pick a letter (or override — an answer in any shape is complete)
 
@@ -124,8 +124,8 @@ Options:
 
 **A — small-trial-now.** *Rationale*: This is the unknown the whole plan rests on (ADR-0009 QST-BUILD-ORDER, where teaching-first was chosen for this reason), and it can be answered in an afternoon for a small, bounded cost, before L2 to L4 are built around a guess. The trial reports real cost per reply, which I will not estimate from memory. *Confidence*: high that the trial is worth it; I hold no view yet on which model wins. *If wrong*: you would prefer no automatic spending at all, which is B, the same work with you starting it. Please set a spending limit on the key first in either case; that is the only real cap.
 
-**ANS:**
-[Fill this in]
+**ANS:** (by ⟦HUMAN-NAME⟧)
+A. The key has 50 dollars, you can use at most 5 for this test. I think claude sonnect 5 or sonnect 5.5, or gpt 6 sol might be the right ones. But you can run tests to find out. Note: this is a trial to set the default model, the api key owner should be able to allow students to choose from a selected range of models.
 
 ---
 
@@ -150,7 +150,7 @@ The plan above (L1 to L8, then the later list) is proposed. L1 and L2 start now.
 - [ ] 3XIA00: answer the two questions
 - [ ] 3XIA00: set a spending limit on the OpenRouter key
 - [x] Colloquy 5.2: L1, the skill in English (2026-12-11; waits for 3XIA00 to read it)
-- [ ] Colloquy 5.2: L2, a class and its room
+- [x] Colloquy 5.2: L2, a class and its room (2026-12-11: pasted text and GitHub repositories; public pages and changing a class later are still open, see TODO.md)
 - [ ] Colloquy 5.2: L3 onward, after the answers
 
 ---

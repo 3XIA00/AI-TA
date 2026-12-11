@@ -27,11 +27,13 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Translate `vibe-learn` (`SKILL.md`, `drawing.md`, `retell-and-quiz.md`) into `src/agent/vibe-learn/`, with the MIT notice of the project it was adapted from and an entry in `ATTRIBUTION.md` (2026-12-11; 3XIA00 still to read it)
 
 ### L2: a class and its room
-- [ ] Create a class behind the start code: a name and pasted-text resources; a class link
-- [ ] One room per class that holds several people; opening the class link asks for a name and joins it
-- [ ] The repository-link form from ADR-0008 goes away; `rooms.repo_*` and `repo_snapshots` become a class with resources
-- [ ] Link resources: a public GitHub repository (the reader exists), then a public page (refuse private addresses; size and time limits)
-- [ ] A class is refused a resource that would take it over 60,000 characters, with the sizes shown
+- [x] Create a class behind the start code: a name and pasted-text resources; the link to its room (2026-12-11)
+- [x] One room per class that holds several people; opening the link asks for a name and joins it (2026-12-11)
+- [x] The repository-link form from ADR-0008 goes away; `rooms.repo_*` and `repo_snapshots` become a class with resources (2026-12-11; the old columns stay unused in existing databases, TD-6)
+- [x] A public GitHub repository as a resource: its README, read once (2026-12-11)
+- [ ] A public web page as a resource (refuse private addresses; size and time limits; turn the page into text)
+- [ ] Add, replace or remove a resource after the class is created (who may: anyone with the start code, until login)
+- [x] A class is refused a resource that would take it over 60,000 characters, with the sizes shown (2026-12-11)
 
 ### L3: the TA teaches from the class
 - [ ] Instructions: a short part about this page, plus the translated skill; replaces `src/agent/advice-instructions.md`

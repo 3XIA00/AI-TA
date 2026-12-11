@@ -3,7 +3,6 @@
 // src/client import this file, so a change to a shape here is a compile error everywhere it
 // breaks (Agent Rooms ADR-0002 QST-CAN-WE-USE-TYPESCRIPT--J).
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
-import type { RepoRef } from "./repo-link.ts";
 
 /** People and the in-server agent are the same kind of thing in a room (Agent Rooms ADR-0003). */
 export type ParticipantKind = "human" | "agent";
@@ -28,33 +27,46 @@ export interface ChatMessage {
 }
 
 /**
- * What a conversation is for (ADR-0005). `advice`: while building; no score, nothing reaches
- * the instructor. `review`: after submitting; ends in a report (milestone 3, not built yet).
+ * Where a class's resource came from (ADR-0010, step L2). `text`: pasted by whoever made the
+ * class. `repository`: the README of a public GitHub repository, read once by the server.
  */
-export type ConversationMode = "advice" | "review";
+export type ResourceKind = "text" | "repository";
 
-/** Which version of the repository the TA has read. The README's text never goes to the page. */
-export interface SnapshotInfo {
-  /** The full commit id. */
-  commit: string;
-  hasReadme: boolean;
-  /** The README was longer than the TA is given, and was cut. */
-  readmeTruncated: boolean;
-  /** ISO-8601 timestamp of the read. */
-  readAt: string;
+/** One resource of a class, as the page sees it. Its text is for the TA and stays on the server. */
+export interface ResourceInfo {
+  id: string;
+  kind: ResourceKind;
+  title: string;
+  /** How long its text is, in characters. */
+  chars: number;
+  /** For a repository: its address at the commit that was read. Null for pasted text. */
+  source: string | null;
 }
 
-/** What a conversation is about: the repository the student gave, what was read, and the mode. */
+/** A class: a name and the resources the TA teaches from (ADR-0009, ADR-0010). */
+export interface ClassInfo {
+  id: string;
+  name: string;
+  resources: ResourceInfo[];
+}
+
+/** What a room belongs to. */
 export interface RoomInfo {
-  /** Null only for conversations made before repositories existed (milestone 1). */
-  repo: RepoRef | null;
-  /** Null only for conversations made before the server read repositories. */
-  snapshot: SnapshotInfo | null;
-  mode: ConversationMode;
+  /** Null only for conversations made before classes existed (ADR-0007, ADR-0008). */
+  class: ClassInfo | null;
 }
 
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
+export const MAX_CLASS_NAME_LENGTH = 80;
+export const MAX_RESOURCE_TITLE_LENGTH = 120;
+export const MAX_RESOURCES = 20;
+/**
+ * The most text, in characters, a class's resources may hold together. All of it is given to
+ * the TA on every reply (ADR-0010, "a reasonable context window"), so this bounds what one
+ * reply costs.
+ */
+export const CLASS_RESOURCE_BUDGET = 60_000;
 
 // ---- browser → server -------------------------------------------------------------------
 
@@ -85,17 +97,25 @@ export type ServerEvent =
 
 // ---- HTTP -------------------------------------------------------------------------------
 
-/** Body of `POST /api/rooms`: start a conversation about a repository (ADR-0008). */
-export interface CreateRoomRequest {
-  /** The link the student pasted; the server reads the repository out of it. */
-  repoUrl: string;
-  mode: ConversationMode;
+/** A resource as it is handed in when a class is made. */
+export type NewResource =
+  | { kind: "text"; title: string; text: string }
+  /** `url`: a link to a public GitHub repository; the server reads its README. */
+  | { kind: "repository"; url: string };
+
+/** Body of `POST /api/classes`: make a class (ADR-0010, step L2). */
+export interface CreateClassRequest {
+  name: string;
+  /** May be empty: a class can start with nothing. */
+  resources: NewResource[];
   /** Required when the server has a start code set (ADR-0008 QST-OPEN-START = B). */
   startCode?: string;
 }
 
-/** Response of `POST /api/rooms`. A refusal is `{ error }` with a 4xx status instead. */
-export interface CreateRoomResponse {
+/** Response of `POST /api/classes`. A refusal is `{ error }` with a 4xx or 5xx status instead. */
+export interface CreateClassResponse {
+  classId: string;
+  /** The class's room. In phase 1 a class has one room, and its link is how people get in. */
   roomId: string;
 }
 

@@ -9,7 +9,7 @@ import { StrictMode } from "react";
 import NodeWebSocket from "ws";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { CreateRoomResponse } from "../shared/protocol.ts";
+import type { CreateClassResponse } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "../server/app.ts";
 import { createPool, loadEnv, migrate } from "../server/db.ts";
 import { standInRepository } from "../server/testing.ts";
@@ -79,17 +79,23 @@ afterEach(() => cleanup());
 
 afterAll(async () => {
   await app?.close();
-  if (createdRooms.length) await pool.query("DELETE FROM rooms WHERE id = ANY($1)", [createdRooms]);
+  // Deleting a class deletes its room, its resources and everything said in it.
+  if (createdRooms.length) {
+    await pool.query("DELETE FROM classes WHERE id IN (SELECT class_id FROM rooms WHERE id = ANY($1))", [createdRooms]);
+  }
   await pool?.end();
 });
 
 async function openRoomPage(): Promise<string> {
-  const res = await fetch(`http://localhost:${port}/api/rooms`, {
+  const res = await fetch(`http://localhost:${port}/api/classes`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ repoUrl: "https://github.com/octocat/Hello-World", mode: "advice" }),
+    body: JSON.stringify({
+      name: "Networks, final review",
+      resources: [{ kind: "text", title: "Lecture 4 notes", text: "A router forwards packets by longest-prefix match." }],
+    }),
   });
-  const { roomId } = (await res.json()) as CreateRoomResponse;
+  const { roomId } = (await res.json()) as CreateClassResponse;
   createdRooms.push(roomId);
   // The page is "served" from the test server's origin, so its WebSocket finds /ws there.
   // Room links are hash routes (Agent Rooms ADR-0007), exactly as GitHub Pages will serve them.
@@ -120,61 +126,86 @@ describe("chat page", () => {
   });
 });
 
-describe("the start form (ADR-0008)", () => {
-  it("starts a conversation from a pasted repository link, and the conversation says what it is about", async () => {
+describe("creating a class (ADR-0010, step L2)", () => {
+  /** Open the form and give the class a name. */
+  function openForm(name: string) {
     localStorage.clear();
     jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
     render(<App />);
-    // Typed the way people do, without https://
-    fireEvent.change(screen.getByLabelText("Repository link"), { target: { value: "github.com/octocat/Hello-World" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
+    fireEvent.change(screen.getByLabelText("Class name"), { target: { value: name } });
+  }
+  const create = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Create the class" })));
 
-    // The page moves to the new conversation and asks for a name.
-    const name = await screen.findByPlaceholderText("Your name", {}, { timeout: 10_000 });
+  /** After the page has moved to the class's room: give a name and go in. */
+  async function joinAs(name: string) {
+    const box = await screen.findByPlaceholderText("Your name", {}, { timeout: 10_000 });
     createdRooms.push(roomIdFromHash(location.hash)!);
-    fireEvent.change(name, { target: { value: "Mina" } });
+    fireEvent.change(box, { target: { value: name } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+  }
 
-    const link = await screen.findByRole("link", { name: "octocat/Hello-World" }, { timeout: 10_000 });
-    expect(link.getAttribute("href")).toBe("https://github.com/octocat/Hello-World");
-    // The version the TA read, in the short form GitHub itself shows.
-    expect(screen.getByText("7fd1a60")).toBeTruthy();
+  it("creates a class from pasted notes and a repository, and its room says what the TA teaches from", async () => {
+    openForm("Networks, final review");
+    fireEvent.click(screen.getByRole("button", { name: "Add pasted text" }));
+    fireEvent.change(screen.getByLabelText("Title of resource 1"), { target: { value: "Lecture 4 notes" } });
+    fireEvent.change(screen.getByLabelText("Text of resource 1"), {
+      target: { value: "A router forwards packets by longest-prefix match." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add a GitHub repository" }));
+    // Typed the way people do, without https://
+    fireEvent.change(screen.getByLabelText("Repository link of resource 2"), {
+      target: { value: "github.com/octocat/Hello-World" },
+    });
+    await create();
+    await joinAs("Mina");
+
+    expect(await screen.findByText("Networks, final review", {}, { timeout: 10_000 })).toBeTruthy();
+    expect(screen.getByText("The TA teaches from 2 resources")).toBeTruthy();
+    expect(screen.getByText(/Lecture 4 notes/)).toBeTruthy();
+    // The repository's README is linked at the exact commit that was read.
+    const link = screen.getByRole("link", { name: "octocat/Hello-World (README)" });
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/octocat/Hello-World/tree/7fd1a60b01f91b314f59955a4e4d4e80d8edf11d",
+    );
   });
 
-  it("shows the server's reason when the repository is private or missing", async () => {
-    jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
-    render(<App />);
-    fireEvent.change(screen.getByLabelText("Repository link"), {
+  it("creates a class with no resources, and its room says the TA has nothing from the course", async () => {
+    openForm("Things I am curious about");
+    await create();
+    await joinAs("Mina");
+    expect(await screen.findByText(/This class has no resources/, {}, { timeout: 10_000 })).toBeTruthy();
+  });
+
+  it("shows the server's reason when a repository is private or missing, and stays on the form", async () => {
+    openForm("Networks");
+    fireEvent.click(screen.getByRole("button", { name: "Add a GitHub repository" }));
+    fireEvent.change(screen.getByLabelText("Repository link of resource 1"), {
       target: { value: "https://github.com/octocat/private-or-missing" },
     });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
+    await create();
     expect(await screen.findByText(/make it public first/, {}, { timeout: 10_000 })).toBeTruthy();
     expect(location.hash).toBe("#/");
   });
 
-  it("tells the student when their repository has no README for the TA to read", async () => {
-    const res = await fetch(`http://localhost:${port}/api/rooms`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ repoUrl: "https://github.com/octocat/no-readme", mode: "advice" }),
+  it("explains a link that is not a repository without asking the server, and stays on the form", async () => {
+    openForm("Networks");
+    fireEvent.click(screen.getByRole("button", { name: "Add a GitHub repository" }));
+    fireEvent.change(screen.getByLabelText("Repository link of resource 1"), {
+      target: { value: "https://gitlab.com/someone/project" },
     });
-    const { roomId } = (await res.json()) as CreateRoomResponse;
-    createdRooms.push(roomId);
-    localStorage.clear();
-    jsdom.reconfigure({ url: `http://localhost:${port}/#/r/${roomId}` });
-    render(<App />);
-    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
-    expect(await screen.findByText(/has no README/, {}, { timeout: 10_000 })).toBeTruthy();
+    await create();
+    expect(screen.getByText(/It should look like https:\/\/github.com\/your-name\/your-project/)).toBeTruthy();
+    expect(location.hash).toBe("#/");
   });
 
-  it("explains a link that is not a repository and stays on the form", async () => {
-    jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
-    render(<App />);
-    fireEvent.change(screen.getByLabelText("Repository link"), { target: { value: "https://gitlab.com/someone/project" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
-
-    expect(screen.getByText(/It should look like https:\/\/github.com\/your-name\/your-project/)).toBeTruthy();
+  it("counts the pasted text against what a class can hold, and refuses more before sending it", async () => {
+    openForm("Networks");
+    fireEvent.click(screen.getByRole("button", { name: "Add pasted text" }));
+    fireEvent.change(screen.getByLabelText("Title of resource 1"), { target: { value: "The whole textbook" } });
+    fireEvent.change(screen.getByLabelText("Text of resource 1"), { target: { value: "x".repeat(60_001) } });
+    expect(screen.getByText("60,001 of 60,000 characters used.")).toBeTruthy();
+    await create();
+    expect(screen.getByText(/a class can hold 60,000/)).toBeTruthy();
     expect(location.hash).toBe("#/");
   });
 });

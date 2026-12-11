@@ -36,6 +36,12 @@ Recorded in the milestone ADRs as it happens.
   renamed Agent Rooms to AI-TA; replaced `src/agent/persona.md` with a placeholder. Comments
   that cite Agent Rooms' own decision records now say "Agent Rooms ADR-00NN"; those records
   live in the Agent Rooms repository, not here.
+- **Milestone 2** (ADR-0008): the in-server "demo agent" became the TA (`src/server/ta.ts`),
+  and the placeholder persona became this project's own instructions.
+- **The learning TA** (ADR-0009, ADR-0010 step L2): a room now belongs to a class with
+  resources (`src/server/classes.ts`, new tables), and the page's first screen creates a
+  class. The room, live messages, reconnecting and the owner switch are still Agent Rooms'
+  design.
 
 ## Template files changed in this repository
 

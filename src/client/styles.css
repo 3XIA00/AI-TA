@@ -31,8 +31,8 @@ body {
 }
 
 .card {
-  max-width: 420px;
-  margin: 15vh auto 0;
+  max-width: 520px;
+  margin: 8vh auto 24px;
   padding: 24px;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -107,13 +107,59 @@ body {
   gap: 8px;
 }
 
-/* Which commit the TA read, next to the repository's name. */
-.commit {
-  font-weight: normal;
+/* One resource in the "create a class" form: its fields under each other, in a light frame. */
+.resource {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.resource legend {
+  padding: 0 4px;
   color: var(--muted);
 }
 
-/* The start form: one field under another, each under its own label. */
+.resource button.link {
+  align-self: flex-end;
+}
+
+textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+}
+
+.add-resource {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+}
+
+/* In the room: what the TA teaches from, folded away under the class's name. */
+.resources {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+}
+
+.resources summary {
+  cursor: pointer;
+}
+
+.resources ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+/* The "create a class" form: one field under another, each under its own label. */
 .start {
   display: flex;
   flex-direction: column;

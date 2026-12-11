@@ -55,3 +55,24 @@ Architectural issues, workarounds and design compromises found during developmen
 - **Workaround**: Delete rows by hand in the Neon console.
 - **Fix**: Decide retention together with ADR-0002's open action (what Penn requires), then build it.
 - **Priority**: Low now; blocking before real students.
+- **Update 2026-12-11** (ADR-0009, ADR-0010): the grading purpose is gone, so the reason is now simply that people's words are kept. It applies to classes and their resources too. Deleting a class row removes its room, resources and messages. The rule and a "delete this class" action are listed after phase 1; the page must say what is kept before anyone but 3XIA00 uses it.
+
+## TD-6: Databases from before classes keep unused columns and a table
+
+- **Found**: 2026-12-11, Colloquy 5.2, ADR-0010 step L2.
+- **Issue**: ADR-0008 added `rooms.repo_owner`, `rooms.repo_name`, `rooms.mode` and the table `repo_snapshots`. Classes replaced them, and the schema file no longer creates them. A database created before this change (the Neon `dev` branch, and `main` if the server was ever started against it) still has them, with rows from earlier trials. A database created now does not. So two databases running the same code have different shapes.
+- **Location**: `src/server/schema.ts` (the comment above `ALTER TABLE rooms ADD COLUMN IF NOT EXISTS class_id`).
+- **Impact**: None on behaviour: nothing reads or writes them, and `mode` has a default. The cost is confusion for whoever looks at the database, and old rooms without a class that still open as a plain "Conversation".
+- **Workaround**: None needed.
+- **Fix**: Drop them by hand once, when 3XIA00 agrees that the trial rows can go: `DROP TABLE repo_snapshots; ALTER TABLE rooms DROP COLUMN repo_owner, DROP COLUMN repo_name, DROP COLUMN mode;` and delete rooms whose `class_id` is null. I did not put this in the migration that runs on every server start, because a migration that deletes data without being asked is the wrong default.
+- **Priority**: Low. Do it before the first deployment (L8), so production starts clean.
+
+## TD-7: The TA answers every message in a room with several people
+
+- **Found**: 2026-12-11, Colloquy 5.2, ADR-0010 step L2.
+- **Issue**: Rooms now hold several people, and the TA still replies to every message from any of them, as it did when rooms were one-to-one.
+- **Location**: `src/server/ta.ts` (`#turn`).
+- **Impact**: In a group, the TA interrupts people talking to each other, and the room's 20 replies an hour are used up quickly.
+- **Workaround**: Use a class alone, or switch the TA off on the owner page.
+- **Fix**: The rule chosen in ADR-0010 QST-WHO-TA-ANSWERS, built in step L3.
+- **Priority**: Medium; it waits on 3XIA00's answer.

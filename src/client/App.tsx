@@ -1,21 +1,24 @@
 // The chat page. Screens are chosen by the URL's hash (Agent Rooms ADR-0007: GitHub Pages can
 // only serve files, so a path like /r/<id> would 404 on reload; everything after # stays in
 // the browser):
-//   #/          → start a conversation (you get its link)
-//   #/r/<id>    → pick a name, then talk in that conversation
+//   #/          → create a class (you get the link to its room)
+//   #/r/<id>    → pick a name, then talk in that room with the others and the TA
 //   #/admin     → the owner's page
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   ChatMessage,
   ClientEvent,
-  CreateRoomRequest,
-  CreateRoomResponse,
+  CreateClassRequest,
+  CreateClassResponse,
+  NewResource,
   Participant,
+  ResourceInfo,
   RoomInfo,
   ServerEvent,
   StatusResponse,
 } from "../shared/protocol.ts";
+import { CLASS_RESOURCE_BUDGET, MAX_CLASS_NAME_LENGTH, MAX_RESOURCES, MAX_RESOURCE_TITLE_LENGTH } from "../shared/protocol.ts";
 import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
 import { Admin } from "./Admin.tsx";
 import {
@@ -59,9 +62,21 @@ function useWakingHint(busy: boolean): boolean {
   return slow;
 }
 
-/** The start form (ADR-0008, step 1): a repository link, and the start code when the server asks for one. */
+/** One resource being written in the form; `key` only keeps React's list stable. */
+type DraftResource =
+  | { key: number; kind: "text"; title: string; text: string }
+  | { key: number; kind: "repository"; url: string };
+
+const count = (n: number) => n.toLocaleString("en-US");
+
+/**
+ * The "create a class" form (ADR-0010, step L2): a name, any number of resources (or none),
+ * and the start code when the server asks for one.
+ */
 function Home() {
-  const [repoUrl, setRepoUrl] = useState("");
+  const [name, setName] = useState("");
+  const [resources, setResources] = useState<DraftResource[]>([]);
+  const nextKey = useRef(1);
   const [startCode, setStartCode] = useState("");
   const [codeRequired, setCodeRequired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,16 +99,41 @@ function Home() {
     };
   }, []);
 
-  async function start(e: FormEvent) {
+  const change = (key: number, patch: Partial<{ title: string; text: string; url: string }>) =>
+    setResources((list) => list.map((r) => (r.key === key ? ({ ...r, ...patch } as DraftResource) : r)));
+  const remove = (key: number) => setResources((list) => list.filter((r) => r.key !== key));
+  const addText = () =>
+    setResources((list) => [...list, { key: nextKey.current++, kind: "text", title: "", text: "" }]);
+  const addRepository = () =>
+    setResources((list) => [...list, { key: nextKey.current++, kind: "repository", url: "" }]);
+
+  // How much pasted text the class holds so far. A repository's README is only measured by
+  // the server, after it is read.
+  const pasted = resources.reduce((sum, r) => sum + (r.kind === "text" ? r.text.trim().length : 0), 0);
+
+  async function create(e: FormEvent) {
     e.preventDefault();
     // Checked here for an instant answer; the server checks again and is the one that decides.
-    if (!parseRepoLink(repoUrl)) return setError(REPO_LINK_HELP);
+    for (const r of resources) {
+      if (r.kind === "repository" && !parseRepoLink(r.url)) return setError(REPO_LINK_HELP);
+    }
+    if (pasted > CLASS_RESOURCE_BUDGET) {
+      return setError(
+        `The pasted text is ${count(pasted)} characters in all, and a class can hold ${count(CLASS_RESOURCE_BUDGET)}. Shorten or remove a resource.`,
+      );
+    }
     setBusy(true);
     setError(null);
     let res: Response;
     try {
-      const request: CreateRoomRequest = { repoUrl, mode: "advice", startCode: startCode || undefined };
-      res = await fetch(apiUrl("/api/rooms"), {
+      const request: CreateClassRequest = {
+        name,
+        resources: resources.map((r): NewResource =>
+          r.kind === "text" ? { kind: "text", title: r.title, text: r.text } : { kind: "repository", url: r.url },
+        ),
+        startCode: startCode || undefined,
+      };
+      res = await fetch(apiUrl("/api/classes"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -102,11 +142,11 @@ function Home() {
       setError(`Couldn't reach the server (${String(err)}). Is it running?`);
       return setBusy(false);
     }
-    const body = (await res.json().catch(() => ({}))) as Partial<CreateRoomResponse> & { error?: string };
+    const body = (await res.json().catch(() => ({}))) as Partial<CreateClassResponse> & { error?: string };
     if (!res.ok || !body.roomId) {
       // A refused start code means the server wants one, even if the first question failed.
       if (res.status === 403) setCodeRequired(true);
-      setError(body.error ?? `Couldn't start a conversation (HTTP ${res.status}).`);
+      setError(body.error ?? `Couldn't create the class (HTTP ${res.status}).`);
       return setBusy(false);
     }
     location.hash = `/r/${body.roomId}`;
@@ -115,18 +155,67 @@ function Home() {
   return (
     <main className="card">
       <h1>AI-TA</h1>
-      <p>Talk through your project with an AI teaching assistant.</p>
-      <form onSubmit={start} className="start">
+      <p>Create a class, give it what you are studying from, and learn it with a teaching assistant.</p>
+      <form onSubmit={create} className="start">
         <label>
-          Link to your project's public GitHub repository
+          Name of the class
           <input
             autoFocus
-            value={repoUrl}
-            onChange={(e) => setRepoUrl(e.target.value)}
-            placeholder="https://github.com/your-name/your-project"
-            aria-label="Repository link"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="For example: CIS 5300, final review"
+            maxLength={MAX_CLASS_NAME_LENGTH}
+            aria-label="Class name"
           />
         </label>
+        {resources.map((r, i) => (
+          <fieldset key={r.key} className="resource">
+            <legend>Resource {i + 1}</legend>
+            {r.kind === "text" ? (
+              <>
+                <input
+                  value={r.title}
+                  onChange={(e) => change(r.key, { title: e.target.value })}
+                  placeholder="Title, for example: Lecture 4 notes"
+                  maxLength={MAX_RESOURCE_TITLE_LENGTH}
+                  aria-label={`Title of resource ${i + 1}`}
+                />
+                <textarea
+                  value={r.text}
+                  onChange={(e) => change(r.key, { text: e.target.value })}
+                  placeholder="Paste the text here: notes, a syllabus, a problem set"
+                  rows={6}
+                  aria-label={`Text of resource ${i + 1}`}
+                />
+              </>
+            ) : (
+              <input
+                value={r.url}
+                onChange={(e) => change(r.key, { url: e.target.value })}
+                placeholder="https://github.com/owner/repository (public; its README is read)"
+                aria-label={`Repository link of resource ${i + 1}`}
+              />
+            )}
+            <button type="button" className="link" onClick={() => remove(r.key)}>
+              Remove
+            </button>
+          </fieldset>
+        ))}
+        {resources.length < MAX_RESOURCES && (
+          <p className="add-resource">
+            <button type="button" className="link" onClick={addText}>
+              Add pasted text
+            </button>
+            <button type="button" className="link" onClick={addRepository}>
+              Add a GitHub repository
+            </button>
+          </p>
+        )}
+        {pasted > 0 && (
+          <p className="status">
+            {count(pasted)} of {count(CLASS_RESOURCE_BUDGET)} characters used.
+          </p>
+        )}
         {codeRequired && (
           <label>
             Start code
@@ -139,11 +228,14 @@ function Home() {
             />
           </label>
         )}
-        <button type="submit" disabled={busy || !repoUrl.trim() || (codeRequired && !startCode.trim())}>
-          {busy ? "Starting…" : "Start a conversation"}
+        <button type="submit" disabled={busy || !name.trim() || (codeRequired && !startCode.trim())}>
+          {busy ? "Creating…" : "Create the class"}
         </button>
       </form>
-      <p className="status">The TA reads your repository's README. This tool is in testing: use your own work.</p>
+      <p className="status">
+        Resources are optional: a class can start empty. Everyone you give the class's link to can talk with the
+        TA about what you put here, so share only material you may share. This tool is in testing.
+      </p>
       {busy && slow && <p className="status">{WAKING_HINT}</p>}
       {error && <p className="error">{error}</p>}
     </main>
@@ -233,6 +325,36 @@ function NamePrompt(props: {
   );
 }
 
+/** What the TA has been given to teach from: titles and sizes. The text itself stays on the server. */
+function ClassResources({ resources }: { resources: ResourceInfo[] }) {
+  if (resources.length === 0) {
+    return (
+      <p className="status resources">This class has no resources, so the TA teaches from what it knows.</p>
+    );
+  }
+  return (
+    <details className="status resources">
+      <summary>
+        The TA teaches from {resources.length === 1 ? "1 resource" : `${resources.length} resources`}
+      </summary>
+      <ul>
+        {resources.map((r) => (
+          <li key={r.id}>
+            {r.source ? (
+              <a href={r.source} target="_blank" rel="noreferrer">
+                {r.title}
+              </a>
+            ) : (
+              r.title
+            )}{" "}
+            ({count(r.chars)} characters)
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 const RETRY_MAX_MS = 30_000;
 
 function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: string; resumeId?: string }) {
@@ -248,7 +370,7 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   // and is updated live by `status` events when the owner flips the switch. A one-time fetch
   // on load used to go stale (regression test in App.test.tsx).
   const [taOn, setTaOn] = useState<boolean | null>(null);
-  // What this conversation is about (ADR-0008); arrives with `joined`.
+  // The class this room belongs to (ADR-0010); arrives with `joined`.
   const [room, setRoom] = useState<RoomInfo | null>(null);
 
   // The live connection (Agent Rooms ADR-0008). If it drops (server restart or sleep, frozen background
@@ -355,49 +477,20 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   return (
     <main className="chat">
       <header>
-        <strong>
-          {room?.repo ? (
-            <>
-              About{" "}
-              <a
-                href={`https://github.com/${room.repo.owner}/${room.repo.name}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {room.repo.owner}/{room.repo.name}
-              </a>
-              {room.snapshot && (
-                <span className="commit" title={`The TA read your repository as it was at commit ${room.snapshot.commit}`}>
-                  {" "}
-                  at <code>{room.snapshot.commit.slice(0, 7)}</code>
-                </span>
-              )}
-            </>
-          ) : (
-            "Conversation"
-          )}
-        </strong>
+        <strong>{room?.class ? room.class.name : "Conversation"}</strong>
         <span className="header-actions">
           <button
             className="link"
             onClick={() => navigator.clipboard?.writeText(location.href)}
-            title="Copy this conversation's link, to come back to it later"
+            title="Copy this class's link, to share it or to come back later"
           >
             Copy link
           </button>
         </span>
       </header>
+      {room?.class && <ClassResources resources={room.class.resources} />}
       {taOn === false && (
         <p className="status notice">The TA is resting right now, so nobody will reply here yet.</p>
-      )}
-      {room?.snapshot && !room.snapshot.hasReadme && (
-        <p className="status notice">
-          Your repository has no README, so the TA knows only what you tell it here. Add a README that explains
-          your project, then start a new conversation.
-        </p>
-      )}
-      {room?.snapshot?.readmeTruncated && (
-        <p className="status notice">Your README is very long. The TA read only the first part of it.</p>
       )}
       <ol className="messages">
         {messages.map((m) => (

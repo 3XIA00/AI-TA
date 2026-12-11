@@ -11,19 +11,26 @@ import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_MESSAGE_LENGTH,
   type ChatMessage,
-  type ConversationMode,
   type Participant,
   type ParticipantKind,
+  type ResourceKind,
   type RoomInfo,
 } from "../shared/protocol.ts";
-import type { RepoRef } from "../shared/repo-link.ts";
-import type { RepoSnapshot } from "./github.ts";
 
 /** A user-facing problem (bad input, unknown room) — safe to show to the client. */
 export class RoomError extends Error {}
 
 /** Shown for a link whose room doesn't exist (mistyped, or deleted). */
-export const ROOM_GONE = "This conversation doesn't exist. Check the link, or start a new one.";
+export const ROOM_GONE = "This class doesn't exist. Check the link, or create a new class.";
+
+/** A resource of a class with its full text, as the server stores it and the TA reads it. */
+export interface ClassResource {
+  kind: ResourceKind;
+  title: string;
+  /** Where it was read from; null for pasted text. */
+  source: string | null;
+  body: string;
+}
 
 type MessageListener = (message: ChatMessage) => void;
 
@@ -38,68 +45,103 @@ export class RoomService {
   }
 
   /**
-   * Create a conversation about a repository. Its id is an unguessable 128-bit token: the
-   * link *is* the access.
+   * Create a class with its resources and its room (ADR-0010, step L2). Both ids are
+   * unguessable 128-bit tokens: the room's link *is* the access to it.
    */
-  async createRoom(repo: RepoRef, mode: ConversationMode, snapshot: RepoSnapshot): Promise<string> {
-    const id = randomBytes(16).toString("base64url");
-    // One statement, so a conversation never exists without the snapshot it is about.
+  async createClass(name: string, resources: ClassResource[]): Promise<{ classId: string; roomId: string }> {
+    const classId = randomBytes(16).toString("base64url");
+    const roomId = randomBytes(16).toString("base64url");
+    // One statement, so a class never exists without its room or with half its resources.
     await this.#pool.query(
-      `WITH room AS (
-         INSERT INTO rooms (id, repo_owner, repo_name, mode) VALUES ($1, $2, $3, $4) RETURNING id
+      `WITH class AS (
+         INSERT INTO classes (id, name) VALUES ($1, $2) RETURNING id
+       ), room AS (
+         INSERT INTO rooms (id, class_id) SELECT $3, id FROM class
        )
-       INSERT INTO repo_snapshots (room_id, commit_sha, readme, readme_truncated)
-       SELECT id, $5, $6, $7 FROM room`,
-      [id, repo.owner, repo.name, mode, snapshot.commit, snapshot.readme, snapshot.readmeTruncated],
+       INSERT INTO resources (class_id, kind, title, source, body)
+       SELECT class.id, r.kind, r.title, r.source, r.body
+       FROM class, unnest($4::text[], $5::text[], $6::text[], $7::text[]) WITH ORDINALITY
+              AS r(kind, title, source, body, position)
+       ORDER BY r.position`,
+      [
+        classId,
+        name,
+        roomId,
+        resources.map((r) => r.kind),
+        resources.map((r) => r.title),
+        resources.map((r) => r.source),
+        resources.map((r) => r.body),
+      ],
     );
-    return id;
+    return { classId, roomId };
   }
 
-  /** What the conversation is about. Throws ROOM_GONE for a link that leads nowhere. */
+  /**
+   * What the room belongs to: its class and a list of the class's resources, without their
+   * text. Throws ROOM_GONE for a link that leads nowhere.
+   */
   async roomInfo(roomId: string): Promise<RoomInfo> {
-    const { rows } = await this.#pool.query<{
-      repo_owner: string | null;
-      repo_name: string | null;
-      mode: ConversationMode;
-      commit_sha: string | null;
-      has_readme: boolean | null;
-      readme_truncated: boolean | null;
-      read_at: Date | null;
-    }>(
-      `SELECT r.repo_owner, r.repo_name, r.mode,
-              s.commit_sha, s.readme IS NOT NULL AS has_readme, s.readme_truncated, s.read_at
-       FROM rooms r
-       LEFT JOIN LATERAL (
-         SELECT * FROM repo_snapshots WHERE room_id = r.id ORDER BY id DESC LIMIT 1
-       ) s ON true
-       WHERE r.id = $1`,
+    const { rows } = await this.#pool.query<{ class_id: string | null; name: string | null }>(
+      "SELECT r.class_id, c.name FROM rooms r LEFT JOIN classes c ON c.id = r.class_id WHERE r.id = $1",
       [roomId],
     );
     const row = rows[0];
     if (!row) throw new RoomError(ROOM_GONE);
+    if (!row.class_id || row.name === null) return { class: null };
+    const resources = await this.#pool.query<{
+      id: string;
+      kind: ResourceKind;
+      title: string;
+      source: string | null;
+      chars: number;
+    }>(
+      "SELECT id, kind, title, source, length(body) AS chars FROM resources WHERE class_id = $1 ORDER BY id",
+      [row.class_id],
+    );
     return {
-      repo: row.repo_owner && row.repo_name ? { owner: row.repo_owner, name: row.repo_name } : null,
-      snapshot:
-        row.commit_sha && row.read_at
-          ? {
-              commit: row.commit_sha,
-              hasReadme: Boolean(row.has_readme),
-              readmeTruncated: Boolean(row.readme_truncated),
-              readAt: row.read_at.toISOString(),
-            }
-          : null,
-      mode: row.mode,
+      class: {
+        id: row.class_id,
+        name: row.name,
+        resources: resources.rows.map((r) => ({
+          id: String(r.id),
+          kind: r.kind,
+          title: r.title,
+          chars: r.chars,
+          source: r.source,
+        })),
+      },
     };
   }
 
-  /** The newest read of the conversation's repository, README text included (for the TA). */
-  async latestSnapshot(roomId: string): Promise<RepoSnapshot | null> {
-    const { rows } = await this.#pool.query<{ commit_sha: string; readme: string | null; readme_truncated: boolean }>(
-      "SELECT commit_sha, readme, readme_truncated FROM repo_snapshots WHERE room_id = $1 ORDER BY id DESC LIMIT 1",
+  /**
+   * The class a room belongs to, with the full text of its resources: what the TA teaches
+   * from. Null for a room that has no class (made before classes existed).
+   */
+  async classMaterial(roomId: string): Promise<{ name: string; resources: ClassResource[] } | null> {
+    const { rows } = await this.#pool.query<{
+      name: string;
+      kind: ResourceKind | null;
+      title: string | null;
+      source: string | null;
+      body: string | null;
+    }>(
+      `SELECT c.name, s.kind, s.title, s.source, s.body
+       FROM rooms r
+       JOIN classes c ON c.id = r.class_id
+       LEFT JOIN resources s ON s.class_id = c.id
+       WHERE r.id = $1
+       ORDER BY s.id`,
       [roomId],
     );
-    const row = rows[0];
-    return row ? { commit: row.commit_sha, readme: row.readme, readmeTruncated: row.readme_truncated } : null;
+    if (!rows[0]) return null;
+    return {
+      name: rows[0].name,
+      resources: rows.flatMap((r) =>
+        r.kind && r.title !== null && r.body !== null
+          ? [{ kind: r.kind, title: r.title, source: r.source, body: r.body }]
+          : [],
+      ),
+    };
   }
 
   async addParticipant(

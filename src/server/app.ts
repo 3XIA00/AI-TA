@@ -3,8 +3,8 @@
 // room expiry are gone (ADR-0007 of this repository).
 //
 // HTTP
-//   POST /api/rooms           ← { repoUrl, mode, startCode? } → { roomId }   start a conversation
-//                               about a repository; its id is the link back to it
+//   POST /api/classes         ← { name, resources, startCode? } → { classId, roomId }   make a class;
+//                               its room's id is the link people use to get in
 //   GET  /api/health          → { ok: true }
 //   GET  /api/status          → { taOn, startCodeRequired }
 //   GET  /api/admin/settings  → switch + today's usage   (Bearer ADMIN_TOKEN)
@@ -18,14 +18,14 @@ import type {
   AdminSettingsResponse,
   ChatMessage,
   ClientEvent,
-  CreateRoomResponse,
+  CreateClassResponse,
   Participant,
   ServerEvent,
   StatusResponse,
 } from "../shared/protocol.ts";
-import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
+import { ClassRequestError, prepareClass } from "./classes.ts";
 import { TeachingAssistant, type TaOptions } from "./ta.ts";
-import { githubReader, RepoReadError, type ReadRepository, type RepoSnapshot } from "./github.ts";
+import { githubReader, type ReadRepository } from "./github.ts";
 import { RoomError, RoomService } from "./rooms.ts";
 import { SettingsStore, type OwnerSettings } from "./settings.ts";
 
@@ -52,11 +52,11 @@ export interface RoomServerOptions {
   /** Keeps this server's switches separate from others sharing the database (tests). */
   settingsScope?: string;
   /**
-   * The code a person must give to start a conversation (ADR-0008 QST-OPEN-START = B).
-   * Without it, starting is open: right on a laptop, wrong on the internet.
+   * The code a person must give to create a class (ADR-0008 QST-OPEN-START = B).
+   * Without it, creating is open: right on a laptop, wrong on the internet.
    */
   startCode?: string;
-  /** How a repository is read (ADR-0008, step 2). Default: GitHub, without a token. */
+  /** How a repository given as a resource is read. Default: GitHub, without a token. */
   readRepository?: ReadRepository;
 }
 
@@ -143,7 +143,7 @@ async function handleHttp(ctx: Context, req: IncomingMessage, res: ServerRespons
     res.writeHead(204);
     return res.end();
   }
-  if (req.method === "POST" && req.url === "/api/rooms") return handleCreateRoom(ctx, req, res);
+  if (req.method === "POST" && req.url === "/api/classes") return handleCreateClass(ctx, req, res);
   if (req.method === "GET" && req.url === "/api/health") {
     return sendJson(res, 200, { ok: true });
   }
@@ -159,17 +159,26 @@ async function handleHttp(ctx: Context, req: IncomingMessage, res: ServerRespons
 }
 
 /**
- * Start a conversation about a repository (ADR-0008, step 1). Checks happen in this order,
- * each refusing before anything is stored, read from GitHub or sent to a model:
- *   1. the start code, when the server has one (QST-OPEN-START = B);
- *   2. the link names a GitHub repository;
- *   3. the mode is one this server offers (advice only until milestone 3);
- *   4. GitHub has a public, non-empty repository there (the first thing that costs a request).
+ * The largest "create a class" request the server reads, in bytes: room for a full budget of
+ * resources in a script that takes several bytes a character, and nothing like a file upload.
  */
-async function handleCreateRoom(ctx: Context, req: IncomingMessage, res: ServerResponse) {
+const CLASS_REQUEST_LIMIT = 400_000;
+
+/**
+ * Make a class (ADR-0010, step L2). The start code is checked first, when the server has
+ * one (ADR-0008 QST-OPEN-START = B); then classes.ts checks the request. Each check refuses
+ * before anything is stored.
+ */
+async function handleCreateClass(ctx: Context, req: IncomingMessage, res: ServerResponse) {
+  let text: string;
+  try {
+    text = await readBody(req, CLASS_REQUEST_LIMIT);
+  } catch {
+    return sendJson(res, 413, { error: "That is more text than a class can hold. Shorten or remove a resource." });
+  }
   let request: Record<string, unknown>;
   try {
-    const parsed: unknown = JSON.parse((await readBody(req)) || "{}");
+    const parsed: unknown = JSON.parse(text || "{}");
     request = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
   } catch {
     return sendJson(res, 400, { error: "The request wasn't understood. Reload the page and try again." });
@@ -177,21 +186,14 @@ async function handleCreateRoom(ctx: Context, req: IncomingMessage, res: ServerR
   if (ctx.startCode && !secretMatches(request.startCode, ctx.startCode)) {
     return sendJson(res, 403, { error: "That start code isn't right. Ask whoever gave you this page for the code." });
   }
-  const repo = typeof request.repoUrl === "string" ? parseRepoLink(request.repoUrl) : null;
-  if (!repo) return sendJson(res, 400, { error: REPO_LINK_HELP });
-  if (request.mode !== "advice") {
-    return sendJson(res, 400, { error: "Only advice conversations can be started for now." });
-  }
-  // Step 2: read the repository now, so a link to nothing (or to a private repository) is
-  // refused here, with a reason the student can act on, and no conversation is stored.
-  let snapshot: RepoSnapshot;
+  let prepared: Awaited<ReturnType<typeof prepareClass>>;
   try {
-    snapshot = await ctx.readRepository(repo);
+    prepared = await prepareClass(request, ctx.readRepository);
   } catch (err) {
-    if (err instanceof RepoReadError) return sendJson(res, err.studentCanFix ? 400 : 503, { error: err.message });
+    if (err instanceof ClassRequestError) return sendJson(res, err.status, { error: err.message });
     throw err;
   }
-  const body: CreateRoomResponse = { roomId: await ctx.rooms.createRoom(repo, "advice", snapshot) };
+  const body: CreateClassResponse = await ctx.rooms.createClass(prepared.name, prepared.resources);
   sendJson(res, 201, body);
 }
 
@@ -249,13 +251,22 @@ function parseSettingsPatch(text: string): Partial<OwnerSettings> {
   return patch;
 }
 
+/**
+ * Read a request's body as text, refusing one larger than `limit` bytes.
+ * The pieces are joined as bytes and decoded once: a body arrives cut at arbitrary bytes, and
+ * decoding each piece by itself breaks any character that a cut falls inside (regression
+ * test in app.test.ts: long notes in Chinese).
+ */
 async function readBody(req: IncomingMessage, limit = 10_000): Promise<string> {
-  let body = "";
+  const pieces: Buffer[] = [];
+  let size = 0;
   for await (const chunk of req) {
-    body += chunk;
-    if (body.length > limit) throw new Error("Body too large.");
+    const piece = typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer);
+    size += piece.length;
+    if (size > limit) throw new Error("Body too large.");
+    pieces.push(piece);
   }
-  return body;
+  return Buffer.concat(pieces).toString("utf8");
 }
 
 function bearerMatches(header: string | undefined, token: string): boolean {

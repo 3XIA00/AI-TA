@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import type pg from "pg";
-import type { ClientEvent, CreateRoomResponse, ServerEvent } from "../shared/protocol.ts";
+import type { ClientEvent, CreateClassResponse, NewResource, ServerEvent } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "./app.ts";
 import { createPool, loadEnv, migrate, MIGRATION_SQL } from "./db.ts";
 import { STAND_IN_COMMIT, standInRepository } from "./testing.ts";
@@ -35,8 +35,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
+  // Deleting a class deletes its room, its resources and everything said in it.
   if (createdRooms.length) {
-    await pool.query("DELETE FROM rooms WHERE id = ANY($1)", [createdRooms]);
+    await pool.query("DELETE FROM classes WHERE id IN (SELECT class_id FROM rooms WHERE id = ANY($1))", [createdRooms]);
   }
   await pool?.end();
 });
@@ -44,22 +45,37 @@ afterAll(async () => {
 /** A real public repository's address. Nothing is fetched from it in these tests. */
 const REPO_LINK = "https://github.com/octocat/Hello-World";
 
-/** What the start form sends: a JSON request to start a conversation. */
-function startRequest(base: string, body: object, headers: Record<string, string> = {}) {
-  return fetch(`http://${base}/api/rooms`, {
+const NOTES: NewResource = {
+  kind: "text",
+  title: "Lecture 4 notes",
+  text: "A router forwards packets by longest-prefix match.",
+};
+
+/** What the "create a class" form sends. */
+function createRequest(base: string, body: object, headers: Record<string, string> = {}) {
+  return fetch(`http://${base}/api/classes`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
 }
 
-async function createRoom(): Promise<string> {
-  const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "advice" });
+/** Make a class and return its room. By default: one pasted note. */
+async function createRoom(cls: { name: string; resources: NewResource[] } = { name: "Networks", resources: [NOTES] }) {
+  const res = await createRequest(baseUrl, cls);
   expect(res.status).toBe(201);
-  const { roomId } = (await res.json()) as CreateRoomResponse;
+  const { roomId } = (await res.json()) as CreateClassResponse;
   createdRooms.push(roomId);
   return roomId;
 }
+
+/** How many classes with this name are stored. Tests that count use a name nobody else does. */
+async function classesNamed(name: string): Promise<number> {
+  return (await pool.query("SELECT count(*)::int AS n FROM classes WHERE name = $1", [name])).rows[0].n;
+}
+
+const uniqueName = (what: string) => `${what} ${randomUUID().slice(0, 8)}`;
+const errorOf = async (res: Response) => ((await res.json()) as { error: string }).error;
 
 /** A browser-tab stand-in: sends ClientEvents, lets the test await specific ServerEvents. */
 class TestClient {
@@ -149,8 +165,8 @@ describe("room server", () => {
   });
 
   it("keeps rooms private: a message in one room never reaches another room", async () => {
-    // Phase 1 gives each friend their own 1:1 room with the agent (Agent Rooms ADR-0003); a leak
-    // between rooms would show one friend another friend's private conversation.
+    // Two classes are two rooms. A leak between them would show one class what another
+    // class's people are saying.
     const [roomA, roomB] = [await createRoom(), await createRoom()];
     const alice = await join(roomA, "Alice");
     const bob = await join(roomB, "Bob");
@@ -180,75 +196,131 @@ describe("room server", () => {
     client.close();
   });
 
-  it("tells a visitor with a wrong link that the conversation doesn't exist", async () => {
+  it("tells a visitor with a wrong link that the class doesn't exist", async () => {
     const client = await TestClient.connect();
     client.send({ type: "join", roomId: "no-such-room", displayName: "Lost" });
     expect((await client.next("error")).error).toBe(
-      "This conversation doesn't exist. Check the link, or start a new one.",
+      "This class doesn't exist. Check the link, or create a new class.",
     );
     client.close();
   });
 });
 
-describe("starting a conversation about a repository (ADR-0008)", () => {
-  it("tells whoever joins which repository the conversation is about", async () => {
-    const roomId = await createRoom();
-    const { joined } = await join(roomId, "Mina");
-    expect(joined.room).toMatchObject({
-      repo: { owner: "octocat", name: "Hello-World" },
-      mode: "advice",
-      // Which version the TA read, so the student can see whether it is their latest work.
-      snapshot: { commit: STAND_IN_COMMIT, hasReadme: true, readmeTruncated: false },
+describe("creating a class (ADR-0010, step L2)", () => {
+  it("tells whoever joins the class's name and what the TA teaches from, without the text itself", async () => {
+    const roomId = await createRoom({
+      name: "Networks, final review",
+      resources: [NOTES, { kind: "repository", url: REPO_LINK }],
     });
-    // The README's text is for the TA, not for the page.
+    const { joined } = await join(roomId, "Mina");
+    expect(joined.room.class).toMatchObject({
+      name: "Networks, final review",
+      resources: [
+        { kind: "text", title: "Lecture 4 notes", chars: NOTES.kind === "text" ? NOTES.text.length : 0, source: null },
+        {
+          kind: "repository",
+          title: "octocat/Hello-World (README)",
+          // The exact version the server read, so anyone can see what the TA was given.
+          source: `https://github.com/octocat/Hello-World/tree/${STAND_IN_COMMIT}`,
+        },
+      ],
+    });
+    // The resources' text is for the TA, not for the page.
+    expect(JSON.stringify(joined)).not.toContain("longest-prefix");
     expect(JSON.stringify(joined)).not.toContain("A project by octocat");
   });
 
-  it("refuses a repository GitHub does not show us (missing or private), says what to do, and stores nothing", async () => {
-    const res = await startRequest(baseUrl, {
-      repoUrl: "https://github.com/octocat/private-or-missing",
-      mode: "advice",
+  it("makes a class with no resources: a class can start empty", async () => {
+    const roomId = await createRoom({ name: "Things I am curious about", resources: [] });
+    const { joined } = await join(roomId, "Mina");
+    expect(joined.room.class).toMatchObject({ name: "Things I am curious about", resources: [] });
+  });
+
+  it("refuses a class without a name, a pasted text without a title, and a pasted text that is empty", async () => {
+    const name = uniqueName("Refused");
+    for (const [body, reason] of [
+      [{ name: "   ", resources: [] }, "Give the class a name"],
+      [{ name, resources: [{ kind: "text", title: " ", text: "some notes" }] }, "Give each pasted text a title"],
+      [{ name, resources: [{ kind: "text", title: "Week 2", text: "  \n " }] }, 'The resource "Week 2" is empty'],
+    ] as const) {
+      const res = await createRequest(baseUrl, body);
+      expect(res.status, reason).toBe(400);
+      expect(await errorOf(res)).toContain(reason);
+    }
+    expect(await classesNamed(name)).toBe(0);
+  });
+
+  it("refuses resources that together are more than a class can hold, names the largest, and stores nothing", async () => {
+    // Everything in a class is given to the TA on every reply, so the total is what bounds
+    // the cost of a reply. Two resources that each fit can be too much together.
+    const name = uniqueName("Too much");
+    const res = await createRequest(baseUrl, {
+      name,
+      resources: [
+        { kind: "text", title: "Chapter 1", text: "a".repeat(25_000) },
+        { kind: "text", title: "Chapter 2", text: "b".repeat(35_001) },
+      ],
     });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("make it public");
-    const { rows } = await pool.query("SELECT count(*)::int AS n FROM rooms WHERE repo_name = 'private-or-missing'");
-    expect(rows[0].n).toBe(0);
+    const error = await errorOf(res);
+    expect(error).toContain("60,001 characters in all");
+    expect(error).toContain("a class can hold 60,000");
+    expect(error).toContain('"Chapter 2" (35,001)');
+    expect(await classesNamed(name)).toBe(0);
+  });
+
+  it("counts a repository's README against what a class can hold", async () => {
+    const name = uniqueName("README too long");
+    const res = await createRequest(baseUrl, {
+      name,
+      resources: [
+        { kind: "text", title: "Chapter 1", text: "a".repeat(30_001) },
+        { kind: "repository", url: "https://github.com/octocat/very-long-readme" },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(await errorOf(res)).toContain("60,001 characters in all");
+    expect(await classesNamed(name)).toBe(0);
+  });
+
+  it("refuses a repository GitHub does not show us (missing or private), says what to do, and stores nothing", async () => {
+    const name = uniqueName("Private repo");
+    const res = await createRequest(baseUrl, {
+      name,
+      resources: [NOTES, { kind: "repository", url: "https://github.com/octocat/private-or-missing" }],
+    });
+    expect(res.status).toBe(400);
+    expect(await errorOf(res)).toContain("make it public");
+    expect(await classesNamed(name)).toBe(0);
   });
 
   it("when GitHub is limiting the server, says to try again later instead of blaming the link", async () => {
-    const res = await startRequest(baseUrl, {
-      repoUrl: "https://github.com/octocat/github-is-limiting-us",
-      mode: "advice",
+    const res = await createRequest(baseUrl, {
+      name: "Networks",
+      resources: [{ kind: "repository", url: "https://github.com/octocat/github-is-limiting-us" }],
     });
     expect(res.status).toBe(503);
-    expect(((await res.json()) as { error: string }).error).toContain("Try again in a few minutes");
+    expect(await errorOf(res)).toContain("Try again in a few minutes");
   });
 
-  it("starts a conversation about a repository with no README, and says so", async () => {
-    const res = await startRequest(baseUrl, { repoUrl: "https://github.com/octocat/no-readme", mode: "advice" });
-    expect(res.status).toBe(201);
-    const { roomId } = (await res.json()) as CreateRoomResponse;
-    createdRooms.push(roomId);
-    const { joined } = await join(roomId, "Mina");
-    expect(joined.room.snapshot).toMatchObject({ hasReadme: false });
+  it("refuses a repository with no README, because there is nothing in it for the TA to read", async () => {
+    const res = await createRequest(baseUrl, {
+      name: "Networks",
+      resources: [{ kind: "repository", url: "https://github.com/octocat/no-readme" }],
+    });
+    expect(res.status).toBe(400);
+    expect(await errorOf(res)).toContain("octocat/no-readme has no README");
   });
 
   it("refuses a link that is not a GitHub repository, and says what a good one looks like", async () => {
-    for (const repoUrl of ["https://gitlab.com/someone/project", "my final project", "https://github.com/someone"]) {
-      const res = await startRequest(baseUrl, { repoUrl, mode: "advice" });
-      expect(res.status, repoUrl).toBe(400);
-      expect(((await res.json()) as { error: string }).error).toContain("https://github.com/your-name/your-project");
+    for (const url of ["https://gitlab.com/someone/project", "my final project", "https://github.com/someone"]) {
+      const res = await createRequest(baseUrl, { name: "Networks", resources: [{ kind: "repository", url }] });
+      expect(res.status, url).toBe(400);
+      expect(await errorOf(res)).toContain("https://github.com/your-name/your-project");
     }
   });
 
-  it("does not start a review conversation yet: that mode is not built", async () => {
-    // Without this, a hand-made request could create a conversation marked "review" that
-    // then behaves as advice, and later be mistaken for a real review.
-    const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "review" });
-    expect(res.status).toBe(400);
-  });
-
-  it("with a start code set, starts a conversation only for someone who has the code", async () => {
+  it("with a start code set, makes a class only for someone who has the code", async () => {
     const guarded = createRoomServer(pool, { startCode: "lumbroso-demo-7", readRepository: standInRepository });
     await new Promise<void>((resolve) => guarded.server.listen(0, resolve));
     const base = `localhost:${(guarded.server.address() as AddressInfo).port}`;
@@ -259,27 +331,23 @@ describe("starting a conversation about a repository (ADR-0008)", () => {
         startCodeRequired: true,
       });
 
-      // A repository name no other test uses, so the count below is this test's alone.
-      const repoName = `start-code-${randomUUID().slice(0, 8)}`;
-      const repoUrl = `https://github.com/octocat/${repoName}`;
-      const stored = async () =>
-        (await pool.query("SELECT count(*)::int AS n FROM rooms WHERE repo_name = $1", [repoName])).rows[0].n;
+      const name = uniqueName("Start code");
       for (const startCode of [undefined, "", "wrong", "lumbroso-demo-70", "LUMBROSO-DEMO-7"]) {
-        const res = await startRequest(base, { repoUrl, mode: "advice", startCode });
+        const res = await createRequest(base, { name, resources: [NOTES], startCode });
         expect(res.status, String(startCode)).toBe(403);
       }
       // A refusal stores nothing.
-      expect(await stored()).toBe(0);
+      expect(await classesNamed(name)).toBe(0);
 
-      const ok = await startRequest(base, { repoUrl, mode: "advice", startCode: " lumbroso-demo-7 " });
+      const ok = await createRequest(base, { name, resources: [NOTES], startCode: " lumbroso-demo-7 " });
       expect(ok.status).toBe(201); // spaces around a pasted code are forgiven
-      createdRooms.push(((await ok.json()) as CreateRoomResponse).roomId);
+      createdRooms.push(((await ok.json()) as CreateClassResponse).roomId);
     } finally {
       await guarded.close();
     }
   });
 
-  it("with no start code set, says so, and anyone can start (local development)", async () => {
+  it("with no start code set, says so, and anyone can make a class (local development)", async () => {
     expect(await (await fetch(`http://${baseUrl}/api/status`)).json()).toEqual({
       taOn: false,
       startCodeRequired: false,
@@ -322,18 +390,18 @@ describe("resuming an identity (Agent Rooms ADR-0008)", () => {
 });
 
 describe("cross-origin use (Agent Rooms ADR-0007: page on GitHub Pages, server on Render)", () => {
-  it("lets the Pages site create a room and read the answer", async () => {
-    const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "advice" }, { Origin: PAGES_ORIGIN });
+  it("lets the Pages site create a class and read the answer", async () => {
+    const res = await createRequest(baseUrl, { name: "Networks", resources: [NOTES] }, { Origin: PAGES_ORIGIN });
     expect(res.status).toBe(201);
     // Without this header the browser would hide the response from the page.
     expect(res.headers.get("access-control-allow-origin")).toBe(PAGES_ORIGIN);
-    createdRooms.push(((await res.json()) as CreateRoomResponse).roomId);
+    createdRooms.push(((await res.json()) as CreateClassResponse).roomId);
   });
 
-  it("refuses other websites outright, so they can't even create junk rooms", async () => {
-    // CORS alone would only hide the answer from the foreign page; the room would still be
+  it("refuses other websites outright, so they can't even create junk classes", async () => {
+    // CORS alone would only hide the answer from the foreign page; the class would still be
     // created. Seen in M4's manual check before this was fixed.
-    const res = await fetch(`http://${baseUrl}/api/rooms`, {
+    const res = await fetch(`http://${baseUrl}/api/classes`, {
       method: "POST",
       headers: { Origin: "https://evil.example" },
     });
@@ -387,14 +455,38 @@ describe("Regression tests", () => {
         [schema],
       );
       expect(rows.map((r) => r.table_name)).toEqual([
+        "classes",
         "messages",
         "participants",
-        "repo_snapshots",
+        "resources",
         "rooms",
         "settings",
       ]);
     } finally {
       await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     }
+  });
+
+  it("stores long notes written in Chinese exactly as they were pasted", async () => {
+    // Bug (found 2026-12-11 while building classes, ADR-0010 step L2): the server read a
+    // request body by adding each arriving piece to a string. A long body arrives in several
+    // pieces, cut at arbitrary bytes, and a Chinese character is three bytes: a character
+    // cut in two became two "unknown character" marks. Short requests (all there were until
+    // now) arrive in one piece, so nothing showed it. A learner pasting a lecture's notes in
+    // Chinese would have had them silently damaged before the TA ever read them.
+    // Fixed in app.ts: the pieces are joined as bytes and decoded once.
+    //
+    // 45,000 characters is 135,000 bytes of text: several pieces. Lines of different
+    // lengths, so that a cut cannot keep landing between characters by luck.
+    const line = (i: number) => `第${i}讲：路由器按最长前缀匹配转发分组。${"细节".repeat(i % 7)}`;
+    let notes = "";
+    for (let i = 1; notes.length < 45_000; i++) notes += `${line(i)}\n`;
+    notes = notes.trim();
+
+    const roomId = await createRoom({ name: "计算机网络", resources: [{ kind: "text", title: "讲义", text: notes }] });
+    const material = await app.rooms.classMaterial(roomId);
+    expect(material?.name).toBe("计算机网络");
+    expect(material?.resources[0]?.body.includes("�"), "no character was replaced by the unknown-character mark").toBe(false);
+    expect(material?.resources[0]?.body).toBe(notes);
   });
 });
