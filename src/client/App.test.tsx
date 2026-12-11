@@ -157,6 +157,28 @@ describe("chat page", () => {
     await switchTa(false); // as the other tests on this server expect to find it
   });
 
+  it("shows an example the TA lays out between ``` lines in fixed-width type, without the marks (ADR-0012)", async () => {
+    // Asked the real model, the TA put its worked examples between ``` lines in most answers.
+    // The columns of a table like the one below only line up in fixed-width type.
+    const roomId = await openRoomPage();
+    render(<App />);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+    await screen.findByPlaceholderText("Write a message", {}, { timeout: 10_000 });
+
+    const tutor = await app.rooms.addAgentToRoom(roomId, "Tutor");
+    const answer = "Fill the **table** from the left:\n\n```\nn:    0  1  2\nfib:  0  1  1\n```\n\nEach slot is filled once.";
+    await act(async () => void (await app.rooms.postMessage(tutor, answer)));
+
+    await waitFor(() => expect(document.querySelector(".messages pre")?.textContent).toBe("n:    0  1  2\nfib:  0  1  1"), {
+      timeout: 10_000,
+    });
+    const whole = document.querySelector(".messages pre")!.parentElement!.textContent!;
+    expect(whole).not.toContain("```");
+    expect(whole).toContain("Fill the table from the left:");
+    expect(whole).toContain("Each slot is filled once.");
+  });
+
   it("says how to be sure of an answer from the TA once a second person writes (ADR-0010, step L3)", async () => {
     // In a room with several people the TA answers only what seems meant for it, so the page
     // has to tell people the sure way. Alone, the TA answers everything and the hint would

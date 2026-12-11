@@ -13,7 +13,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Say whether 2 US dollars a day is the right spending limit for the TA (2026-12-11: 5, in `.env`; the limit is now also a setting on the owner page, which is where to change it once the server is on Render).
 - [x] Have one real conversation with the TA (2026-12-11: done; it led to ADR-0012).
 - [ ] Compare the owner page's "spent today" with OpenRouter's dashboard, now that the TA has made real calls.
-- [ ] Ask the TA the same three questions at once again, in a new room after restarting `npm run dev`, and see whether it now answers in parts (ADR-0012). I have not checked this: it needs a paid call.
+- [ ] Read `scripts/ephemeral/out/2026-12-11-parts-check/transcript-2-sharper-test.md`, or ask the same three questions in a new room after restarting `npm run dev`: is one idea per reply, with the next one offered, what you meant by splitting? (ADR-0012; I checked it with the real model for 0.48 of the 2 dollars allowed.)
 - [ ] If the new rule in `src/agent/vibe-learn/SKILL.md` reads the way you would say it, carry it into your original skill (the Chinese wording I suggested is in my message of 2026-12-11).
 - [x] Set a spending limit on the OpenRouter key. Not possible (2026-12-11): the key is the professor's, for this project. The server's own limits are the only cap; L3 adds one in dollars.
 - [x] Say whether there is a deadline for something to show (2026-12-11: none today).

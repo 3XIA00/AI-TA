@@ -102,6 +102,15 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* An example the TA laid out in lines: fixed-width, so its columns line up. A line too long
+   for the bubble scrolls sideways instead of wrapping, which would break the columns. */
+.body pre {
+  margin: 4px 0;
+  font: 14px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .row {
   display: flex;
   gap: 8px;

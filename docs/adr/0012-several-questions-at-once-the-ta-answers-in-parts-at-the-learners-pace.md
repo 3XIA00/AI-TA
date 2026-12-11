@@ -41,7 +41,7 @@ Chosen option: "The learner sets the pace", because splitting only lowers the lo
 What was decided with it, all on 2026-12-11:
 
 1. **The rule goes into the skill** (`src/agent/vibe-learn/SKILL.md`), because it is a rule of teaching and not a fact about this page. 3XIA00: "We can modify the vibe-learn skill." 3XIA00 also set down where the skill comes from: it was not copied from the Vibe Learning repository, which is an application; 3XIA00 took that as an inspiration and wrote the skill, and had already changed it before this project. `ATTRIBUTION.md` already says this, and the MIT notice stays.
-2. **When to split is a test, not a number.** Questions that share one model and fit in one worked example are answered together. Questions that need different models, or where one stands on another, are answered in parts. A one-sentence answer (a yes or no, a wrong premise put right) is given at once and is not a part.
+2. **When to split is a test, not a number.** One reply teaches one new idea: the few terms that belong to it and one example worked through. What can be answered with that one idea is answered together. A second set of terms, a second example, or a "there are two ways to do this" is a second part. A one-sentence answer (a yes or no, a wrong premise put right) is given at once and is not a part. (This wording is the second one; the first, "do the questions share one model?", did not make the model split. See "What the real model did with the rule".)
 3. **Cost is not a reason against it.** Three replies in place of one cost about three times as much for that exchange and use the hourly limit sooner. 3XIA00: "I dont think we need to worry too much about the cost." 3XIA00's experience reviewing with this skill is that Opus 5.5 handled it well, and expects Sonnet 5.5 to do similarly.
 4. **The page shows bold.** The model followed the skill's "put a term in bold" over the page instructions' "no Markdown", so `**term**` appeared with its asterisks. 3XIA00 agreed to make the page render it and not fight the model. Bold is shown in the TA's messages only: a person who types `2**3 and 4**5` should see what they typed.
 5. **The remark that the TA's wording may differ from the course's is made once in a room**, by an instruction. 3XIA00: "if the fix is cheap, then change to once per room. Otherwise, it is acceptable for now."
@@ -59,13 +59,38 @@ What was decided with it, all on 2026-12-11:
 * The English skill here now has a rule the Chinese original does not, until 3XIA00 adds it there.
 * In a room with several people, the "next" that asks for the following part goes through the small model that decides whether the TA answers. It is shown the TA's offer to continue, so it should say reply; this has not been tried.
 
+## What the real model did with the rule
+
+3XIA00 allowed up to 2 US dollars to see the model's answers ("You can run some tests to see the respond from model. The limitation of the test is 2 dollars maximum."). Used: 0.48, in 18 calls, with `scripts/ephemeral/2026-12-11-parts-check.ts`. It replays the conversation from the screenshots with the TA's real prompt and settings, then says "next" twice; it does this two times, and adds one case where two small questions belong together. The transcripts are on this machine only:
+
+* [`scripts/ephemeral/out/2026-12-11-parts-check/transcript-1-first-wording.md`](../../scripts/ephemeral/out/2026-12-11-parts-check/transcript-1-first-wording.md)
+* [`scripts/ephemeral/out/2026-12-11-parts-check/transcript-2-sharper-test.md`](../../scripts/ephemeral/out/2026-12-11-parts-check/transcript-2-sharper-test.md)
+
+**The first wording did not split.** The test was "do the questions share one model, and fit in one worked example?". The model judged that the three questions do, and that is defensible: "dynamic programming is recursion with a memory, and it pays when subproblems repeat" answers all three. It gave one reply with four new terms (dynamic programming, overlapping subproblems, memoization, tabulation). The examples were worked in full, which the screenshots' answer did not do, so removing the ten-line cap helped. Nothing was put off.
+
+**The sharper wording did.** The test became: one reply teaches one new idea, the few terms that belong to it and one example worked through; if answering everything would bring in another set of terms, another example, or a "there are two ways to do this", that is a second part. In both runs the reply then answered all three questions with one idea and three terms, and left tabulation for the next part. One run ended: 'There is also a second way to do dynamic programming […] Say "next" if you want that.' On "next" came top-down against bottom-up with its own table, and on the second "next" the two properties a problem needs, with the coin example worked through.
+
+What this shows, and what it does not:
+
+* The split falls between ideas, not between question marks. The three questions were still answered in the first reply, because one idea answers them. I think that is the right reading of the rule, and it is for 3XIA00 to say whether it is what was meant.
+* The model does not announce an order at the start ("first this, then that"). It teaches one idea and offers the next at the end. The rule asks for the one-line plan only when it takes the questions one at a time, and here it did not need to.
+* Two small questions that share one idea ("what exactly is a base case, and what happens if I forget it?") were answered together under both wordings.
+* Two runs of one conversation is thin. It shows the rule can work, not how often it does.
+
+Found on the way, and fixed:
+
+* **"My wording may differ from your course's" came back in every reply** because the text that tells the TA a class has no resources (`src/agent/briefing.ts`, mine, from step L2) told it to say so, on every turn. It now says to say it once in the room. After the fix it appeared once per conversation.
+* **The model put its examples between ``` lines** in most replies, whatever the page instructions said. By the same reasoning as for bold, the page now shows such a block in fixed-width type, so the columns of a table line up, and the instructions allow it.
+* **On "next" without an answer to the exercise**, one reply began 'Mina said "next" without answering'. The rule now says to begin with the answer in one line and not to remark on it. This last change has not been tried.
+
 ## Questions
 
 NOT: no open questions — 3XIA00 decided each point in conversation on 2026-12-11, quoted above.
 
 ## Validation
 
-* [ ] 3XIA00: ask the same three questions again in a new room and read the answer. Not checked by me: the change is in what the model is told, and I make no paid call without being asked to.
+* [x] Colloquy 5.2: ask the same three questions again and read the answers (2026-12-11, see "What the real model did with the rule")
+* [ ] 3XIA00: read the second transcript, or try it in a room. Is one idea per reply, with the next offered, what you meant by splitting?
 * [ ] 3XIA00: the rule's wording in `SKILL.md` is how you would say it; carry it into the original skill if so.
 
 ## Links

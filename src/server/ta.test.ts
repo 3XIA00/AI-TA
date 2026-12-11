@@ -7,6 +7,7 @@ import type { AddressInfo } from "node:net";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
+import { buildBriefing } from "../agent/briefing.ts";
 import type { ConversationTurn } from "../agent/conversation.ts";
 import { LlmError, type GenerateReply } from "../agent/llm.ts";
 import type { ChatMessage, CreateClassResponse, NewResource, ServerEvent } from "../shared/protocol.ts";
@@ -607,6 +608,18 @@ describe("Regression tests", () => {
 
     await waitFor(() => friend.agentReplies().length === 2);
     expect(friend.agentReplies()[1]).toBe("echo: Mina: two");
+  });
+
+  it("asks for the remark that the TA's wording may differ from the course's once in a room, not in every answer", () => {
+    // Bug (seen by 3XIA00 in the TA's first real conversation, 2026-12-11, and again in the
+    // live check for ADR-0012): in a class without resources every answer ended with "my
+    // wording may differ from your course's". The cause was not the model: the text that
+    // tells it the class has no resources said "say that your wording and notation may
+    // differ", and that text is sent on every turn. Fixed by asking for it once in the room;
+    // with the real model the remark then appeared once per conversation.
+    const briefing = buildBriefing("INSTRUCTIONS", { name: "Things I am curious about", resources: [] });
+    expect(briefing).toContain("say so once in the room");
+    expect(briefing).toContain("not again in later answers");
   });
 
   it("keeps the default cost caps when a setting is passed as undefined (cap silently off)", async () => {
