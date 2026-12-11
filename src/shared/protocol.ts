@@ -3,6 +3,7 @@
 // src/client import this file, so a change to a shape here is a compile error everywhere it
 // breaks (Agent Rooms ADR-0002 QST-CAN-WE-USE-TYPESCRIPT--J).
 // Adapted from Agent Rooms at c59c435 (see ATTRIBUTION.md).
+import type { RepoRef } from "./repo-link.ts";
 
 /** People and the in-server agent are the same kind of thing in a room (Agent Rooms ADR-0003). */
 export type ParticipantKind = "human" | "agent";
@@ -26,6 +27,19 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+/**
+ * What a conversation is for (ADR-0005). `advice`: while building; no score, nothing reaches
+ * the instructor. `review`: after submitting; ends in a report (milestone 3, not built yet).
+ */
+export type ConversationMode = "advice" | "review";
+
+/** What a conversation is about: the repository the student gave, and the mode. */
+export interface RoomInfo {
+  /** Null only for conversations made before repositories existed (milestone 1). */
+  repo: RepoRef | null;
+  mode: ConversationMode;
+}
+
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 
@@ -46,6 +60,7 @@ export type ServerEvent =
   | {
       type: "joined";
       participant: Participant;
+      room: RoomInfo;
       history: ChatMessage[];
       /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
       demoAgent: boolean;
@@ -57,7 +72,16 @@ export type ServerEvent =
 
 // ---- HTTP -------------------------------------------------------------------------------
 
-/** Response of `POST /api/rooms`. */
+/** Body of `POST /api/rooms`: start a conversation about a repository (ADR-0008). */
+export interface CreateRoomRequest {
+  /** The link the student pasted; the server reads the repository out of it. */
+  repoUrl: string;
+  mode: ConversationMode;
+  /** Required when the server has a start code set (ADR-0008 QST-OPEN-START = B). */
+  startCode?: string;
+}
+
+/** Response of `POST /api/rooms`. A refusal is `{ error }` with a 4xx status instead. */
 export interface CreateRoomResponse {
   roomId: string;
 }
@@ -66,6 +90,8 @@ export interface CreateRoomResponse {
 export interface StatusResponse {
   /** Is the in-server agent answering right now? (Agent Rooms ADR-0009) */
   demoAgent: boolean;
+  /** Does starting a conversation need a code? The code itself is never sent to the page. */
+  startCodeRequired: boolean;
 }
 
 /** Response of `GET/POST /api/admin/settings` (owner only, Agent Rooms ADR-0009). */

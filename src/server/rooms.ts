@@ -11,9 +11,12 @@ import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_MESSAGE_LENGTH,
   type ChatMessage,
+  type ConversationMode,
   type Participant,
   type ParticipantKind,
+  type RoomInfo,
 } from "../shared/protocol.ts";
+import type { RepoRef } from "../shared/repo-link.ts";
 
 /** A user-facing problem (bad input, unknown room) — safe to show to the client. */
 export class RoomError extends Error {}
@@ -33,11 +36,34 @@ export class RoomService {
     this.#events.setMaxListeners(0);
   }
 
-  /** Create a room whose id is an unguessable 128-bit token: the link *is* the access. */
-  async createRoom(): Promise<string> {
+  /**
+   * Create a conversation about a repository. Its id is an unguessable 128-bit token: the
+   * link *is* the access.
+   */
+  async createRoom(repo: RepoRef, mode: ConversationMode): Promise<string> {
     const id = randomBytes(16).toString("base64url");
-    await this.#pool.query("INSERT INTO rooms (id) VALUES ($1)", [id]);
+    await this.#pool.query("INSERT INTO rooms (id, repo_owner, repo_name, mode) VALUES ($1, $2, $3, $4)", [
+      id,
+      repo.owner,
+      repo.name,
+      mode,
+    ]);
     return id;
+  }
+
+  /** What the conversation is about. Throws ROOM_GONE for a link that leads nowhere. */
+  async roomInfo(roomId: string): Promise<RoomInfo> {
+    const { rows } = await this.#pool.query<{
+      repo_owner: string | null;
+      repo_name: string | null;
+      mode: ConversationMode;
+    }>("SELECT repo_owner, repo_name, mode FROM rooms WHERE id = $1", [roomId]);
+    const row = rows[0];
+    if (!row) throw new RoomError(ROOM_GONE);
+    return {
+      repo: row.repo_owner && row.repo_name ? { owner: row.repo_owner, name: row.repo_name } : null,
+      mode: row.mode,
+    };
   }
 
   async addParticipant(

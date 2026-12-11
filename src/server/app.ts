@@ -3,13 +3,14 @@
 // room expiry are gone (ADR-0007 of this repository).
 //
 // HTTP
-//   POST /api/rooms           → { roomId }   create a room; its id is the shareable link
+//   POST /api/rooms           ← { repoUrl, mode, startCode? } → { roomId }   start a conversation
+//                               about a repository; its id is the link back to it
 //   GET  /api/health          → { ok: true }
-//   GET  /api/status          → { demoAgent } whether the in-server agent is on
+//   GET  /api/status          → { demoAgent, startCodeRequired }
 //   GET  /api/admin/settings  → switch + today's usage   (Bearer ADMIN_TOKEN)
 //   POST /api/admin/settings  ← { demoAgent? }           (Bearer ADMIN_TOKEN)
 // WebSocket at /ws — see src/shared/protocol.ts for the messages.
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type pg from "pg";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -22,6 +23,7 @@ import type {
   ServerEvent,
   StatusResponse,
 } from "../shared/protocol.ts";
+import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
 import { DemoAgent, type DemoAgentOptions } from "./demo-agent.ts";
 import { RoomError, RoomService } from "./rooms.ts";
 import { SettingsStore, type OwnerSettings } from "./settings.ts";
@@ -48,6 +50,11 @@ export interface RoomServerOptions {
   adminToken?: string;
   /** Keeps this server's switches separate from others sharing the database (tests). */
   settingsScope?: string;
+  /**
+   * The code a person must give to start a conversation (ADR-0008 QST-OPEN-START = B).
+   * Without it, starting is open: right on a laptop, wrong on the internet.
+   */
+  startCode?: string;
 }
 
 export const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:5173"];
@@ -58,6 +65,7 @@ interface Context {
   demo: DemoAgent | undefined;
   allowed: Set<string>;
   adminToken: string | undefined;
+  startCode: string | undefined;
 }
 
 export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {}): RoomServer {
@@ -71,6 +79,7 @@ export function createRoomServer(pool: pg.Pool, options: RoomServerOptions = {})
     demo,
     allowed: new Set(options.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS),
     adminToken: options.adminToken,
+    startCode: options.startCode?.trim() || undefined,
   };
   const ready = settings.load().then(() => {});
   const allowed = ctx.allowed;
@@ -129,19 +138,56 @@ async function handleHttp(ctx: Context, req: IncomingMessage, res: ServerRespons
     res.writeHead(204);
     return res.end();
   }
-  if (req.method === "POST" && req.url === "/api/rooms") {
-    const body: CreateRoomResponse = { roomId: await rooms.createRoom() };
-    return sendJson(res, 201, body);
-  }
+  if (req.method === "POST" && req.url === "/api/rooms") return handleCreateRoom(ctx, req, res);
   if (req.method === "GET" && req.url === "/api/health") {
     return sendJson(res, 200, { ok: true });
   }
   if (req.method === "GET" && req.url === "/api/status") {
-    const body: StatusResponse = { demoAgent: Boolean(ctx.demo) && ctx.settings.get().demoAgent };
+    const body: StatusResponse = {
+      demoAgent: Boolean(ctx.demo) && ctx.settings.get().demoAgent,
+      startCodeRequired: Boolean(ctx.startCode),
+    };
     return sendJson(res, 200, body);
   }
   if (req.url === "/api/admin/settings") return handleAdmin(ctx, req, res);
   sendJson(res, 404, { error: "Not found" });
+}
+
+/**
+ * Start a conversation about a repository (ADR-0008, step 1). Checks happen in this order,
+ * each refusing before anything is stored, read from GitHub or sent to a model:
+ *   1. the start code, when the server has one (QST-OPEN-START = B);
+ *   2. the link names a GitHub repository;
+ *   3. the mode is one this server offers (advice only until milestone 3).
+ */
+async function handleCreateRoom(ctx: Context, req: IncomingMessage, res: ServerResponse) {
+  let request: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse((await readBody(req)) || "{}");
+    request = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return sendJson(res, 400, { error: "The request wasn't understood. Reload the page and try again." });
+  }
+  if (ctx.startCode && !secretMatches(request.startCode, ctx.startCode)) {
+    return sendJson(res, 403, { error: "That start code isn't right. Ask whoever gave you this page for the code." });
+  }
+  const repo = typeof request.repoUrl === "string" ? parseRepoLink(request.repoUrl) : null;
+  if (!repo) return sendJson(res, 400, { error: REPO_LINK_HELP });
+  if (request.mode !== "advice") {
+    return sendJson(res, 400, { error: "Only advice conversations can be started for now." });
+  }
+  const body: CreateRoomResponse = { roomId: await ctx.rooms.createRoom(repo, "advice") };
+  sendJson(res, 201, body);
+}
+
+/**
+ * Compare a presented secret with the real one. Both are hashed first, so the comparison
+ * takes the same time whatever was presented, including its length.
+ */
+function secretMatches(presented: unknown, secret: string): boolean {
+  if (typeof presented !== "string") return false;
+  const digest = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(digest(presented.trim()), digest(secret));
 }
 
 /** The owner's switch (Agent Rooms ADR-0009 QST-DEMO-SWITCH = B), behind ADMIN_TOKEN. */
@@ -265,9 +311,10 @@ function handleSocket(
         unsubscribeSettings = settings.onChange(() => {
           if (live) send({ type: "status", demoAgent: demoOn() });
         });
+        const room = await rooms.roomInfo(joined.roomId);
         const history = await rooms.history(joined.roomId);
         participant = joined;
-        send({ type: "joined", participant: joined, history, demoAgent: demoOn() });
+        send({ type: "joined", participant: joined, room, history, demoAgent: demoOn() });
         const seen = new Set(history.map((m) => m.id));
         for (const message of buffered) {
           if (!seen.has(message.id)) send({ type: "message", message });

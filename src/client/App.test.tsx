@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { CreateRoomResponse } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "../server/app.ts";
 import { createPool, loadEnv, migrate } from "../server/db.ts";
-import { App } from "./App.tsx";
+import { App, roomIdFromHash } from "./App.tsx";
 
 declare const jsdom: { reconfigure(options: { url: string }): void };
 
@@ -82,7 +82,11 @@ afterAll(async () => {
 });
 
 async function openRoomPage(): Promise<string> {
-  const res = await fetch(`http://localhost:${port}/api/rooms`, { method: "POST" });
+  const res = await fetch(`http://localhost:${port}/api/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ repoUrl: "https://github.com/octocat/Hello-World", mode: "advice" }),
+  });
   const { roomId } = (await res.json()) as CreateRoomResponse;
   createdRooms.push(roomId);
   // The page is "served" from the test server's origin, so its WebSocket finds /ws there.
@@ -111,6 +115,36 @@ describe("chat page", () => {
     fireEvent.change(composer, { target: { value: "hello room" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
     expect(await screen.findByText("hello room", {}, { timeout: 10_000 })).toBeTruthy();
+  });
+});
+
+describe("the start form (ADR-0008)", () => {
+  it("starts a conversation from a pasted repository link, and the conversation says what it is about", async () => {
+    localStorage.clear();
+    jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
+    render(<App />);
+    // Typed the way people do, without https://
+    fireEvent.change(screen.getByLabelText("Repository link"), { target: { value: "github.com/octocat/Hello-World" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
+
+    // The page moves to the new conversation and asks for a name.
+    const name = await screen.findByPlaceholderText("Your name", {}, { timeout: 10_000 });
+    createdRooms.push(roomIdFromHash(location.hash)!);
+    fireEvent.change(name, { target: { value: "Mina" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join" })));
+
+    const link = await screen.findByRole("link", { name: "octocat/Hello-World" }, { timeout: 10_000 });
+    expect(link.getAttribute("href")).toBe("https://github.com/octocat/Hello-World");
+  });
+
+  it("explains a link that is not a repository and stays on the form", async () => {
+    jsdom.reconfigure({ url: `http://localhost:${port}/#/` });
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Repository link"), { target: { value: "https://gitlab.com/someone/project" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start a conversation" })));
+
+    expect(screen.getByText(/It should look like https:\/\/github.com\/your-name\/your-project/)).toBeTruthy();
+    expect(location.hash).toBe("#/");
   });
 });
 

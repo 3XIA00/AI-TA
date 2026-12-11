@@ -9,10 +9,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   ChatMessage,
   ClientEvent,
+  CreateRoomRequest,
   CreateRoomResponse,
   Participant,
+  RoomInfo,
   ServerEvent,
+  StatusResponse,
 } from "../shared/protocol.ts";
+import { parseRepoLink, REPO_LINK_HELP } from "../shared/repo-link.ts";
 import { Admin } from "./Admin.tsx";
 import {
   identityNamed,
@@ -55,38 +59,91 @@ function useWakingHint(busy: boolean): boolean {
   return slow;
 }
 
+/** The start form (ADR-0008, step 1): a repository link, and the start code when the server asks for one. */
 function Home() {
+  const [repoUrl, setRepoUrl] = useState("");
+  const [startCode, setStartCode] = useState("");
+  const [codeRequired, setCodeRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const slow = useWakingHint(busy);
 
-  // Nudge the free server awake as soon as someone opens the page, so it's likely up by the
-  // time they click (Agent Rooms ADR-0007).
+  // Ask whether a start code is needed. This also nudges the free server awake as soon as
+  // someone opens the page, so it's likely up by the time they click (Agent Rooms ADR-0007).
+  // If the question fails, the code field stays hidden and the server's refusal explains.
   useEffect(() => {
-    fetch(apiUrl("/api/health")).catch(() => {});
+    let cancelled = false;
+    fetch(apiUrl("/api/status"))
+      .then((res) => res.json() as Promise<StatusResponse>)
+      .then((status) => {
+        if (!cancelled) setCodeRequired(Boolean(status.startCodeRequired));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  async function createRoom() {
+  async function start(e: FormEvent) {
+    e.preventDefault();
+    // Checked here for an instant answer; the server checks again and is the one that decides.
+    if (!parseRepoLink(repoUrl)) return setError(REPO_LINK_HELP);
     setBusy(true);
     setError(null);
+    let res: Response;
     try {
-      const res = await fetch(apiUrl("/api/rooms"), { method: "POST" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { roomId } = (await res.json()) as CreateRoomResponse;
-      location.hash = `/r/${roomId}`;
+      const request: CreateRoomRequest = { repoUrl, mode: "advice", startCode: startCode || undefined };
+      res = await fetch(apiUrl("/api/rooms"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
     } catch (err) {
-      setError(`Couldn't start a conversation (${String(err)}). Is the server running?`);
-      setBusy(false);
+      setError(`Couldn't reach the server (${String(err)}). Is it running?`);
+      return setBusy(false);
     }
+    const body = (await res.json().catch(() => ({}))) as Partial<CreateRoomResponse> & { error?: string };
+    if (!res.ok || !body.roomId) {
+      // A refused start code means the server wants one, even if the first question failed.
+      if (res.status === 403) setCodeRequired(true);
+      setError(body.error ?? `Couldn't start a conversation (HTTP ${res.status}).`);
+      return setBusy(false);
+    }
+    location.hash = `/r/${body.roomId}`;
   }
 
   return (
     <main className="card">
       <h1>AI-TA</h1>
       <p>Talk through your project with an AI teaching assistant.</p>
-      <button onClick={createRoom} disabled={busy}>
-        {busy ? "Starting…" : "Start a conversation"}
-      </button>
+      <form onSubmit={start} className="start">
+        <label>
+          Link to your project's public GitHub repository
+          <input
+            autoFocus
+            value={repoUrl}
+            onChange={(e) => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/your-name/your-project"
+            aria-label="Repository link"
+          />
+        </label>
+        {codeRequired && (
+          <label>
+            Start code
+            <input
+              type="password"
+              value={startCode}
+              onChange={(e) => setStartCode(e.target.value)}
+              placeholder="The code you were given"
+              aria-label="Start code"
+            />
+          </label>
+        )}
+        <button type="submit" disabled={busy || !repoUrl.trim() || (codeRequired && !startCode.trim())}>
+          {busy ? "Starting…" : "Start a conversation"}
+        </button>
+      </form>
+      <p className="status">The TA reads your repository's README. This tool is in testing: use your own work.</p>
       {busy && slow && <p className="status">{WAKING_HINT}</p>}
       {error && <p className="error">{error}</p>}
     </main>
@@ -191,6 +248,8 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   // and is updated live by `status` events when the owner flips the switch. A one-time fetch
   // on load used to go stale (regression test in App.test.tsx).
   const [demoOn, setDemoOn] = useState<boolean | null>(null);
+  // What this conversation is about (ADR-0008); arrives with `joined`.
+  const [room, setRoom] = useState<RoomInfo | null>(null);
 
   // The live connection (Agent Rooms ADR-0008). If it drops (server restart or sleep, frozen background
   // tab, laptop sleep, network change), reconnect on our own with backoff, and right away
@@ -249,6 +308,7 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
           saveIdentity(roomId, { participantId: event.participant.id, displayName: event.participant.displayName });
           setMe(event.participant);
           setMessages(event.history); // replaces the list: anything missed while away appears
+          setRoom(event.room);
           setDemoOn(event.demoAgent);
           setConnected(true);
           setStatus("");
@@ -295,7 +355,22 @@ function Chat({ roomId, displayName, resumeId }: { roomId: string; displayName: 
   return (
     <main className="chat">
       <header>
-        <strong>Conversation</strong>
+        <strong>
+          {room?.repo ? (
+            <>
+              About{" "}
+              <a
+                href={`https://github.com/${room.repo.owner}/${room.repo.name}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {room.repo.owner}/{room.repo.name}
+              </a>
+            </>
+          ) : (
+            "Conversation"
+          )}
+        </strong>
         <span className="header-actions">
           <button
             className="link"

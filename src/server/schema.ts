@@ -13,6 +13,13 @@ CREATE TABLE IF NOT EXISTS rooms (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
+-- What a conversation is about (ADR-0008). Added with ALTER so databases created in
+-- milestone 1 gain the columns; conversations from then have no repository.
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS repo_owner text;
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS repo_name  text;
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'advice'
+  CHECK (mode IN ('advice', 'review'));
+
 -- People and the in-server agent alike are participants (Agent Rooms ADR-0003).
 CREATE TABLE IF NOT EXISTS participants (
   id            text PRIMARY KEY,

@@ -9,7 +9,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [x] Answer **ADR-0008 QST-OPEN-START**: with no login, who may start a conversation? (B: a start code; first answered A, revised the same day, 2026-12-11)
 - [ ] Finish trying milestone 1 by hand. Done so far (2026-12-11): the page opens and a conversation starts. Still to confirm: send a message and see it appear, then reload the page and come back as the same person. (Last open item of M1.)
 - [ ] Put `ADMIN_TOKEN` in `.env` (any long password), restart `npm run dev`, and turn the agent on at <http://localhost:5173/#/admin>. Until then every conversation says "The TA is resting".
-- [ ] Put `START_CODE` in `.env` once step 1 of M2 is built, and choose the code you will give Prof. Lumbroso.
+- [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` (the code you will give Prof. Lumbroso) and restart `npm run dev`. The start form then asks for it.
 - [ ] Check that the OpenRouter key has a spending limit set at OpenRouter (ADR-0003).
 - [ ] Name one public repository of your own for the first real TA conversation (M2, step 5).
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
@@ -30,12 +30,12 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## Milestone 2: the TA reads the repository, advice mode (ADR-0008)
 
-- [ ] Step 1: a conversation carries a repository link and a mode; start form; a wrong or private link is refused before any model call
+- [x] Step 1: a conversation carries a repository link and a mode; start form; a link that is not a GitHub repository is refused before anything is stored (2026-12-11). Whether the repository exists and is public is checked in step 2, when the server first asks GitHub.
 - [ ] Step 2: the server reads the README and stores it with its commit; the two switches (file names, decision records), off by default
 - [ ] Step 3: the placeholder agent becomes the TA (closes TD-2); default advice instructions; a README that contains instructions is treated as material, not as orders
 - [ ] Step 4: "Re-read my repository"
 - [ ] Step 5: one real conversation with the real model on 3XIA00's own repository
-- [ ] Start code (QST-OPEN-START = B): the start form asks for it, the server checks it; open when `START_CODE` is not set
+- [x] Start code (QST-OPEN-START = B): the start form asks for it, the server checks it; open when `START_CODE` is not set (2026-12-11)
 
 ## Milestone 3: review mode and the report (ADR-0006)
 

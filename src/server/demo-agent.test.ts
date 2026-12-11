@@ -67,7 +67,12 @@ async function admin(base: string, patch: object, token = ADMIN) {
 }
 
 async function createRoom(base: string) {
-  const { roomId } = (await (await fetch(`${base}/api/rooms`, { method: "POST" })).json()) as CreateRoomResponse;
+  const res = await fetch(`${base}/api/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ repoUrl: "https://github.com/octocat/Hello-World", mode: "advice" }),
+  });
+  const { roomId } = (await res.json()) as CreateRoomResponse;
   createdRooms.push(roomId);
   return roomId;
 }
@@ -107,7 +112,7 @@ const settle = (ms = 1_000) => new Promise((r) => setTimeout(r, ms));
 describe("demo agent and owner switches", () => {
   it("is off by default: a fresh deploy never spends money, and the page is told it's resting", async () => {
     const { base } = await startServer();
-    expect(await (await fetch(`${base}/api/status`)).json()).toEqual({ demoAgent: false });
+    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ demoAgent: false });
 
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);
@@ -120,7 +125,7 @@ describe("demo agent and owner switches", () => {
     const { base } = await startServer();
     expect((await admin(base, { demoAgent: true }, "wrong-password")).status).toBe(401);
     expect((await admin(base, { demoAgent: true })).status).toBe(200);
-    expect(await (await fetch(`${base}/api/status`)).json()).toEqual({ demoAgent: true });
+    expect(await (await fetch(`${base}/api/status`)).json()).toMatchObject({ demoAgent: true });
 
     const roomId = await createRoom(base);
     const friend = await friendIn(base, roomId);

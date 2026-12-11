@@ -14,6 +14,8 @@
 //   AGENT_NAME                 the in-server agent's display name (default "TA")
 //   AGENT_MODEL                the model it calls (default in src/agent/llm.ts)
 //   ADMIN_TOKEN                password for the owner's page (#/admin); unset = disabled
+//   START_CODE                 the code people must give to start a conversation
+//                              (ADR-0008); unset = anyone can start one
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { openRouterReplier } from "../agent/llm.ts";
@@ -44,6 +46,7 @@ const app = createRoomServer(pool, {
   allowedOrigins,
   demo,
   adminToken: process.env.ADMIN_TOKEN,
+  startCode: process.env.START_CODE,
 });
 await app.ready;
 app.server.listen(port, () => {
@@ -55,4 +58,9 @@ app.server.listen(port, () => {
       : "in-server agent disabled (set OPENROUTER_KEY)",
   );
   console.log(process.env.ADMIN_TOKEN ? "owner page enabled" : "owner page disabled (set ADMIN_TOKEN)");
+  console.log(
+    process.env.START_CODE?.trim()
+      ? "starting a conversation needs the start code"
+      : "WARNING: no START_CODE set, so anyone who can reach this server can start a conversation. Fine on your own machine; set START_CODE before this is public.",
+  );
 });

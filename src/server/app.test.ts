@@ -40,8 +40,20 @@ afterAll(async () => {
   await pool?.end();
 });
 
+/** A real public repository's address. Nothing is fetched from it in these tests. */
+const REPO_LINK = "https://github.com/octocat/Hello-World";
+
+/** What the start form sends: a JSON request to start a conversation. */
+function startRequest(base: string, body: object, headers: Record<string, string> = {}) {
+  return fetch(`http://${base}/api/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
 async function createRoom(): Promise<string> {
-  const res = await fetch(`http://${baseUrl}/api/rooms`, { method: "POST" });
+  const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "advice" });
   expect(res.status).toBe(201);
   const { roomId } = (await res.json()) as CreateRoomResponse;
   createdRooms.push(roomId);
@@ -177,6 +189,67 @@ describe("room server", () => {
   });
 });
 
+describe("starting a conversation about a repository (ADR-0008)", () => {
+  it("tells whoever joins which repository the conversation is about", async () => {
+    const roomId = await createRoom();
+    const { joined } = await join(roomId, "Mina");
+    expect(joined.room).toEqual({ repo: { owner: "octocat", name: "Hello-World" }, mode: "advice" });
+  });
+
+  it("refuses a link that is not a GitHub repository, and says what a good one looks like", async () => {
+    for (const repoUrl of ["https://gitlab.com/someone/project", "my final project", "https://github.com/someone"]) {
+      const res = await startRequest(baseUrl, { repoUrl, mode: "advice" });
+      expect(res.status, repoUrl).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toContain("https://github.com/your-name/your-project");
+    }
+  });
+
+  it("does not start a review conversation yet: that mode is not built", async () => {
+    // Without this, a hand-made request could create a conversation marked "review" that
+    // then behaves as advice, and later be mistaken for a real review.
+    const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "review" });
+    expect(res.status).toBe(400);
+  });
+
+  it("with a start code set, starts a conversation only for someone who has the code", async () => {
+    const guarded = createRoomServer(pool, { startCode: "lumbroso-demo-7" });
+    await new Promise<void>((resolve) => guarded.server.listen(0, resolve));
+    const base = `localhost:${(guarded.server.address() as AddressInfo).port}`;
+    try {
+      // The page learns that a code is needed, never what it is.
+      expect(await (await fetch(`http://${base}/api/status`)).json()).toEqual({
+        demoAgent: false,
+        startCodeRequired: true,
+      });
+
+      // A repository name no other test uses, so the count below is this test's alone.
+      const repoName = `start-code-${randomUUID().slice(0, 8)}`;
+      const repoUrl = `https://github.com/octocat/${repoName}`;
+      const stored = async () =>
+        (await pool.query("SELECT count(*)::int AS n FROM rooms WHERE repo_name = $1", [repoName])).rows[0].n;
+      for (const startCode of [undefined, "", "wrong", "lumbroso-demo-70", "LUMBROSO-DEMO-7"]) {
+        const res = await startRequest(base, { repoUrl, mode: "advice", startCode });
+        expect(res.status, String(startCode)).toBe(403);
+      }
+      // A refusal stores nothing.
+      expect(await stored()).toBe(0);
+
+      const ok = await startRequest(base, { repoUrl, mode: "advice", startCode: " lumbroso-demo-7 " });
+      expect(ok.status).toBe(201); // spaces around a pasted code are forgiven
+      createdRooms.push(((await ok.json()) as CreateRoomResponse).roomId);
+    } finally {
+      await guarded.close();
+    }
+  });
+
+  it("with no start code set, says so, and anyone can start (local development)", async () => {
+    expect(await (await fetch(`http://${baseUrl}/api/status`)).json()).toEqual({
+      demoAgent: false,
+      startCodeRequired: false,
+    });
+  });
+});
+
 describe("resuming an identity (Agent Rooms ADR-0008)", () => {
   it("continues as the same participant when a page rejoins with its id, without adding a row", async () => {
     const roomId = await createRoom();
@@ -213,10 +286,7 @@ describe("resuming an identity (Agent Rooms ADR-0008)", () => {
 
 describe("cross-origin use (Agent Rooms ADR-0007: page on GitHub Pages, server on Render)", () => {
   it("lets the Pages site create a room and read the answer", async () => {
-    const res = await fetch(`http://${baseUrl}/api/rooms`, {
-      method: "POST",
-      headers: { Origin: PAGES_ORIGIN },
-    });
+    const res = await startRequest(baseUrl, { repoUrl: REPO_LINK, mode: "advice" }, { Origin: PAGES_ORIGIN });
     expect(res.status).toBe(201);
     // Without this header the browser would hide the response from the page.
     expect(res.headers.get("access-control-allow-origin")).toBe(PAGES_ORIGIN);
