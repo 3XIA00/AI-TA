@@ -261,6 +261,7 @@ Phase 1 of the learning TA (ADR-0010): eight steps, L1 to L8, without login, beh
 - **The plan: phase 1 of the learning TA, steps L1–L8; after it, login and class-owner keys, PDF upload, private rooms** — see `docs/adr/0010-*.md`
 - **The TA's default model is Claude Sonnet 5.5, with a daily limit in dollars counted by the server and set on the owner page; Haiku 5.5 decides whether the TA answers in a shared room** — see `docs/adr/0011-*.md`
 - **Several questions at once are answered in parts, at the learner's pace; the rule lives in the skill (`src/agent/vibe-learn/SKILL.md`, which 3XIA00 allows us to change); the page shows bold in the TA's messages** — see `docs/adr/0012-*.md`
+- **A person can attach a `.txt` or `.md` file (up to 100,000 characters) to a message, taken from Agent Rooms with its multi-line message box; the TA reads the newest part of a room that fits 30,000 tokens, not "the last 50 messages"** — see `docs/adr/0014-*.md`
 - **The TA draws (step L4): its SVG is never inserted as markup but built again from an allow-list of drawing elements, attributes and the page's own colours; the TA's text is Markdown, images in it are never loaded, and a person's message is shown as typed** — see `docs/adr/0013-*.md`
 - (superseded by ADR-0010) The old phase 1 build plan, milestones M1–M5 — see `docs/adr/0006-*.md`
 - Milestone 1, what was kept and removed from Agent Rooms — see `docs/adr/0007-*.md`
