@@ -1,0 +1,21 @@
+# Line endings: LF in the repo AND in every checkout (WSL and Windows git alike).
+#
+# Why: this clone lives on /mnt/d (NTFS under WSL) and was first checked out
+# with CRLF working files over an LF index — 46 of 56 tracked files showed as
+# "modified" with whitespace-only diffs, and the CRLF was not cosmetic:
+# `scripts/pneumatic-shim.sh` began `#!/usr/bin/env bash\r`, which WSL bash
+# cannot exec (`just aliases` failed), and multi-line justfile recipes carried
+# `\r` into their shell lines (`just safe-commit` failed).
+# Same fix as the sibling project my-first-ai-harness (its .gitattributes,
+# 2026-11-12). Added 2026-12-11 by Colloquy 5.2, accepted by 3XIA00 with the
+# phase 1 plan (ADR-0006).
+* text=auto eol=lf
+
+# Windows-native script formats keep CRLF (none exist yet; future-proofing).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.ico binary
