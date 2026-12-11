@@ -24,7 +24,14 @@ Anyone can create a **class**: a name and, if they want, what they are studying 
 - What has been checked: one real conversation of mine, and about thirty answers to test questions that were read one by one. That is thin. My own real lessons on the deployed page are the next step.
 - Not built yet: memory of what a learner was taught and got wrong, pictures that are paged through step by step, and login.
 
-To try it, you need a start code to create a class, which I will send you separately. The TA answers while I have it switched on, because every answer costs a few cents on the key I was given for this project.
+**To try it:** open the page, choose a name for a class, and give this start code:
+
+<!-- 3XIA00: replace the words between the backticks with the start code. This file is public
+     on GitHub once pushed: whoever reads it can then create classes with the code. -->
+
+> **Start code:** `PUT THE START CODE HERE`
+
+The TA answers while I have it switched on, because every answer costs a few cents on the key I was given for this project. If it stays silent, tell me and I will switch it on.
 
 The full plan and every decision behind it are in [README.md](README.md), [TODO.md](TODO.md) and [docs/adr/](docs/adr/).
 
