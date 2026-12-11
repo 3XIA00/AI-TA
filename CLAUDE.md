@@ -249,7 +249,7 @@ If the script was successfully used, append as comments how, and what the outcom
 An AI teaching assistant: after a student submits a project, they talk with the TA about it, show they understand their own work, and get feedback; the TA writes a summary with a suggested score and the instructor decides the grade. This repository is the product: a static page (GitHub Pages), a room server (Render) and a Postgres database (Neon), all in TypeScript under `src/`. The repository is public, so no secrets and no student data are ever committed.
 
 ### Current focus:
-Phase 1 (ADR-0006): a working AI-TA room without login. Milestone 1 (the adapted Agent Rooms base, ADR-0007) is being finished; milestone 2 (the TA reads a repository's README and answers in advice mode) is next.
+Phase 1 (ADR-0006): a working AI-TA room without login. Milestone 1 (the adapted Agent Rooms base, ADR-0007) is committed with a green gate; a by-hand try in a browser is the last open item. Milestone 2 (the TA reads a repository's README and answers in advice mode) is next.
 
 ### Key decisions made:
 - The TA gives feedback and a suggested score; the instructor holds the grade — see `docs/adr/0001-*.md`

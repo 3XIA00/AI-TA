@@ -10,7 +10,7 @@ Technical Story: ADR-0006, milestone M1 ("The base"). Source: Agent Rooms at com
 
 ## TL;DR
 
-The copied Agent Rooms code is now a one-to-one conversation room with no outside agents and no room expiry, renamed to AI-TA. The typecheck passes and the page builds. **25 of the 28 tests need a Postgres database and have not run since the adaptation**, so milestone 1 is not done and the adapted code is not committed yet. The question of where the tests' database lives is answered: the Neon `dev` branch (QST-TEST-DB = A). What remains is `DEV_BRANCH` in `.env`, then a green `just gate`.
+The copied Agent Rooms code is now a one-to-one conversation room with no outside agents and no room expiry, renamed to AI-TA. `just gate` is green: typecheck plus 29 tests against the Neon `dev` branch (QST-TEST-DB = A), and the real server starts and creates a room. The adapted code is committed (`b72f4f6`), with one bug fix the first gate run forced (`9380795`: migrations colliding on an empty database). **One part of the milestone's "done when" is still open: a person, in a browser, opening a conversation and exchanging messages.** The tests do this with the real page in a simulated browser; nobody has done it by hand yet.
 
 ## Context and Problem Statement
 
@@ -83,14 +83,14 @@ Not copied in the first place: `src/tools/adr-home/` (the ADR dashboard), `.gith
 
 | Check | Result on 2026-12-11 |
 |---|---|
-| `npm run typecheck` | passes |
+| `just gate` (instantiate-check, registry validation, typecheck, tests) | green |
+| Tests | 29 of 29 pass against the Neon `dev` branch: `conversation.test.ts` 3, `app.test.ts` 10, `demo-agent.test.ts` 6, `App.test.tsx` 10 |
 | `npm run build` | passes |
-| `just instantiate-check`, registry validation | pass |
-| Tests that need no database (`conversation.test.ts`, 3 tests) | pass |
-| Tests that need a database (`app.test.ts` 9, `demo-agent.test.ts` 6, `App.test.tsx` 10) | **not run**: they stop with "Tests need DEV_BRANCH (the Neon dev branch) in .env" |
-| A person opens a conversation locally and exchanges messages | **not tried**: the server needs the same database |
+| The real server (`node src/server/index.ts`) on a spare port | starts; `/api/health` answers; `POST /api/rooms` creates a room; the owner page answers 503 with no `ADMIN_TOKEN`; a request from another website is refused with 403 |
+| A person opens a conversation in a browser and exchanges messages | **not done by hand.** `App.test.tsx` does it with the real page in jsdom over a real WebSocket; a real browser is 3XIA00's to try (`npm run dev`, then `http://localhost:5173`) |
+| The in-server agent answering with the real model | **not tried** (that is M2; `npm run test:live` costs a fraction of a cent and is not part of the gate) |
 
-Because of the Fifth Directive, the adapted code stays uncommitted until `just gate` is green. This record, the technical-debt note and the gate wiring are committed now.
+History of this section: on first writing, 25 tests had not run because `DEV_BRANCH` was not in `.env`, and the adapted code was held back uncommitted under the Fifth Directive. When the tests could run, the hold turned out to matter: see the two notes about the first gate run below, and `docs/vignettes/2026-12-11-the-first-gate-run.md`.
 
 ## Open question
 
@@ -122,6 +122,8 @@ NOT: Reply to the question in the answer. No, there is no serious cost. A test r
 NOT: Consequences taken on 2026-12-11. `docs/TECHNICAL-DEBT.md` TD-4 is closed as an accepted limitation. The one-run local-Postgres script (`scripts/ephemeral/2026-12-11-run-with-local-postgres.mjs`) was never run and is no longer needed; it is untracked and will not be committed. It and the Postgres package installed for it (`~/.cache/ai-ta-local-pg`, about 100 MB, outside the repository) are still on disk: deleting them was not permitted in the session that made them, so that is left to 3XIA00.
 
 NOT: First real run of `just gate` found a bug in the recipe written for this milestone: it sourced `.claude/agent.env` under `set -eu`, and that file reads an unset variable and sources an `asdf.sh` that this machine's asdf does not have, so the gate stopped before any test. Fixed in the recipe, with the reason in a comment there. There is no test harness for `justfile` recipes; the check is the gate itself reaching the tests, which it now does.
+
+NOT: The first gate run that reached the database found a second bug, this one inherited: three test files each ran the schema at the same moment on a database with no tables, and one failed with `duplicate key value violates unique constraint "pg_type_typname_nsp_index"`. `CREATE TABLE IF NOT EXISTS` is not safe against itself. `migrate()` now takes a lock first (`src/server/db.ts`), and a regression test in `app.test.ts` runs five migrations at once in an empty scratch schema; it reproduced the exact error before the fix. Commit `9380795`.
 
 ## Links
 
