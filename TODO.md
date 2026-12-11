@@ -72,7 +72,9 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 ## After phase 1, in this order (ADR-0010)
 
-- [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class); the key's owner sets a default model and a list learners may choose from
+- [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class)
+- [ ] The key's owner chooses which models learners may use and which is the default: a box on the owner's page, starting from the models in ADR-0011's trial (3XIA00, ADR-0010 QST-MODEL-TRIAL)
+- [ ] A learner chooses a model from that list in the room. To decide first: in a room with several people, whose choice applies (each person's own messages, or one choice for the room)?
 - [ ] PDF upload
 - [ ] Private rooms and study groups
 - [ ] Slides, images and scanned pages
