@@ -27,6 +27,10 @@ docs/adr/.working/
 node_modules/
 dist/
 
+# Screenshots taken while trying the page by hand. They show real conversations, and this
+# repository is public.
+test_screenshots/
+
 # What one-off scripts write (model replies, result pages). The scripts are committed; their
 # output is not.
 scripts/ephemeral/out/
