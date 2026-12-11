@@ -538,8 +538,14 @@ gate:
     python3 scripts/groups-lookup.py --validate
     # The project's own gate (ADR-0007): TypeScript typecheck, then the Vitest suite. The tests
     # need a real Postgres in DEV_BRANCH (.env) and fail without it; they never skip silently.
-    # agent.env makes asdf's Node visible in non-interactive shells.
-    source .claude/agent.env >/dev/null
+    # agent.env puts asdf's Node on PATH in non-interactive shells. It is written for an
+    # interactive shell: it reads variables that may be unset (ASDF_DIR) and sources an
+    # asdf.sh that newer asdf versions no longer ship. Under `set -eu` either one killed the
+    # gate here before a single test ran (found on the recipe's first real run, 2026-12-11),
+    # so strictness is lifted around it. If Node is still missing, npm fails loudly below.
+    set +u
+    source .claude/agent.env >/dev/null 2>&1 || true
+    set -u
     npm run --silent check
     echo "✅ gate green (day-one checks, typecheck, tests)"
 
