@@ -67,9 +67,10 @@ Recorded in the milestone ADRs as it happens.
   allow-list and shows the TA's message (`src/client/drawing.ts`, `src/client/TaMessage.tsx`)
   is this project's own. The rules the TA is given for drawing
   (`src/agent/page-instructions.md`) are this project's own too.
-- **Deployment** (ADR-0010 step L5): `render.yaml` and the statement on the page of what is
-  stored are this project's own. `.github/workflows/pages.yml` is adapted from Agent Rooms'
-  workflow (see above).
+- **Deployment** (ADR-0010 step L5): `render.yaml`, `DEPLOY.md` (the guide for running a
+  copy) and the statement on the page of what is stored are this project's own.
+  `.github/workflows/pages.yml` is adapted from Agent Rooms' workflow (see above); the
+  address for deletion requests that it builds into the page was added here.
 
 ## Libraries
 
