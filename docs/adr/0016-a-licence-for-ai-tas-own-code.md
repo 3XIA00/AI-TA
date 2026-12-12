@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # A licence for AI-TA's own code
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Draft
+- **Iteration**: 2
+- **Status**: Implemented
 - **Deciders**: 3XIA00 (decides), Colloquy 5.2 (claude-fable-5-2; laid out the choices)
 
-**TL;DR**: AI-TA's own code has no licence yet, and a guide now invites people to deploy their own copy; this record sets out six kinds of licence with what each would mean for this project, and asks 3XIA00 three questions. Nothing is chosen.
+**TL;DR**: AI-TA's own work is under the Apache License 2.0 since 2026-12-11, so the whole repository has one licence; 3XIA00 chose it from six kinds set out here, said the work is his alone to license, and is named in `NOTICE` by his real name with "(3XIA00)". One follow-up question is open, about two citation files that still describe the template.
 
 ---
 
@@ -79,7 +79,7 @@ A. Though I personally think this is just a small personal project that fits MIT
 ---
 
 ### QST-OTHERS-SAY: Does anyone besides you have a say in how this work is licensed?
-- Status: unanswered
+- Status: answered — given in the session's question dialog on 2026-12-11, written down here by Colloquy 5.2
 - Why asking: A licence can only be given by whoever holds the rights. This is a course project, and the professor provided the model key it runs on. Some courses and universities have rules about who owns work made for a course or with their resources; many leave it with the student. I cannot know which holds here, and a licence given without the right to give it would have to be taken back.
 - Need: pick a letter (or override — any shape answers)
 
@@ -92,13 +92,13 @@ Options:
 
 **B — I will ask first.** *Rationale*: The question costs one message, and the professor is already going to read `FEEDBACK-REQUESTED.md`, so it can travel with that. The key the TA runs on is the professor's, provided for this project (`CLAUDE.md`, "Current focus"), which is the kind of fact such rules sometimes turn on. I have not read the course's or the university's rules, and I should not guess them. *Confidence*: 0.7 — because I know the cost of asking is small and I do not know the rules. *If wrong*: if you already know the work is yours to license, this is **A** and nothing waits.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+A — "Only me: add it now". Chosen in the session's question dialog, after "Please add the licence and push the local commits to github". The dialog said that this is a course project running on the professor's model key, and that a licence, once pushed, cannot be taken back for that version.
 
 ---
 
 ### QST-HOLDER-NAME: How should the copyright line name you?
-- Status: unanswered
+- Status: answered — given in the session's question dialog on 2026-12-11, written down here by Colloquy 5.2
 - Why asking: Every licence in QST-LICENCE except F needs one line that names who holds the rights, for example "Copyright 2026 …". It goes in `NOTICE` or in the licence file, in a public repository. The repository already shows both of your names: "3XIA00" on every commit, and your real name in `CLAUDE.md`. So neither choice reveals anything new; the question is which name you want people to cite.
 - Need: pick a letter (or override — any shape answers)
 
@@ -111,8 +111,8 @@ Options:
 
 **C — Both.** *Rationale*: A copyright line exists to say who can give permission, and a real name does that best; the GitHub name connects it to the history, where every commit is signed "3XIA00". `CLAUDE.md` in this public repository already gives both. *Confidence*: 0.6 — because this is partly a matter of how you want to appear in public, which is yours to weigh, not mine. *If wrong*: if you prefer that your real name does not stand in more public files than it must, this is **A**.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by 3XIA00, 2026-12-11)
+C — "Real name + (3XIA00)". Chosen in the session's question dialog. The line in `NOTICE` reads "Copyright 2026 Yuzhou Shen (3XIA00)".
 
 ---
 
@@ -200,15 +200,32 @@ All five real licences below also carry the sentence that the work comes "as is"
 - What was published under a licence **stays** available under it. So going from strict to open is always possible, and going from open to strict covers only what comes after: the version that was open stays open for anyone who has it.
 - That makes F, then C, then A an order in which each step can still be taken later. It is one argument for starting with the stricter choice when in doubt. Against it stands that a strict start costs the first users, which is when a project most needs them.
 
-### Chosen: not chosen yet
+### Chosen: Option A, Apache-2.0
 
-**Rationale**: Waiting for 3XIA00's answers to the three questions.
+**Rationale**: 3XIA00, 2026-12-11: "A. Though I personally think this is just a small personal project that fits MIT a bit more, having the full repo with one licence is obviously more convenient for others." So the choice was between the two permissive licences, and one licence for the whole repository decided it.
 
-**Trade-offs accepted**: Until then `DEPLOY.md` says that the licence is not chosen, and tells people how to deploy without saying what they are permitted to do.
+**Trade-offs accepted**: Anyone may build a closed or paid service from this and owes only the notices. Changes other people make need not come back. The licence text is long where MIT's is short.
+
+**What was added** (2026-12-11):
+
+- `NOTICE`: a section for AI-TA with the line "Copyright 2026 Yuzhou Shen (3XIA00)" (QST-HOLDER-NAME = C), before the template's notice, which is kept unchanged.
+- `LICENSE`: not changed. It was already the Apache-2.0 text.
+- `README.md` has a "Licence" section; `DEPLOY.md` says what a person who deploys a copy may do and must keep; `ATTRIBUTION.md` has a "Licensing" section and lists `NOTICE` among the template's files changed here; `package.json` names the licence (and its description, which still described the grading TA, is corrected).
+- **The licence covers the English `vibe-learn` skill** in `src/agent/vibe-learn/`. QST-LICENCE asked 3XIA00 to say so if it should be left out, and the answer did not. I read that as "covered" and have told 3XIA00 so. The Chinese original is not in this repository and is not touched.
+
+**What I checked in the licence's text** (the `LICENSE` file, read today), because the first draft spoke from memory:
+
+- The permission cannot be taken back: "perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable" (section 2).
+- A person who passes the work on must give a copy of the licence, say in changed files that they changed them, keep the notices, and carry the `NOTICE` file's content (section 4, a to d).
+- It grants patent rights expressly (section 3) and gives no right to the project's name (section 6).
+- It comes "AS IS", without warranty, and limits liability (sections 7 and 8).
+- A change that someone sends to this project is under the same licence unless they say otherwise (section 5). That settles the concern about contributions in the first draft's follow-ups.
+
+Still from memory, and no longer deciding anything: what this record says about the other five kinds of licence, about GitHub's free plan, and about copyright in text written by a model.
 
 ### Consequences
 
-What each answer to QST-LICENCE would change in the repository:
+What each answer to QST-LICENCE would have changed in the repository (A is the one that was done):
 
 - **A**: a section for AI-TA in `NOTICE` with the copyright line; one sentence each in `README.md`, `ATTRIBUTION.md` and `DEPLOY.md`; `"license": "Apache-2.0"` in `package.json`.
 - **B**: a new file `LICENSE-MIT` with the copyright line; `README.md` and `ATTRIBUTION.md` say which files are under which licence; `package.json`.
@@ -222,24 +239,45 @@ In every case the template's `LICENSE` and `NOTICE` stay, and `CITATION.cff` and
 
 ## Open Follow-ups
 
-- [ ] Unverified: what I say about each licence, about GitHub's free plan, and about copyright in text written by a model is from memory. Before the licence file is added, I read the chosen licence's text and check the sentences this record relies on.
+### QST-CITATION-FILES: What should happen to the two citation files that still describe the template?
+- Status: unanswered
+- Why asking: `CITATION.cff` and `.zenodo.json` came with the template and were never changed. They give the template's title ("ADRs for AI: Human-AI Collaboration Template A"), its author (Jérémie Lumbroso) and its DOI. GitHub reads `CITATION.cff` to show a "Cite this repository" button, so on AI-TA's page that button cites the template under its author's name, as if it were this project. I found this while adding the licence and did not change the files: they are the template's, and whether AI-TA should be citable at all is yours to say. It does not affect the licence.
+- Need: pick a letter (or override — any shape answers)
+
+Options:
+- **A — Remove both**: The "Cite this repository" button disappears. The template stays credited where it already is, in `NOTICE`, `ATTRIBUTION.md` and the README. Nothing new has to be written or kept current.
+- **B — Rewrite for AI-TA**: `CITATION.cff` gets AI-TA's title, you as author, and a line that credits the template; `.zenodo.json` is removed, because AI-TA has no archive at Zenodo. Choose it if you want people to be able to cite AI-TA, for example in a course report.
+- **C — Leave them**: Nothing changes. The button keeps citing the template from AI-TA's page.
+
+**Recommendation**: (by Colloquy 5.2, claude-fable-5-2, 2026-12-11)
+
+**A — Remove both.** *Rationale*: As they stand, the files say something untrue about this repository: its title, its author and its DOI are another work's (`CITATION.cff`, lines 17 to 49). Removing them corrects that with no new text to maintain, and the credit to the template is already given in three places. *Confidence*: 0.7 — because I read both files and the wrong statement is plain; I do not know whether you want AI-TA to be citable. *If wrong*: if you want a citation for AI-TA, this is **B**.
+
+**ANS:** (by 3XIA00)
+[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+
+---
+
+- [x] Unverified: what I say about each licence is from memory. Before the licence file is added, I read the chosen licence's text and check the sentences this record relies on. (2026-12-11: done for Apache-2.0; see "What I checked in the licence's text". The rest stays from memory.)
 - [ ] Future task: Agent Rooms has the same open item. The answer here can be used there; it is a separate repository and a separate decision.
-- [ ] Concern: if other people start sending changes, the repository should say under which licence contributions are taken (the usual rule is "the same as the project's"), before the first one is merged.
+- [x] Concern: if other people start sending changes, the repository should say under which licence contributions are taken. (2026-12-11: Apache-2.0's section 5 says it: the same licence, unless the sender says otherwise.)
 
 ---
 
 ## Action Items
 
-- [ ] Answer QST-OTHERS-SAY, QST-LICENCE and QST-HOLDER-NAME - Owner: 3XIA00
-- [ ] After the answers: add the licence as listed under "Consequences", and take the "not chosen yet" sentence out of `DEPLOY.md`, `README.md` and `TODO.md` - Owner: Colloquy 5.2
+- [x] Answer QST-OTHERS-SAY, QST-LICENCE and QST-HOLDER-NAME - Owner: 3XIA00 (2026-12-11: A, A, C)
+- [x] After the answers: add the licence as listed under "Consequences", and take the "not chosen yet" sentence out of `DEPLOY.md`, `README.md` and `TODO.md` - Owner: Colloquy 5.2 (2026-12-11)
+- [ ] Answer QST-CITATION-FILES - Owner: 3XIA00
 
 ---
 
 ## Validation
 
 - [x] Colloquy 5.2: the facts about this repository are checked against its files today (`LICENSE`, `NOTICE`, `ATTRIBUTION.md`, `src/agent/vibe-learn/LICENSE-vibe-learning.txt`, Agent Rooms' `ATTRIBUTION.md`)
-- [ ] Not done: the licence texts themselves were not re-read today; see "Open Follow-ups"
-- [ ] 3XIA00: the choices are the ones worth weighing, and nothing that matters is missing
+- [x] Colloquy 5.2: the chosen licence's text was read before it was applied (2026-12-11; the other five were not re-read)
+- [x] 3XIA00: chose among the options as laid out (2026-12-11)
+- [x] Colloquy 5.2: the gate is green with the licence added (2026-12-11)
 
 **Notes**: This record gives no legal advice. For a course project the risk of a wrong choice is small and every choice but giving a licence can be undone; giving one cannot be undone for the version it was given for.
 
@@ -252,6 +290,12 @@ In every case the template's `LICENSE` and `NOTICE` stay, and `CITATION.cff` and
 - Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
 - Changes: first draft; three questions open.
 - Outcome: `Draft`
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00 answered QST-LICENCE in this file and said: "answered. Please add the licence and push the local commits to github". The other two questions were still open, and the copyright line could not be written without one of them, so I asked both in the session's question dialog before adding anything; 3XIA00 answered there.
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: Apache-2.0 for AI-TA's own work, with the copyright line in `NOTICE`. QST-OTHERS-SAY = A, against my recommendation of B: 3XIA00 says the work is his alone to license. The licence's text was read and the record's claims about it checked. One new question, QST-CITATION-FILES, found on the way.
+- Outcome: `Draft → Implemented`
 
 ---
 

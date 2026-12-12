@@ -1,3 +1,22 @@
+AI-TA — an AI teaching assistant for learning and review
+Copyright 2026 Yuzhou Shen (3XIA00)
+
+Licensed under the Apache License, Version 2.0 (the LICENSE file).
+
+This covers what is AI-TA's own in this repository: the application under
+src/, the design record (docs/adr/0001 onward), the vignettes, the guides,
+and the English text of the vibe-learn skill in src/agent/vibe-learn/.
+ATTRIBUTION.md says which files came from elsewhere.
+
+The vibe-learn skill names Vibe Learning (Copyright (c) 2026 Tasihi89, MIT
+License) as its source. That notice is kept in
+src/agent/vibe-learn/LICENSE-vibe-learning.txt.
+
+This repository was made from the template named below and contains its
+files. The template's notice follows, unchanged.
+
+------------------------------------------------------------------------
+
 ADRs for AI — the human-AI collaboration template
 Copyright 2026 Jérémie Lumbroso and the ADRs4AI crews
 

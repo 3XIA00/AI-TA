@@ -10,7 +10,7 @@ has to guess. It is kept current as the project grows.
 | **ADRs4AI human-AI collaboration template** | The way of working: decision records (`docs/adr/templates/`, `docs/METHODOLOGY.md`), the crew and inbox layer (`docs/inbox/`), Claude Code skills (`.claude/skills/`), helper scripts (`scripts/`), the `justfile`, repo metadata (`LICENSE`, `NOTICE`, `CITATION.cff`, `.zenodo.json`, `kintsugi.yaml`). No application code. | Jérémie Lumbroso and the ADRs4AI crews, Apache-2.0. Source: <https://github.com/ADRs4AI/human-ai-collaboration-template-A> |
 | **Agent Rooms** (`my-first-ai-harness`) | The starting point of the application code: room server, chat page, shared message types, the in-server agent and its model call, tests, and build configuration. Copied at commit `c59c435` on 2026-12-11 and adapted from there (ADR-0004, QST-REUSE = A). | 3XIA00, who built it with Claude (Anthropic) as an AI pair programmer. Source: <https://github.com/3XIA00/my-first-ai-harness> |
 | **vibe-learn** and **Vibe Learning** | The teaching method the TA follows: `src/agent/vibe-learn/` is an English translation (2026-12-11) of `vibe-learn`, a Claude skill written in Chinese by 3XIA00 (ADR-0009, ADR-0010 step L1). 3XIA00 wrote the skill with Vibe Learning, an app, as its inspiration, and had changed it further before this project began; it is not a copy of the app or of its files (3XIA00, 2026-12-11). One rule was added in this repository (ADR-0012). | The skill: 3XIA00, included and changed here with its author's permission. Vibe Learning: Tasihi89, MIT. The skill names that project as its source, so its notice is kept in `src/agent/vibe-learn/LICENSE-vibe-learning.txt`. Source: <https://github.com/Tasihi89/vibe-learning> |
-| **This repository** | Everything about being an AI teaching assistant: the design record in `docs/adr/0001` onward, and every change made to the copied code after the commit that introduced it. | 3XIA00, with Claude (Anthropic) in Claude Code under the seat name "Colloquy 5.2" (model `claude-fable-5-2`). Commits Claude contributed to carry a `Co-Authored-By: Claude …` trailer. |
+| **This repository** | Everything about being an AI teaching assistant: the design record in `docs/adr/0001` onward, and every change made to the copied code after the commit that introduced it. | 3XIA00, with Claude (Anthropic) in Claude Code under the seat name "Colloquy 5.2" (model `claude-fable-5-2`). Commits Claude contributed to carry a `Co-Authored-By: Claude …` trailer. Apache-2.0 since 2026-12-11 (ADR-0016). |
 
 ## Copied from Agent Rooms at `c59c435`
 
@@ -92,9 +92,27 @@ Not part of the repository's contents, named here so nobody has to guess what an
 - The page is served by **GitHub Pages**, the server runs on **Render**, the database is
   **Neon** Postgres (ADR-0003).
 
+## Licensing
+
+The whole repository is under the Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+
+- **The template's files** came under it and stay under it, with the template's notice.
+- **AI-TA's own work** has been under it since 2026-12-11, by 3XIA00's decision (ADR-0016):
+  the application under `src/`, the design record, the vignettes, the guides, and the English
+  text of the `vibe-learn` skill in `src/agent/vibe-learn/`. That includes the code that
+  began as a copy of Agent Rooms, which is 3XIA00's own; Agent Rooms itself, in its own
+  repository, is not changed by this. Nor is the Chinese original of the skill, which is not
+  in this repository.
+- **Vibe Learning** (Tasihi89, MIT) is named by the skill as its source; its notice stays in
+  `src/agent/vibe-learn/LICENSE-vibe-learning.txt`.
+- **Libraries** keep their own licences.
+
 ## Template files changed in this repository
 
 Apache-2.0 asks that changes to licensed files be stated.
+
+- `NOTICE` — a section for AI-TA was put before the template's notice, which is kept
+  unchanged below it (2026-12-11, ADR-0016).
 
 - `.gitignore` — added rules for secrets, build output, local tool state, screenshots of
   real conversations and the outputs of check scripts.

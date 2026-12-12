@@ -105,7 +105,7 @@ Every decision is written down before it is built, as a numbered record in [`doc
 - [ADR-0013](docs/adr/0013-drawings-and-markdown-in-the-tas-messages-cleaned-by-an-allow-list-l4.md): the TA's drawings, how the page makes them safe to show, and Markdown in the TA's text
 - [ADR-0014](docs/adr/0014-attach-a-text-file-to-a-message-and-the-ta-reads-the-room-by-size.md): attaching a text file to a message, and the TA reading the room by size
 - [ADR-0015](docs/adr/0015-model-choice-the-owner-offers-models-each-person-in-a-room-chooses-one.md): the owner offers models, each person in a room chooses one; the check of the models the trial left out
-- [ADR-0016](docs/adr/0016-a-licence-for-ai-tas-own-code.md): a licence for AI-TA's own code; the kinds of licence and what each means here (three questions open, nothing chosen)
+- [ADR-0016](docs/adr/0016-a-licence-for-ai-tas-own-code.md): a licence for AI-TA's own code; Apache-2.0 for the whole repository, with the kinds of licence that were weighed and what each would have meant here
 - [ADR-0003](docs/adr/0003-stack-and-hosting-github-pages-render-neon-and-neon-auth-on-free-plans.md): hosting on free plans; login comes after phase 1
 - [ADR-0007](docs/adr/0007-milestone-1-the-agent-rooms-base-what-was-kept-and-what-was-removed.md): the base, adapted from Agent Rooms
 - [ADR-0008](docs/adr/0008-milestone-2-the-ta-reads-the-repository-and-answers-in-advice-mode.md): the start code, reading a repository, and keeping other people's text apart from the TA's instructions
@@ -132,4 +132,8 @@ Known shortcuts and compromises are listed in [docs/TECHNICAL-DEBT.md](docs/TECH
 - The way of working (decision records, project checks, the `justfile`) comes from the **ADRs4AI human-AI collaboration template**.
 - The project is built by 3XIA00 with Claude (Anthropic) in Claude Code.
 
-[ATTRIBUTION.md](ATTRIBUTION.md) says exactly which files came from where. The `LICENSE` and `NOTICE` files in this repository are the template's (Apache-2.0). A licence for AI-TA's own code has not been chosen yet; [ADR-0016](docs/adr/0016-a-licence-for-ai-tas-own-code.md) sets out the choices.
+[ATTRIBUTION.md](ATTRIBUTION.md) says exactly which files came from where.
+
+## Licence
+
+Apache License 2.0, for the whole repository: AI-TA's own work (chosen on 2026-12-11, [ADR-0016](docs/adr/0016-a-licence-for-ai-tas-own-code.md)) and the files that came from the template, which carried it already. In short: you may use it, change it, run your own copy and build on it. If you pass it on, keep the [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) files and say what you changed. It comes as it is, without warranty. The `LICENSE` file is the text that counts.
