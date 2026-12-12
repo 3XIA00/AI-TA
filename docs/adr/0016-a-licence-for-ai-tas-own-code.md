@@ -240,7 +240,7 @@ In every case the template's `LICENSE` and `NOTICE` stay, and `CITATION.cff` and
 ## Open Follow-ups
 
 ### QST-CITATION-FILES: What should happen to the two citation files that still describe the template?
-- Status: unanswered
+- Status: answered
 - Why asking: `CITATION.cff` and `.zenodo.json` came with the template and were never changed. They give the template's title ("ADRs for AI: Human-AI Collaboration Template A"), its author (Jérémie Lumbroso) and its DOI. GitHub reads `CITATION.cff` to show a "Cite this repository" button, so on AI-TA's page that button cites the template under its author's name, as if it were this project. I found this while adding the licence and did not change the files: they are the template's, and whether AI-TA should be citable at all is yours to say. It does not affect the licence.
 - Need: pick a letter (or override — any shape answers)
 
@@ -253,8 +253,8 @@ Options:
 
 **A — Remove both.** *Rationale*: As they stand, the files say something untrue about this repository: its title, its author and its DOI are another work's (`CITATION.cff`, lines 17 to 49). Removing them corrects that with no new text to maintain, and the credit to the template is already given in three places. *Confidence*: 0.7 — because I read both files and the wrong statement is plain; I do not know whether you want AI-TA to be citable. *If wrong*: if you want a citation for AI-TA, this is **B**.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by ⟦HUMAN-NAME⟧)
+A
 
 ---
 
