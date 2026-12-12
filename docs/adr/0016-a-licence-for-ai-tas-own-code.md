@@ -57,7 +57,7 @@ Before that, the open item in `TODO.md`: "Choose a licence for AI-TA's own code.
 ## Questions
 
 ### QST-LICENCE: Which kind of licence should AI-TA's own code and texts have?
-- Status: unanswered
+- Status: answered
 - Why asking: AI-TA's own work has no licence, so today nobody but you may legally change it or run a changed copy, and `DEPLOY.md` now invites people to deploy their own. The files from the template stay under Apache-2.0 whatever you pick. The full pros and cons of each kind are under "Decision → Options" below; each bullet here is the short form.
 - Need: pick a letter (or override — any shape answers). If the English `vibe-learn` skill in `src/agent/vibe-learn/` should be left out of the licence, say so.
 
@@ -73,8 +73,8 @@ Options:
 
 **A — Apache-2.0.** *Rationale*: The stated wish is that people deploy their own version, and A puts nothing in their way. The repository already ships Apache-2.0 `LICENSE` and `NOTICE` files for the template's part, which stay in any case; with A there is one licence for everything and the only change is a section in `NOTICE` for AI-TA. Every other pick leaves two licences in one repository and a sentence to explain which covers what. A is also the pick that loses least if parts of the code written by a model turn out not to be protected by copyright, because it asks for almost nothing that would need enforcing. *Confidence*: 0.6 — because the pick depends on something I do not know: whether you mind someone building a closed or paid service from this. I know the repository; I do not know that. *If wrong*: if you want changed copies that are offered to others to stay open, this flips to **C**. C costs the people this project is for very little: on GitHub's free plan a page can only be published from a public repository, so anyone who follows `DEPLOY.md` already shows their source. And if QST-OTHERS-SAY turns up a rule, that rule decides, and it is **F** until then.
 
-**ANS:** (by 3XIA00)
-[Fill this in]   <!-- literal placeholder — parser-significant, do not paraphrase -->
+**ANS:** (by ⟦HUMAN-NAME⟧)
+A. Though I personally think this is just a small personal project that fits MIT a bit more, having the full repo with one licence is obviously more convenient for others.
 
 ---
 
