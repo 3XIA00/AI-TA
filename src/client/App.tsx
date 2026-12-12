@@ -41,7 +41,7 @@ import {
   saveIdentity,
   type RememberedIdentity,
 } from "./identity.ts";
-import { apiUrl, WAKING_HINT, WAKING_HINT_AFTER_MS, webSocketUrl } from "./config.ts";
+import { apiUrl, contactUrl, WAKING_HINT, WAKING_HINT_AFTER_MS, webSocketUrl } from "./config.ts";
 
 export function roomIdFromHash(hash: string): string | undefined {
   return /^#\/r\/([A-Za-z0-9_-]+)$/.exec(hash)?.[1];
@@ -360,8 +360,6 @@ function PaperclipIcon() {
   );
 }
 
-const PROJECT_URL = "https://github.com/3XIA00/AI-TA";
-
 /**
  * What is kept, who can read it, and how to have it deleted (ADR-0009: the page must say this
  * in plain words before anyone but the owner uses it). Shown where a person decides to type
@@ -369,6 +367,7 @@ const PROJECT_URL = "https://github.com/3XIA00/AI-TA";
  * the server and the page do today; change it in the same commit as the behaviour.
  */
 function WhatIsStored() {
+  const contact = contactUrl();
   return (
     <details className="stored">
       <summary>What is stored, and who can read it</summary>
@@ -390,11 +389,19 @@ function WhatIsStored() {
           the names in it and the class's resources are sent to OpenRouter and to the company whose model answers.
         </li>
         <li>
-          <strong>To have a class and its room deleted:</strong> ask the person who runs this site, through{" "}
-          <a href={`${PROJECT_URL}/issues`} target="_blank" rel="noopener noreferrer">
-            the project's page
-          </a>
-          . Give the class's name, not its link: the page you would write on is public.
+          <strong>To have a class and its room deleted:</strong> ask the person who runs this site
+          {/* The address belongs to whoever deployed this copy (config.ts); never a fixed one. */}
+          {contact ? (
+            <>
+              , at{" "}
+              <a href={contact} target="_blank" rel="noopener noreferrer">
+                {contact.startsWith("mailto:") ? contact.slice("mailto:".length) : "this page"}
+              </a>
+              . Give the class's name, not its link: what you write there may be public.
+            </>
+          ) : (
+            <>: ask whoever gave you this link how to reach them. Give the class's name.</>
+          )}
         </li>
       </ul>
       <p>So do not put anything private here, and share only material you may share. This tool is in testing.</p>

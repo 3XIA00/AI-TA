@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { StrictMode } from "react";
 import NodeWebSocket from "ws";
 import type pg from "pg";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CreateClassResponse } from "../shared/protocol.ts";
 import { createRoomServer, type RoomServer } from "../server/app.ts";
 import { createPool, loadEnv, migrate } from "../server/db.ts";
@@ -587,6 +587,47 @@ describe("coming back to a room (Agent Rooms ADR-0008)", () => {
 });
 
 describe("Regression tests", () => {
+  describe("whom to ask for deletion", () => {
+    // Bug (found 2026-12-11, while preparing DEPLOY.md, the guide for running a copy): the
+    // statement of what is stored told people to ask for deletion on
+    // github.com/3XIA00/AI-TA/issues, an address fixed in the code. A copy deployed by
+    // someone else would have sent its learners to a person who does not hold their data.
+    // Fixed: the address is a build setting, VITE_CONTACT_URL, which the Pages workflow fills
+    // with the deploying repository's own issues page unless its owner names another. A page
+    // built without one names no address at all.
+    afterEach(() => vi.unstubAllEnvs());
+    const statement = async () => {
+      await openRoomPage();
+      render(<App />);
+      await screen.findByPlaceholderText("Your name", {}, { timeout: 10_000 });
+      return screen.getByText("What is stored, and who can read it").closest("details")!;
+    };
+
+    it("sends them to the address this copy of the site was built with", async () => {
+      vi.stubEnv("VITE_CONTACT_URL", "https://github.com/a-professor/their-ai-ta/issues");
+      const shown = await statement();
+      expect(shown.querySelector("a")?.getAttribute("href")).toBe("https://github.com/a-professor/their-ai-ta/issues");
+      expect(shown.innerHTML).not.toContain("3XIA00");
+    });
+
+    it("shows a mail address as the address itself", async () => {
+      vi.stubEnv("VITE_CONTACT_URL", "mailto:ta-owner@school.example");
+      const link = (await statement()).querySelector("a")!;
+      expect(link.getAttribute("href")).toBe("mailto:ta-owner@school.example");
+      expect(link.textContent).toBe("ta-owner@school.example");
+    });
+
+    it("names no address when the site was built without one, or with something that is not a web or mail address", async () => {
+      for (const setting of ["", "javascript:alert(1)"]) {
+        vi.stubEnv("VITE_CONTACT_URL", setting);
+        const shown = await statement();
+        expect(shown.querySelector("a")).toBeNull();
+        expect(shown.textContent).toContain("ask whoever gave you this link");
+        cleanup();
+      }
+    });
+  });
+
   it("brings back an earlier identity in the room after using another name, by button or by typing it (QST-ROOM-IDENTITIES)", async () => {
     // Bug (reported by 3XIA00, 2026-12-04, screenshot same_id_but_different_side.png): joined
     // as "3XIA00" and wrote; reloaded and joined under a second name; reloaded and typed

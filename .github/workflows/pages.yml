@@ -6,6 +6,10 @@
 #   - Secrets and variables → Actions → Variables → New repository variable:
 #       SERVER_URL = https://<your-service>.onrender.com   (no slash at the end)
 #     A variable and not a secret: it ends up inside the public page anyway.
+#   - Optional, same place: CONTACT_URL = where people ask you to delete a class
+#     (https://... or mailto:...). Without it the page names this repository's issues page;
+#     a fork has Issues switched off, and then the page names no address and this workflow
+#     warns.
 #
 # Until SERVER_URL is set, the build stops with a message that says so. A page built without
 # it would look for the server at its own address, find nothing, and say only "can't connect".
@@ -38,6 +42,9 @@ jobs:
         run: |
           echo "::error::Set the repository variable SERVER_URL to the Render address (Settings → Secrets and variables → Actions → Variables), then run this workflow again."
           exit 1
+      - name: Nowhere to ask for deletion (a warning, not a failure)
+        if: ${{ vars.CONTACT_URL == '' && !github.event.repository.has_issues }}
+        run: echo "::warning::The page will not say where to ask for a class to be deleted. Set the repository variable CONTACT_URL (https://... or mailto:...), or switch on Issues for this repository."
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
@@ -49,6 +56,13 @@ jobs:
         env:
           VITE_SERVER_URL: ${{ vars.SERVER_URL }}
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Where the page tells people to ask for a class to be deleted: the repository
+          # variable CONTACT_URL (an https or mailto address) if it is set; otherwise the
+          # issues page of the repository that is being deployed, if it has one (a fork has
+          # none until its owner switches Issues on); otherwise nothing, and the page then
+          # names no address. So a copy of this project names its own owner, never the
+          # original's (DEPLOY.md).
+          VITE_CONTACT_URL: ${{ vars.CONTACT_URL || (github.event.repository.has_issues && format('https://github.com/{0}/issues', github.repository)) || '' }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
