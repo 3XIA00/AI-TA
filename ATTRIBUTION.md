@@ -7,7 +7,7 @@ has to guess. It is kept current as the project grows.
 
 | Source | What it supplied | Licence / owner |
 |---|---|---|
-| **ADRs4AI human-AI collaboration template** | The way of working: decision records (`docs/adr/templates/`, `docs/METHODOLOGY.md`), the crew and inbox layer (`docs/inbox/`), Claude Code skills (`.claude/skills/`), helper scripts (`scripts/`), the `justfile`, repo metadata (`LICENSE`, `NOTICE`, `CITATION.cff`, `.zenodo.json`, `kintsugi.yaml`). No application code. | Jérémie Lumbroso and the ADRs4AI crews, Apache-2.0. Source: <https://github.com/ADRs4AI/human-ai-collaboration-template-A> |
+| **ADRs4AI human-AI collaboration template** | The way of working: decision records (`docs/adr/templates/`, `docs/METHODOLOGY.md`), the crew and inbox layer (`docs/inbox/`), Claude Code skills (`.claude/skills/`), helper scripts (`scripts/`), the `justfile`, repo metadata (`LICENSE`, `NOTICE`, `kintsugi.yaml`; its `CITATION.cff` and `.zenodo.json` were removed, see below). No application code. | Jérémie Lumbroso and the ADRs4AI crews, Apache-2.0. Source: <https://github.com/ADRs4AI/human-ai-collaboration-template-A> |
 | **Agent Rooms** (`my-first-ai-harness`) | The starting point of the application code: room server, chat page, shared message types, the in-server agent and its model call, tests, and build configuration. Copied at commit `c59c435` on 2026-12-11 and adapted from there (ADR-0004, QST-REUSE = A). | 3XIA00, who built it with Claude (Anthropic) as an AI pair programmer. Source: <https://github.com/3XIA00/my-first-ai-harness> |
 | **vibe-learn** and **Vibe Learning** | The teaching method the TA follows: `src/agent/vibe-learn/` is an English translation (2026-12-11) of `vibe-learn`, a Claude skill written in Chinese by 3XIA00 (ADR-0009, ADR-0010 step L1). 3XIA00 wrote the skill with Vibe Learning, an app, as its inspiration, and had changed it further before this project began; it is not a copy of the app or of its files (3XIA00, 2026-12-11). One rule was added in this repository (ADR-0012). | The skill: 3XIA00, included and changed here with its author's permission. Vibe Learning: Tasihi89, MIT. The skill names that project as its source, so its notice is kept in `src/agent/vibe-learn/LICENSE-vibe-learning.txt`. Source: <https://github.com/Tasihi89/vibe-learning> |
 | **This repository** | Everything about being an AI teaching assistant: the design record in `docs/adr/0001` onward, and every change made to the copied code after the commit that introduced it. | 3XIA00, with Claude (Anthropic) in Claude Code under the seat name "Colloquy 5.2" (model `claude-fable-5-2`). Commits Claude contributed to carry a `Co-Authored-By: Claude …` trailer. Apache-2.0 since 2026-12-11 (ADR-0016). |
@@ -123,6 +123,10 @@ Apache-2.0 asks that changes to licensed files be stated.
 - `justfile` — the `gate` recipe also runs `npm run check`.
 - `README.md` — the template's README replaced by this project's own.
 - `TEMPLATE-OUTPUT-GRANT.md` — deleted, as the template requires of projects made from it.
+- `CITATION.cff`, `.zenodo.json` — deleted on 2026-12-11 (ADR-0016, QST-CITATION-FILES). They
+  gave the template's title, author and DOI, so GitHub's "Cite this repository" button cited
+  the template as if it were this project. The template's own `kintsugi.yaml` says these two
+  files describe the template only and should not stay in a project made from it.
 
 `.gitattributes`, `.tool-versions`, `.node-version`, `kintsugi.lock`, `TODO.md`,
 `docs/TECHNICAL-DEBT.md`, `ATTRIBUTION.md`, `FEEDBACK-REQUESTED.md`, `render.yaml`,

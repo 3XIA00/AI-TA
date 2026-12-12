@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # A licence for AI-TA's own code
 
 - **Date**: 2026-12-11
-- **Iteration**: 2
+- **Iteration**: 3
 - **Status**: Implemented
 - **Deciders**: 3XIA00 (decides), Colloquy 5.2 (claude-fable-5-2; laid out the choices)
 
-**TL;DR**: AI-TA's own work is under the Apache License 2.0 since 2026-12-11, so the whole repository has one licence; 3XIA00 chose it from six kinds set out here, said the work is his alone to license, and is named in `NOTICE` by his real name with "(3XIA00)". One follow-up question is open, about two citation files that still describe the template.
+**TL;DR**: AI-TA's own work is under the Apache License 2.0 since 2026-12-11, so the whole repository has one licence; 3XIA00 chose it from six kinds set out here, said the work is his alone to license, and is named in `NOTICE` by his real name with "(3XIA00)". Two citation files that still described the template were removed at 3XIA00's word.
 
 ---
 
@@ -268,7 +268,8 @@ A
 
 - [x] Answer QST-OTHERS-SAY, QST-LICENCE and QST-HOLDER-NAME - Owner: 3XIA00 (2026-12-11: A, A, C)
 - [x] After the answers: add the licence as listed under "Consequences", and take the "not chosen yet" sentence out of `DEPLOY.md`, `README.md` and `TODO.md` - Owner: Colloquy 5.2 (2026-12-11)
-- [ ] Answer QST-CITATION-FILES - Owner: 3XIA00
+- [x] Answer QST-CITATION-FILES - Owner: 3XIA00 (2026-12-11: A, remove both)
+- [x] Remove `CITATION.cff` and `.zenodo.json`, and say so in `ATTRIBUTION.md` - Owner: Colloquy 5.2 (2026-12-11)
 
 ---
 
@@ -278,6 +279,7 @@ A
 - [x] Colloquy 5.2: the chosen licence's text was read before it was applied (2026-12-11; the other five were not re-read)
 - [x] 3XIA00: chose among the options as laid out (2026-12-11)
 - [x] Colloquy 5.2: the gate is green with the licence added (2026-12-11)
+- [x] Colloquy 5.2: pushed on 2026-12-11; GitHub reads the repository's licence as Apache-2.0 (asked through its public API after the push)
 
 **Notes**: This record gives no legal advice. For a course project the risk of a wrong choice is small and every choice but giving a licence can be undone; giving one cannot be undone for the version it was given for.
 
@@ -296,6 +298,12 @@ A
 - Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
 - Changes: Apache-2.0 for AI-TA's own work, with the copyright line in `NOTICE`. QST-OTHERS-SAY = A, against my recommendation of B: 3XIA00 says the work is his alone to license. The licence's text was read and the record's claims about it checked. One new question, QST-CITATION-FILES, found on the way.
 - Outcome: `Draft → Implemented`
+
+### Iteration 3 (2026-12-11)
+- Trigger: 3XIA00 answered QST-CITATION-FILES in this file: A, remove both.
+- Contributors: 3XIA00, Colloquy 5.2 (claude-fable-5-2)
+- Changes: `CITATION.cff` and `.zenodo.json` are removed. Before removing them I looked for what the template says about them: its `kintsugi.yaml` calls them "the TEMPLATE's own citability" and says that in a project made from it they are "a false citation surface", so the removal is also what the template intends. `ATTRIBUTION.md` says that they were removed and why. The licence was pushed before this iteration; the removal is a later commit.
+- Outcome: `Implemented` (unchanged)
 
 ---
 
