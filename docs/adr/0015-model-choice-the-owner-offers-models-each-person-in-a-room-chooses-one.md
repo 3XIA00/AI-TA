@@ -9,11 +9,11 @@ adr teaching map: the example is not the teaching — these are the up-links fro
 # Model choice: the owner offers models, each person in a room chooses one
 
 - **Date**: 2026-12-11
-- **Iteration**: 1
-- **Status**: Partially Implemented
+- **Iteration**: 2
+- **Status**: Implemented
 - **Deciders**: 3XIA00 (human), Colloquy 5.2 (claude-fable-5-2)
 
-**TL;DR**: On the owner page the owner ticks which models may be used and which is the default; in a room a person picks one of them for the answers to their own messages, and each answer names the model that wrote it. It is built and tested but not pushed, and two questions are open for 3XIA00: whose choice applies in a shared room (built as "each person's own"), and what to do about the five models that have never been read as a TA.
+**TL;DR**: On the owner page the owner ticks which models may be used and which is the default; in a room a person picks one of them for the answers to their own messages, and each answer names the model that wrote it. 3XIA00 answered both questions on 2026-12-11: each person's own choice for now (the room's creator will choose once login exists), and the five untried models were tried first, which took one of them off the list and found a hole in the daily limit.
 
 ---
 
@@ -95,14 +95,48 @@ One model answered every message: the default from the model trial, set in the s
 
 ### What is built
 
-1. **One list of models** (`src/shared/models.ts`): ten models with their names and prices, from OpenRouter's public list on 2026-12-11. The server's price list (`src/agent/prices.ts`) is now made from it, so a model cannot be offered without a price.
-2. **The owner page** has a table "Models": a tick box "offered" and a "default" button for each model, with its price and the mark "not tried as a TA yet". The default is always offered. Saving takes effect at once, without a restart, and open rooms are told.
+1. **One list of models** (`src/shared/models.ts`): nine models (ten before the check below) with their names and prices, from OpenRouter's public list on 2026-12-11, and for each a line that says what reading its answers as a TA found. The server's price list (`src/agent/prices.ts`) is now made from it, so a model cannot be offered without a price.
+2. **The owner page** has a table "Models": a tick box "offered" and a "default" button for each model, with its price and, under its name, what three test answers cost and showed. The default is always offered. Saving takes effect at once, without a restart, and open rooms are told.
 3. **The server refuses** a list with a model it does not know, an empty list, and a default that is not on the list. What is stored always makes sense together.
 4. **In a room** a small picker appears in the header when two or more models are offered. It names the default. A person's choice is stored with their place in the room, so it survives a reload.
 5. **Which model answers** (QST-WHOSE-CHOICE, built as A): the choice of the person who wrote the newest of the messages being answered. A choice the owner has since removed counts as no choice, and the default answers.
 6. **Each answer is stored with the model that wrote it** and the room shows the model's name next to "TA". The TA's notes about limits carry no model.
 7. **A call is counted at its own model's price.** The model call takes the model for that call and reports the same model to the count of what was spent.
 8. **A server that gets this code changes nothing by itself**: until the owner saves a list, the offer is the one model it started with, and no picker is shown. The only visible change is the model's name next to each new answer.
+
+### The five untried models, tried (QST-UNTRIED-MODELS = C, 2026-12-11)
+
+3XIA00: "C lets try first. I grant you max 5 dollar for this test". Each of the five answered the model trial's three questions (a relation, a process step by step, a retelling with a mistake in Chinese) with the server's prompt and settings of today. I read every answer and looked at the pages of four models as the room shows them (`scripts/ephemeral/2026-12-11-untried-models-check.tsx`; its answers and pictures are under `scripts/ephemeral/out/`, which is not committed).
+
+| Model | Time per reply | Cost per reply | What was seen |
+|---|---|---|---|
+| Claude Opus 5.5 | 25 to 50 s | 9 to 16 cents | Right on the facts. The best teaching of the five: it said that 23 is found at once, then searched for 42 so that `lo` and `hi` move, in three steps in one drawing. It corrected "three entries match" to four, and ended each answer with a question. The clearest drawings. |
+| GPT-6.3 Astra | 12 to 16 s | 9 to 11 cents | Right on the facts. Clean drawings, well laid out. More text than the method asks for, with headings. It found 23 on the first step and did not show `lo` and `hi` moving; it offered another search instead. |
+| GPT-6 Luna | 6 to 16 s | under 1 cent | Right on the facts. Short answers. Same weakness on the binary search. In its drawings one label overlaps another, and dark text on the accent colour is hard to read. |
+| Gemini 4 Neon | 58 to 72 s | 12 to 14 cents | Right on the facts, and it also chose another target to show `lo` and `hi` moving. But that answer used all 8,000 tokens and stopped inside its drawing; the page showed its note in place of the drawing, as designed. Most of what it writes is thinking: 6,900 tokens for an answer of 3,100 characters. |
+| Gemini 4 Carbon | none | not known | It did not answer within the server's 120 seconds, three times out of three. |
+
+What changed because of it:
+
+1. **Gemini 4 Carbon is off the list.** A model that cannot answer within the server's time limit cannot be offered. It can come back when calls have settings per model (TD-8). This is mine; it is one line in `src/shared/models.ts` to put it back.
+2. **The list says what was found.** The mark "not tried as a TA yet" is gone: each of the nine models has a line with its time, its cost and what its answers showed, from this check or from the trial (ADR-0011), and the owner page shows it under the model's name.
+3. **A bug in the daily limit was found and fixed.** A call that runs out of time has been sent, and the model has been working, so it may be billed; but the server recorded nothing for it, so the daily limit counted it as free. With one model this was rare. With model choice, a room that kept asking a slow model could spend without the only limit there is noticing (ADR-0011). Now such a call is counted at the most it can have cost (all the tokens it was allowed to write), which errs on the high side like the rest of the count. A call that never reached OpenRouter is still not counted. Regression tests are in `src/agent/llm.test.ts`; they failed before the fix.
+4. **What the check cost**: 1.10 US dollars counted for the twelve answers. The three calls to Gemini 4 Carbon were counted as 0 by the script, which had the same bug; if OpenRouter billed them, they add at most 0.60. So between 1.10 and 1.70 of the 5 dollars allowed. The OpenRouter dashboard has the true figure.
+
+Not checked: the pages in dark (the cleaner allows only the page's own colours, which were checked in dark for ADR-0013); a second answer from each model in the same conversation; and whether a longer time limit would let Gemini 4 Carbon answer.
+
+### After login: the room's creator chooses (3XIA00, 2026-12-11)
+
+In the answer to QST-WHOSE-CHOICE, 3XIA00 chose A "for now" and described how this should work once login exists. It is the direction for the work after phase 1, not built now:
+
+- **The professor owns the class.** The class's owner provides the model key and controls the models that can be used, the system prompts, the course resources, and so on.
+- **Students are on a list.** Students whose email addresses are on the class's list log in and bind the class's token to their account.
+- **A student creates a room, and the room belongs to the class.** Its creator is the room's owner and chooses the model for the whole room.
+- **Group study by sharing the room.** The room's owner can share the room's link with other students, who must also be on the class's list. They can talk with everyone in the room, the TA included, but they cannot change the model.
+
+So after login the rule becomes option B's shape, one model for the room, with one difference: only the room's creator can change it. Today's rule (each person's own) is for phase 1, where a class has one room that everyone shares and nobody owns. What is stored today fits both: the choice is kept with a participant, and a room's model can be read from its creator's choice.
+
+Things this leaves to decide when that work starts (my notes, not questions yet): a professor who controls the system prompts is new, since ADR-0009 dropped editable instructions with the grading design; "class token" and the list of email addresses need a design; and the owner page's list of models moves from the site to the class.
 
 ### Not decided by me
 
@@ -111,7 +145,8 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 ### Consequences
 
 - **A dearer model spends the shared daily limit faster.** A reply with a drawing is about 9,000 tokens read and 2,000 to 3,000 written: about 4 to 5 cents on Sonnet 5.5, about 10 cents on Opus 5.5, about 20 cents on GPT-6.3 Astra. A full reading budget (30,000 tokens, ADR-0014) costs 6 cents to read on Sonnet and 24 cents on Astra. The start code is public, so anyone can make a class and choose the dearest model the owner ticked. The daily limit and the 20 replies an hour per room still hold; the owner's list is the control.
-- **Every model gets the same room to write: 8,000 tokens.** In the trial Gemini 4 Hydrogen wrote 6,000 to 8,500 tokens a reply, so some of its answers will be cut off here, and a cut-off drawing is replaced by a note. A limit per model would fix it.
+- **Every model gets the same room to write: 8,000 tokens.** In the trial Gemini 4 Hydrogen wrote 6,000 to 8,500 tokens a reply, so some of its answers will be cut off here, and a cut-off drawing is replaced by a note. The check confirmed it for Gemini 4 Neon: one answer of three was cut off. A limit per model would fix it (TD-8).
+- **A slow model's failures now count dear.** A call that runs out of time is counted at the most it can have cost, so a model that often runs out of time reaches the daily limit quickly. That is the safe direction, and it is why Gemini 4 Carbon is not offered.
 - **One conversation can hold answers by several models.** Each model reads the earlier answers as its own. The name next to each answer is how people tell them apart.
 - **When the TA answers two people at once, one of them gets the other's model.** The newest message's author decides. The name next to the answer shows it.
 - **Two columns were added** (`messages.model`, `participants.model`). Both allow NULL, and existing rows are untouched. Old answers show no model.
@@ -122,19 +157,21 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 ## Action Items
 
 - [x] Build the owner's list, the picker in the room, the model per answer, and the tests - Owner: Colloquy 5.2 (2026-12-11)
-- [ ] Answer QST-WHOSE-CHOICE and QST-UNTRIED-MODELS - Owner: 3XIA00
-- [ ] Push, after 3XIA00's yes: the page is republished and the server adds the two columns - Owner: Colloquy 5.2
+- [x] Answer QST-WHOSE-CHOICE and QST-UNTRIED-MODELS - Owner: 3XIA00 (2026-12-11: A for now; C, with at most 5 dollars)
+- [x] Try the five untried models, read the answers, put what was found on the list - Owner: Colloquy 5.2 (2026-12-11)
+- [x] Count a call that runs out of time, with regression tests - Owner: Colloquy 5.2 (2026-12-11)
+- [ ] Push (3XIA00, 2026-12-11: "Lets finish building this step then push to github"): the page is republished and the server adds the two columns - Owner: Colloquy 5.2
 - [ ] On the deployed owner page, tick the models to offer - Owner: 3XIA00
 
 ---
 
 ## Validation
 
-- [x] Colloquy 5.2: the gate is green, 129 tests, 8 of them new for this change (2026-12-11)
+- [x] Colloquy 5.2: the gate is green, 132 tests, 11 of them new for this change: 8 for model choice and 3 for the call that runs out of time (2026-12-11)
 - [x] Colloquy 5.2: all ten model names exist at OpenRouter at the listed prices (`scripts/ephemeral/2026-12-11-openrouter-model-list.mjs`, a free read of its public list)
-- [ ] Not done: no real model was called. That the chosen model's name reaches OpenRouter is tested with a stand-in for OpenRouter, not with the service.
+- [x] Colloquy 5.2: the real service answers when a model is named for the call, for four models other than the default (the check above, 2026-12-11). Through the script, which uses the server's model call; not yet through a room on the deployed server.
 - [ ] Not done: I have not looked at the picker or the owner's table in a browser.
-- [ ] 3XIA00: the decision matches what was meant
+- [x] 3XIA00: answered both questions (2026-12-11)
 
 ---
 
@@ -145,6 +182,12 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 - Contributors: 3XIA00, Colloquy 5.2
 - Changes: the record written; the feature built on the recommended options so that the questions cost 3XIA00 an accept or an override
 - Outcome: `Partially Implemented` — built and tested locally, not pushed, two questions open
+
+### Iteration 2 (2026-12-11)
+- Trigger: 3XIA00 answered both questions and said: "Lets finish building this step then push to github."
+- Contributors: 3XIA00, Colloquy 5.2
+- Changes: QST-WHOSE-CHOICE = A for now, with 3XIA00's structure for rooms after login written down. QST-UNTRIED-MODELS = C, against my recommendation of A: the five models were tried for 1.10 to 1.70 dollars. Gemini 4 Carbon came off the list; each model on the list now carries what was found; and a call that runs out of time is now counted by the daily limit.
+- Outcome: `Partially Implemented → Implemented`
 
 ---
 

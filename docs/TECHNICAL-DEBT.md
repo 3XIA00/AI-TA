@@ -81,7 +81,7 @@ Architectural issues, workarounds and design compromises found during developmen
 ## TD-8: Every model is called with the same settings
 
 - **Found**: 2026-12-11, Colloquy 5.2, ADR-0015 (model choice).
-- **Issue**: A person can now choose among several models, but the call is the same for all of them: 8,000 tokens to write, medium effort, 120 seconds. These were set for Claude Sonnet 5.5. In the model trial (ADR-0011) Gemini 4 Hydrogen wrote 6,000 to 8,500 tokens a reply and took 37 to 54 seconds, so some of its answers will be cut off at 8,000. Five of the ten models on the list were never tried at all.
+- **Issue**: A person can now choose among several models, but the call is the same for all of them: 8,000 tokens to write, medium effort, 120 seconds. These were set for Claude Sonnet 5.5. In the model trial (ADR-0011) Gemini 4 Hydrogen wrote 6,000 to 8,500 tokens a reply and took 37 to 54 seconds, so some of its answers will be cut off at 8,000. The check of 2026-12-11 (ADR-0015) confirmed it: Gemini 4 Neon used all 8,000 tokens in one answer of three and lost its drawing, and Gemini 4 Carbon did not answer within 120 seconds at all, so it was taken off the list.
 - **Location**: `src/server/index.ts` (the `openRouterReplier` for replies), `src/shared/models.ts` (the list has no settings per model).
 - **Impact**: A cut-off answer loses its drawing: the page shows a note in its place (ADR-0013), and the call is still paid for.
 - **Workaround**: The owner does not tick a model that is cut off often.

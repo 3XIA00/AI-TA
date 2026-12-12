@@ -25,8 +25,10 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 - [ ] Optional now, required before the page is public: put `START_CODE=...` in `.env` and restart `npm run dev`.
 - [ ] Read the wording I put in `CLAUDE.md` and `README.md` about the project; it is your project's description.
 - [x] Decide whether [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) still goes to Prof. Lumbroso; it was written for the grading purpose. (2026-12-11: it stays; 3XIA00 asked for it to be brought up to date, and it now asks the same three questions about the learning TA.)
-- [ ] **Answer the two questions in ADR-0015** (model choice): in a shared room, whose choice applies (built: each person's own); and whether to list the five models never tried as a TA (built: listed, marked). Then say whether to push.
-- [ ] After the push: on the deployed owner page, tick the models to offer. Until then one model answers and nobody sees a picker.
+- [x] **Answer the two questions in ADR-0015** (2026-12-11: each person's own choice for now; try the five untried models first, with at most 5 dollars. Done for 1.10 to 1.70 dollars.)
+- [ ] On the deployed owner page, tick the models to offer. Until then one model answers and nobody sees a picker. Under each model's name is what its test answers cost and showed.
+- [ ] Compare the OpenRouter dashboard with the 1.10 dollars the check counted: three calls to Gemini 4 Carbon ran out of time and may have been billed, up to 0.60 more.
+- [ ] The byline of your two answers in ADR-0015 reads "(by ⟦HUMAN-NAME⟧)", which looks like a placeholder the answering tool did not fill. I left it as you saved it.
 - [ ] Attach a file in a room and ask the TA about it. Is 30,000 tokens of reading per reply the right ceiling? (ADR-0014; Agent Rooms uses 60,000 on a model twenty times cheaper.)
 - [ ] Read the rewritten [FEEDBACK-REQUESTED.md](FEEDBACK-REQUESTED.md) before it goes to Prof. Lumbroso: it speaks in your name, and I wrote its opening from what you said when the purpose changed (ADR-0009).
 - [ ] Choose a licence for AI-TA's own code. The `LICENSE` file is the template's.
@@ -93,9 +95,13 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 
 - [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class)
 - [x] The owner chooses which models may be used and which is the default, on the owner page (2026-12-11, ADR-0015: brought forward into phase 1 by 3XIA00, with the one key the project has; built, not pushed yet)
-- [x] A person chooses a model from that list in the room, for the answers to their own messages; each answer names its model (2026-12-11, ADR-0015; "each person's own" is my recommendation and is open as QST-WHOSE-CHOICE)
-- [ ] Not done for model choice: no real model was called, and the picker and the owner's table have not been looked at in a browser
-- [ ] Every model gets the same 8,000 tokens to write; Gemini 4 Hydrogen wrote up to 8,500 in the trial, so its answers can be cut off (TD-8)
+- [x] A person chooses a model from that list in the room, for the answers to their own messages; each answer names its model (2026-12-11, ADR-0015; 3XIA00: "A for now")
+- [ ] With login, 3XIA00's structure from ADR-0015: the professor owns the class (key, models, system prompts, resources); students on the class's email list log in and bind the class token; a student creates a room that belongs to the class and chooses the model for the whole room; classmates they share it with can talk but cannot change the model
+- [x] The five models the trial left out answered its three questions and were read; Gemini 4 Carbon never answered in time and is off the list; the list says what was found for each of the nine (2026-12-11, ADR-0015)
+- [x] A call that runs out of time is counted by the daily limit at the most it can have cost; before, it was counted as free (2026-12-11, found by the check; regression tests in `src/agent/llm.test.ts`)
+- [ ] Not done for model choice: the picker and the owner's table have not been looked at in a browser, and no model other than the default has answered in a room on the deployed server
+- [ ] Settings per model (TD-8): every model gets the same 8,000 tokens to write and 120 seconds. Gemini 4 Neon was cut off in one answer of three, Gemini 4 Hydrogen wrote up to 8,500 in the trial, and Gemini 4 Carbon needs more than 120 seconds
+- [ ] In a table in the TA's answer, a long word in fixed-width type breaks in the middle (`10.1.2.1` / `28/25`); seen in Gemini 4 Neon's answer
 - [ ] PDF upload
 - [ ] Private rooms and study groups
 - [ ] Slides, images and scanned pages

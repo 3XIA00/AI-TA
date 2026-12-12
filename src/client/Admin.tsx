@@ -228,6 +228,7 @@ function ModelList(props: {
       <div className="hint">
         People in a room choose among the ticked models. The default answers anyone who has not chosen. Prices are
         in US dollars for a million tokens, reading / writing; the daily limit counts every model by its price.
+        Under each name: what three test answers cost and showed (one reply with a drawing).
       </div>
       <table>
         <thead>
@@ -253,7 +254,8 @@ function ModelList(props: {
               </td>
               <td>
                 {m.name}
-                {!m.tried && <span className="hint"> (not tried as a TA yet)</span>}
+                {/* What reading its answers as a TA found (ADR-0011, ADR-0015). */}
+                <div className="hint">{m.found}</div>
               </td>
               <td>
                 ${m.inputPrice} / ${m.outputPrice}
