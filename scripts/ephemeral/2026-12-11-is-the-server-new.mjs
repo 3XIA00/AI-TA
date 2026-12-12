@@ -24,17 +24,40 @@ const timer = setTimeout(() => {
   console.log("no answer within 60 seconds");
   socket.terminate();
 }, 60_000);
-socket.on("open", () => socket.send(JSON.stringify({ type: "send", body: "probe", attachment: 5 })));
+// Second question, added for ADR-0015 (model choice), asked the same way: choosing a model
+// before joining any room.
+//   - code without model choice: "Unknown or malformed message."
+//   - code with it: "Join a room before choosing a model."
+// Used after the push of model choice; the outcome is in ADR-0015.
+const questions = [
+  {
+    send: { type: "send", body: "probe", attachment: 5 },
+    newAnswer: "Unknown or malformed message.",
+    oldAnswer: "Join a room before sending messages.",
+    what: "attachments (ADR-0014)",
+  },
+  {
+    send: { type: "choose-model", model: "probe" },
+    newAnswer: "Join a room before choosing a model.",
+    oldAnswer: "Unknown or malformed message.",
+    what: "model choice (ADR-0015)",
+  },
+];
+let asked = 0;
+socket.on("open", () => socket.send(JSON.stringify(questions[0].send)));
 socket.on("message", (raw) => {
   const event = JSON.parse(raw.toString());
   const answer = event.error ?? JSON.stringify(event);
+  const q = questions[asked];
   console.log(
-    answer === "Unknown or malformed message."
-      ? "NEW code: the server knows attachments"
-      : answer === "Join a room before sending messages."
-        ? "OLD code: the server has not been redeployed yet"
+    answer === q.newAnswer
+      ? `NEW code: the server knows ${q.what}`
+      : answer === q.oldAnswer
+        ? `OLD code: the server does not know ${q.what} yet`
         : `unexpected answer: ${answer}`,
   );
+  asked++;
+  if (asked < questions.length) return socket.send(JSON.stringify(questions[asked].send));
   clearTimeout(timer);
   socket.close();
 });
