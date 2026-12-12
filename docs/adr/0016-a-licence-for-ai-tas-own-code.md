@@ -211,7 +211,12 @@ All five real licences below also carry the sentence that the work comes "as is"
 - `NOTICE`: a section for AI-TA with the line "Copyright 2026 Yuzhou Shen (3XIA00)" (QST-HOLDER-NAME = C), before the template's notice, which is kept unchanged.
 - `LICENSE`: not changed. It was already the Apache-2.0 text.
 - `README.md` has a "Licence" section; `DEPLOY.md` says what a person who deploys a copy may do and must keep; `ATTRIBUTION.md` has a "Licensing" section and lists `NOTICE` among the template's files changed here; `package.json` names the licence (and its description, which still described the grading TA, is corrected).
-- **The licence covers the English `vibe-learn` skill** in `src/agent/vibe-learn/`. QST-LICENCE asked 3XIA00 to say so if it should be left out, and the answer did not. I read that as "covered" and have told 3XIA00 so. The Chinese original is not in this repository and is not touched.
+- **The licence covers the English `vibe-learn` skill** in `src/agent/vibe-learn/`. QST-LICENCE asked 3XIA00 to say so if it should be left out, and the answer did not. I read that as "covered" and have told 3XIA00 so. The Chinese original is not in this repository and is not touched. Confirmed by 3XIA00 on 2026-12-11, who asked whether there is any concern: "I think we can cover the vibe-learn skill." What I answered:
+  - No concern that should stop it. The skill is 3XIA00's own, so it is his to license. Its notes say it was written with Vibe Learning (MIT) as its inspiration and is not a copy of that app or its files (`src/agent/vibe-learn/README.md`); even where a text does build on MIT material, MIT allows passing it on under another licence as long as its notice is kept, and it is kept.
+  - What it means: anyone may take the English skill text, change it and use it, also in a paid or closed product, if they keep the notices. That holds for good for the version that was pushed.
+  - What it does not change: the licence is not exclusive. 3XIA00 still owns the skill and can publish it, or the Chinese original, anywhere else under any terms.
+  - The method itself, as an idea, was never something a licence could keep back: copyright covers the wording, not the way of teaching.
+  - The English wording was written by a model from 3XIA00's Chinese text, so how far copyright covers that wording is the same open point as for the code. For a licence that asks for almost nothing, it changes nothing.
 
 **What I checked in the licence's text** (the `LICENSE` file, read today), because the first draft spoke from memory:
 

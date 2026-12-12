@@ -171,7 +171,8 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 - [x] Colloquy 5.2: all ten model names exist at OpenRouter at the listed prices (`scripts/ephemeral/2026-12-11-openrouter-model-list.mjs`, a free read of its public list)
 - [x] Colloquy 5.2: the real service answers when a model is named for the call, for four models other than the default (the check above, 2026-12-11). Through the script, which uses the server's model call; not yet through a room on the deployed server.
 - [x] Colloquy 5.2: deployed (2026-12-11). After the push the publishing run on GitHub succeeded, the published page contains the picker, and the server on Render answers as the code with model choice does (`scripts/ephemeral/2026-12-11-is-the-server-new.mjs`, which joins no room and stores nothing). The owner has saved no list yet, so one model answers and no picker shows.
-- [ ] Not done: I have not looked at the picker or the owner's table in a browser.
+- [x] 3XIA00 looked at the picker and the owner's table on the deployed site (2026-12-11): "The model selection UI is correct, but I havent tested every model manually yet." I have not seen them in a browser myself.
+- [ ] Not possible for us: checking the cost of the model check, or the server's count, against the OpenRouter dashboard. The key is the professor's, and only he can see it (3XIA00, 2026-12-11).
 - [x] 3XIA00: answered both questions (2026-12-11)
 
 ---
