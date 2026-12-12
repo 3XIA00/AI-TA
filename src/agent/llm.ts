@@ -72,6 +72,7 @@ export function openRouterReplier(config: LlmConfig): GenerateReply {
     };
 
     let res: Response;
+    let text: string;
     try {
       res = await fetch(OPENROUTER_URL, {
         method: "POST",
@@ -84,11 +85,26 @@ export function openRouterReplier(config: LlmConfig): GenerateReply {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),
       });
+      // Inside the same try: the time can run out while the answer is still arriving.
+      text = await res.text();
     } catch (err) {
+      // A call that ran out of time was sent, and the model has been working on it, so it may
+      // be billed although no answer came. It is counted at the most it can have cost: the
+      // count of what was spent is the only spending limit the key has (ADR-0011), and a slow
+      // model that a person chose (ADR-0015) would otherwise spend without being counted.
+      // A call that never reached OpenRouter is not counted: nothing was sent.
+      if ((err as Error).name === "TimeoutError") {
+        await config.onUsage?.({
+          model: body.model,
+          promptTokens: Math.ceil(JSON.stringify(body.messages).length / 3),
+          completionTokens: body.max_tokens,
+          reportedCost: null,
+        });
+        throw new LlmError("network", `OpenRouter did not answer within ${Math.round((config.timeoutMs ?? 60_000) / 1000)} seconds.`);
+      }
       throw new LlmError("network", `Couldn't reach OpenRouter: ${(err as Error).message}`);
     }
 
-    const text = await res.text();
     if (!res.ok) {
       const detail = errorDetail(text);
       throw new LlmError(kindFor(res.status), `OpenRouter ${res.status}: ${detail}`, res.status);

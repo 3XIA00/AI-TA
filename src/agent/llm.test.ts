@@ -61,3 +61,45 @@ describe("what a model call reports as used", () => {
     expect(callCost(seen[0]!)).toBeCloseTo(0.076, 6); // Opus: 9,000 × $4 + 2,000 × $20 per million; as Sonnet it would be 0.038
   });
 });
+
+describe("Regression tests", () => {
+  // Bug (found 2026-12-11 in the live check of ADR-0015): Gemini 4 Carbon did not answer
+  // within the time allowed, three times out of three. A call that runs out of time has been
+  // sent, and the model has been working on it, so it may be billed; but nothing was reported
+  // as used, so the daily limit in dollars counted it as free. A room that kept asking a slow
+  // model could spend without the only limit there is ever noticing (ADR-0011). And when the
+  // time ran out while the answer was arriving, the error was not an LlmError at all.
+  // Fixed in llm.ts: a call that runs out of time is reported at the most it can have cost.
+  const slowAnswer = (whenItStalls: "before the answer starts" | "while the answer arrives") =>
+    vi.stubGlobal("fetch", (_url: string, init: { signal: AbortSignal }) => {
+      const stalled = <T>(fail: (reason: unknown) => T) => init.signal.addEventListener("abort", () => fail(init.signal.reason));
+      if (whenItStalls === "before the answer starts") return new Promise((_resolve, reject) => stalled(reject));
+      return Promise.resolve(new Response(new ReadableStream({ start: (stream) => void stalled((reason) => stream.error(reason)) })));
+    });
+
+  for (const when of ["before the answer starts", "while the answer arrives"] as const) {
+    it(`counts a call that runs out of time ${when} at the most it can have cost, not as free`, async () => {
+      slowAnswer(when);
+      const seen: CallUsage[] = [];
+      const reply = openRouterReplier({ apiKey: "not-a-real-key", maxTokens: 8000, timeoutMs: 30, onUsage: (usage) => void seen.push(usage) });
+      const call = reply("instructions", [{ role: "user", content: "Mina: why the longest prefix?" }], { model: "google/gemini-4-neon" });
+
+      await expect(call).rejects.toMatchObject({ name: "LlmError", kind: "network" });
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toMatchObject({ model: "google/gemini-4-neon", completionTokens: 8000, reportedCost: null });
+      expect(callCost(seen[0]!)).toBeGreaterThan(0.12); // all 8,000 tokens written, at $15 a million
+    });
+  }
+
+  it("does not count a call that never reached OpenRouter", async () => {
+    // Nothing was sent, so nothing can be billed: counting it would stop the TA for the day
+    // over a network that was down.
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("fetch failed");
+    });
+    const seen: CallUsage[] = [];
+    const reply = openRouterReplier({ apiKey: "not-a-real-key", onUsage: (usage) => void seen.push(usage) });
+    await expect(reply("instructions", [{ role: "user", content: "Mina: hi" }])).rejects.toMatchObject({ kind: "network" });
+    expect(seen).toEqual([]);
+  });
+});
