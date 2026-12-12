@@ -160,7 +160,7 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 - [x] Answer QST-WHOSE-CHOICE and QST-UNTRIED-MODELS - Owner: 3XIA00 (2026-12-11: A for now; C, with at most 5 dollars)
 - [x] Try the five untried models, read the answers, put what was found on the list - Owner: Colloquy 5.2 (2026-12-11)
 - [x] Count a call that runs out of time, with regression tests - Owner: Colloquy 5.2 (2026-12-11)
-- [ ] Push (3XIA00, 2026-12-11: "Lets finish building this step then push to github"): the page is republished and the server adds the two columns - Owner: Colloquy 5.2
+- [x] Push (3XIA00, 2026-12-11: "Lets finish building this step then push to github"): the page is republished and the server adds the two columns - Owner: Colloquy 5.2 (2026-12-11)
 - [ ] On the deployed owner page, tick the models to offer - Owner: 3XIA00
 
 ---
@@ -170,6 +170,7 @@ Mine, and easy to change: the picker sits in the room's header; the model's name
 - [x] Colloquy 5.2: the gate is green, 132 tests, 11 of them new for this change: 8 for model choice and 3 for the call that runs out of time (2026-12-11)
 - [x] Colloquy 5.2: all ten model names exist at OpenRouter at the listed prices (`scripts/ephemeral/2026-12-11-openrouter-model-list.mjs`, a free read of its public list)
 - [x] Colloquy 5.2: the real service answers when a model is named for the call, for four models other than the default (the check above, 2026-12-11). Through the script, which uses the server's model call; not yet through a room on the deployed server.
+- [x] Colloquy 5.2: deployed (2026-12-11). After the push the publishing run on GitHub succeeded, the published page contains the picker, and the server on Render answers as the code with model choice does (`scripts/ephemeral/2026-12-11-is-the-server-new.mjs`, which joins no room and stores nothing). The owner has saved no list yet, so one model answers and no picker shows.
 - [ ] Not done: I have not looked at the picker or the owner's table in a browser.
 - [x] 3XIA00: answered both questions (2026-12-11)
 

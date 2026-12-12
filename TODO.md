@@ -94,7 +94,7 @@ Decisions live in [`docs/adr/`](docs/adr/); this file only lists work. When an i
 ## After phase 1, in this order (ADR-0010)
 
 - [ ] Login through Neon Auth; a class runs on its creator's model key (encrypted, never shown again, a spending limit per class)
-- [x] The owner chooses which models may be used and which is the default, on the owner page (2026-12-11, ADR-0015: brought forward into phase 1 by 3XIA00, with the one key the project has; built, not pushed yet)
+- [x] The owner chooses which models may be used and which is the default, on the owner page (2026-12-11, ADR-0015: brought forward into phase 1 by 3XIA00, with the one key the project has; deployed the same day)
 - [x] A person chooses a model from that list in the room, for the answers to their own messages; each answer names its model (2026-12-11, ADR-0015; 3XIA00: "A for now")
 - [ ] With login, 3XIA00's structure from ADR-0015: the professor owns the class (key, models, system prompts, resources); students on the class's email list log in and bind the class token; a student creates a room that belongs to the class and chooses the model for the whole room; classmates they share it with can talk but cannot change the model
 - [x] The five models the trial left out answered its three questions and were read; Gemini 4 Carbon never answered in time and is off the list; the list says what was found for each of the nine (2026-12-11, ADR-0015)
